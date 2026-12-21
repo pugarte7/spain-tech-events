@@ -1,8 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "mkdir -p _site/api/v1 && cp -R web/. _site/ && cp data/events.json _site/api/v1/events.json",
-  "outputDirectory": "_site",
+  "buildCommand": "node scripts/site.mjs",
+  "outputDirectory": "_site/public",
   "regions": ["fra1"],
   "rewrites": [
     { "source": "/mcp", "destination": "/api/mcp" },
