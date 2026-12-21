@@ -9,6 +9,7 @@
     { "source": "/mcp/", "destination": "/api/mcp" }
   ],
   "headers": [
-    { "source": "/api/v1/(.*)", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }] }
+    { "source": "/api/v1/(.*)", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }] },
+    { "source": "/.well-known/skills/(.*)", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }] }
   ]
 }

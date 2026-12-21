@@ -32,10 +32,13 @@ a { text-decoration: none }
 header { width: min(1280px,100% - 2 * var(--side)); margin-inline: auto; padding-top: 24px;
   display: flex; align-items: center; justify-content: space-between; gap: 12px }
 .brand { font: 400 25px/1.1 var(--display); letter-spacing: -.025em }
-#github { display: inline-flex; gap: 9px; align-items: center; justify-content: center; min-height: 46px; padding: 0 19px;
-  border: 1.3px solid var(--ink); border-radius: 100px; font-size: 15px; font-weight: 500; white-space: nowrap }
-#github svg { width: 19px; height: 19px }
-#github svg:last-child { color: var(--yellow); stroke: var(--ink); stroke-width: 1; stroke-linejoin: round }
+#github { display: inline-flex; gap: 11px; align-items: center; justify-content: center; min-height: 56px; padding: 0 21px;
+  background: var(--yellow); border: 1.5px solid var(--ink); border-radius: 100px; font-size: 17px; font-weight: 500;
+  white-space: nowrap; box-shadow: 0 2px var(--ink) }
+#github svg { width: 23px; height: 23px }
+.stars { display: inline-flex; align-items: center; gap: 7px; padding-left: 15px; margin-left: 4px;
+  font-variant-numeric: tabular-nums; border-left: 1px solid #3d2b2160 }
+#github .stars svg { width: 20px; height: 20px; color: #fffaf0; stroke: var(--ink); stroke-width: 1; stroke-linejoin: round }
 main { margin: auto; width: min(100% - 36px, 660px); padding: 36px 0 }
 main:has(#setup:not([hidden])) { width: min(100% - 36px, 1200px); margin-top: 0;
   padding-top: max(28px, 50svh - 380px) }
@@ -84,38 +87,27 @@ h1 { margin-top: 24px; font: 400 clamp(38px, 5.2vw, 68px)/1.14 var(--display); l
 .lead { margin: 17px auto 0; font-size: clamp(17px,2vw,21px); line-height: 1.5; text-wrap: balance }
 #free { white-space: nowrap }
 .rot { display: inline-grid; vertical-align: middle; align-items: center; margin: 0 .11em; position: relative; top: -.06em }
+.rot:empty { display: none }
 .rot > span { grid-area: 1/1; opacity: 0; transform: translateY(.35em); pointer-events: none }
 .moving .rot > span { transition: opacity 220ms ease-out, transform 320ms var(--ease) }
 .rot > span[data-on] { opacity: 1; transform: none; pointer-events: auto }
 .rot > span[data-out] { transform: translateY(-.35em) }
 .rot img { display: block; width: 1.55em; height: 1.55em; border-radius: .36em; object-fit: cover }
-.connect { width: min(100%, 580px); margin: 39px auto 0 }
-#clients,#clients button,.command,#copy,.example,#prompt,#next,footer,footer a,#motion {
+.connect { width: min(100%, 530px); margin: 35px auto 0 }
+#clients,.command,#copy,.example,#prompt,#next,footer,footer a,#motion {
   display: flex; align-items: center; justify-content: center;
 }
-#clients { gap: clamp(16px,2.2vw,29px); margin-bottom: 15px }
-#clients button { position: relative; font-size: 15px; font-weight: 500; color: var(--muted);
-  gap: 7px; min-height: 42px; white-space: nowrap }
-#clients img { border-radius: 5px; object-fit: contain }
-#clients [aria-selected=true] { color: var(--ink) }
-#clients [aria-selected=true]::after {
-  content: ""; height: 2px; background: var(--ink); position: absolute; bottom: 0; left: 0; right: 0; border-radius: 2px;
-}
+#clients { gap: clamp(11px,3.8vw,18px); margin-top: 21px }
+#clients img { width: clamp(27px,7.8vw,32px); height: auto; border-radius: 7px; object-fit: cover }
 .command { text-align: left; background: white; border: 1px solid var(--rule); box-shadow: 0 3px 8px #2c201108;
-  justify-content: space-between; gap: 14px; padding: 8px 8px 8px 22px; border-radius: 21px }
-#config[aria-labelledby=url] .command { border-radius: 100px }
-#value { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; font: 15px/1.55 ui-monospace, Menlo, monospace; user-select: all }
-#config:not([aria-labelledby=url]) #value { font-size: 14px; padding-block: 6px }
-#config[aria-labelledby=muse] #value { font: 400 15px/1.5 "DM Sans", system-ui, sans-serif }
-#value span { white-space: nowrap }
-#config[aria-labelledby=cursor] .command { align-items: start }
+  gap: 14px; padding: 8px 8px 8px 23px; border-radius: 100px }
+.command:has(#copy:not([hidden])) { justify-content: space-between; cursor: pointer }
+#value { overflow-wrap: anywhere; min-width: 0; font: 16px/1.55 ui-monospace, Menlo, monospace }
 #copy,.primary { min-height: 46px; padding: 0 20px; color: white; background: var(--ink); font-size: 16px;
   font-weight: 500; border-radius: 100px; gap: 8px; flex: none }
 #copy { min-width: 122px }
 #copy:focus-visible,.primary:focus-visible { outline-color: var(--ink) }
-.hint { color: var(--muted); font-size: 14px; margin-top: 12px; text-wrap: balance }
-#guide { color: var(--ink); font-weight: 500; white-space: nowrap; margin-left: 4px }
-#guide .icon { width: 15px; height: 15px; vertical-align: -2px }
+#hint { color: var(--muted); font-size: 14px; margin-top: 13px; text-wrap: balance }
 #examples { margin: 42px auto 0; max-width: 648px }
 h2 { color: var(--muted); font-size: 14px; font-weight: 400 }
 .example { gap: 5px; margin-top: 2px }
@@ -137,22 +129,26 @@ footer a,#motion { gap: 5px; min-height: 42px }
 #result .primary { display: inline-flex; align-items: center; margin-top: 24px }
 #result .links { display: flex; align-items: baseline; flex-wrap: wrap; gap: 16px }
 @media (prefers-reduced-motion: no-preference) {
-  #github,#github svg:last-child,#copy,.primary { transition: transform 230ms var(--ease), background 160ms ease }
+  #github,#github .stars svg,#copy,.primary { transition: transform 230ms var(--ease), background 160ms ease }
   #github:active,#copy:active,.primary:active { transform: scale(.97) }
-  #github:hover svg:last-child { transform: rotate(15deg) scale(1.15) }
+  #github:hover .stars svg { transform: rotate(15deg) scale(1.15) }
 }
 @media (hover:hover) {
-  #clients button:hover,footer a:hover,#motion:hover,#guide:hover,#next:hover .icon,#prompt:hover .icon,#result button:hover { color: var(--ink) }
-  #copy:hover,.primary:hover { background: #241910 }
-  #github:hover { background: #fff3cc }
+  footer a:hover,#motion:hover,#next:hover .icon,#prompt:hover .icon,#result button:hover { color: var(--ink) }
+  .command:hover #copy,.primary:hover { background: #241910 }
+  #github:hover { background: #ffce39 }
   .moving #bit:enabled:not(.happy):hover .coder { animation: none; transform: translateY(-1px) rotate(-5deg) }
+}
+@media (max-width: 735px) {
+  #star-label { display: none }
 }
 @media (max-width: 620px) {
   header { padding-top: 15px }
   .brand { font-size: clamp(18px,5.2vw,23px) }
-  #github { font-size: 14px; padding-inline: 12px; gap: 6px; min-height: 40px }
-  #github svg { width: 16px; height: 16px }
-  #star-label { display: none }
+  #github { font-size: 15px; padding-inline: 13px; gap: 6px; min-height: 46px }
+  #github svg { width: 19px; height: 19px }
+  .stars { gap: 4px; padding-left: 9px; margin-left: 2px }
+  #github .stars svg { width: 17px; height: 17px }
   main { padding: 36px 0 24px }
   main:has(#setup:not([hidden])) { padding-top: max(30px, 50svh - 325px) }
   #bit { width: clamp(135px,36vw,162px) }
@@ -171,30 +167,30 @@ footer a,#motion { gap: 5px; min-height: 42px }
   .lead { max-width: 345px; font-size: 17px; margin-top: 14px }
   #free { display: block }
   .connect { margin-top: 27px }
-  #clients { gap: 0; justify-content: space-around; margin-bottom: 12px }
-  #clients button { font-size: 13px; gap: 4px; flex-direction: column; min-height: 58px; min-width: 46px; padding-bottom: 4px }
-  #clients img,#clients .icon { width: 20px; height: 20px }
+  #clients { margin-top: 16px }
   .command { gap: 7px; padding: 7px 7px 7px 15px }
   #value { font-size: clamp(12px,3.4vw,14px) }
-  #config:not([aria-labelledby=url]) #value { font-size: clamp(12px,3.1vw,14px) }
-  #config[aria-labelledby=cursor] .command { position: relative }
-  #config[aria-labelledby=cursor] #copy { position: absolute; top: 7px; right: 7px }
-  #config[aria-labelledby=cursor] #value { font-size: clamp(11px,2.88vw,14px) }
-  #config[aria-labelledby=muse] #value { font-size: 14px }
   #copy { padding: 0; min-width: 42px; min-height: 42px }
   #copy span { display: none }
-  .hint { margin-top: 10px; font-size: 13px }
+  #hint { max-width: 320px; margin: 10px auto 0; font-size: 13px }
   #examples { margin-top: 32px }
   .example { gap: 0; margin-top: 9px }
   #prompt { font-size: 16px; gap: 5px }
   #prompt .icon,#next .icon { padding: 6px; width: 30px; height: 30px }
   footer { padding-bottom: 14px; gap: 18px; font-size: 13px }
 }
+@media (max-width: 420px) {
+  :root { --side: 14px }
+  .brand { font-size: clamp(17px,4.8vw,20px) }
+  #github { padding-inline: 11px; gap: 5px }
+}
+@media (max-width: 374px) {
+  #github > span:first-of-type { display: none }
+}
 @media (max-width: 355px) {
   :root { --side: 12px }
   main:has(#setup:not([hidden])) { width: calc(100% - 24px) }
-  #clients button,footer { font-size: 12px }
-  footer { gap: 12px }
+  footer { font-size: 12px; gap: 12px }
   #value { font-size: 11px }
 }
 @media (max-height: 780px) {
