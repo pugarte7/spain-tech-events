@@ -299,9 +299,30 @@ export function dedupe(events, carried = new Set()) {
 
 export const upcoming = (event, today) => dayOf(event.end ?? event.start) >= today;
 
+// A jam can be published by another organiser with the provincial capital
+// as its city. Keep the official site for that occurrence through outages,
+// without bringing back old ticket links, prices or availability.
+function restoreJamVenue(event, prior, status) {
+  if ((!status?.stale && !status?.warning) || !prior?.city || !prior.region ||
+      event.type !== "hackathon" || event.online || prior.online || event.region !== prior.region ||
+      event.date !== prior.date || !sameTime(event, prior) ||
+      event.source === "globalgamejam" || event.also_sources?.includes("globalgamejam") ||
+      (prior.source !== "globalgamejam" && !prior.also_sources?.includes("globalgamejam"))) return;
+  const siteOf = e => [e.url, e.register_url, ...(e.also ?? [])]
+    .find(url => /^https:\/\/globalgamejam\.org\/jam-sites\/\d{4}\/[\w-]+\/?$/.test(url));
+  const site = siteOf(prior), current = siteOf(event);
+  if (!site || (current && linkKey(current) !== linkKey(site))) return;
+  if (event.city !== prior.city) {
+    for (const key of ["city", "venue", "address", "lat", "lon"]) event[key] = prior[key] ?? null;
+  }
+  event.venue_last_seen = prior.venue_last_seen ?? prior.last_seen;
+  event.also_sources = [...(event.also_sources ?? []), "globalgamejam"];
+  if (!linksOf(event).includes(linkKey(site))) event.also.push(site);
+}
+
 /** A different provider can win the next crawl. Preserve existing bookmarks
  * only for unambiguous links, never across days or separate sessions. */
-function restoreIdentity(events, previous, today) {
+export function restoreIdentity(events, previous, today, report = {}) {
   const byId = new Map(previous.map((e) => [e.id, e]));
   const used = new Set(events.map((e) => e.id));
   const keys = (e) => linksOf(e).flatMap((url) => e.start.includes("T")
@@ -320,10 +341,13 @@ function restoreIdentity(events, previous, today) {
       const [match] = candidates;
       if (!used.has(match.id)) {
         prior = match;
+        // The displaced provider ID may itself be a published bookmark.
+        used.delete(event.id);
         event.id = match.id;
         used.add(match.id);
       }
     }
+    restoreJamVenue(event, prior, report.globalgamejam);
     // Two formerly separate listings can become one. Keep both bookmarks
     // only when the old URLs identify this specific occurrence unambiguously.
     const aliases = new Set(prior?.also_ids ?? []);
@@ -443,7 +467,7 @@ export async function build({ only = null, keepOthers = false, http = client(), 
   const platforms = platformCommunities(fresh);
   const events = dedupe([...fresh, ...carried], carried)
     .sort((a, b) => a.date.localeCompare(b.date) || Date.parse(a.start) - Date.parse(b.start));
-  restoreIdentity(events, previousEvents, today);
+  restoreIdentity(events, previousEvents, today, report);
   await completeDeadlines(events, shared);
 
   let published, directoryError;

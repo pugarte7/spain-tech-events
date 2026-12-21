@@ -109,6 +109,36 @@ test("the jam organiser corrects the venue without replacing a primary citation 
   assert.equal(b.events[0].city,"Sant Vicent del Raspeig");
 });
 
+test("a jam venue survives a secondary feed outage only for the same occurrence", async () => {
+  const site = "https://globalgamejam.org/jam-sites/2027/site";
+  const listing = sample("a",{source:"sarao",title:"GGJ27 Bilbao",fallback_type:"hackathon",
+    city:"Bilbao",lat:43,register_url:site});
+  const official = sample("b",{source:"globalgamejam",city:"Urduliz",title:"GGJ27 42 Urduliz",url:site,
+    fallback_type:"hackathon",register_url:"https://example.org/old",venue:"42 Urduliz"});
+  const run = (previous,row,day,crawl = () => { throw new Error("blocked"); }) =>
+    build({now:new Date("2026-12-" + day + "T12:00Z"),directory:[],previous,
+      sources:{sarao:{crawl:() => [row]},globalgamejam:{crawl}}});
+  const fresh = await run(null,listing,21,() => [official]);
+  const updated = {...listing,register_url:"https://example.org/new",price_min:12,spots_left:2};
+  const outage = await run(fresh,updated,22);
+  const partial = await run(outage,updated,23,() => ({records:[],warning:"partial"}));
+  for (const a of [outage,partial]) {
+    const [e] = findEvents(a,{source:"globalgamejam"},env).events;
+    assert.deepEqual([e.city,e.venue,e.lat,e.venue_last_seen,e.source_stale],
+      ["Urduliz","42 Urduliz",undefined,"2026-12-21",true]);
+    assert.ok(e.also.includes(site));
+    assert.deepEqual([e.register_url,e.price_min,e.spots_left],[updated.register_url,12,2]);
+  }
+  const recovered = await run(partial,listing,24,() => [{...official,venue:"New venue"}]);
+  assert.equal(recovered.events[0].venue,"New venue");
+  assert.equal(recovered.events[0].venue_last_seen,undefined);
+  for (const change of [{start:"2027-01-30"},{register_url:site + "-other"},{online:true}]) {
+    const different = await run(outage,{...listing,...change},23);
+    assert.equal(different.events[0].city,"Bilbao");
+    assert.equal(different.events[0].venue_last_seen,undefined);
+  }
+});
+
 test("existing bookmarks, sign-up and exclusions survive consolidating duplicate announcements", async () => {
   const rows = [sample(1,{source:"original",title:"Mobile World Congress 2027",city:"Barcelona"}),
     sample(2,{source:"one",title:"MWC Barcelona 2027",city:"Barcelona"})];
@@ -117,7 +147,10 @@ test("existing bookmarks, sign-up and exclusions survive consolidating duplicate
   const options = { ...env, directory:[],sources:{original:{crawl:() => [rows[0]]},one:{crawl:() => [rows[1]]}} };
   const once = await build({...options,previous});
   const twice = await build({...options,previous:once});
-  for (const a of [once,twice]) {
+  const switched = await build({...options,previous:twice,sources:{...options.sources,
+    original:{crawl:() => { throw new Error("blocked"); }}}});
+  assert.equal(switched.events[0].source,"one");
+  for (const a of [once,twice,switched]) {
     assert.equal(a.events.length,1);
     assert.equal(findEvents(a,{id:old},env).events[0].id,previous.events[0].id);
     assert.equal(findEvents(a,{exclude:[old]},env).total,0);

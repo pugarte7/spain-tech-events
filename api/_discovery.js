@@ -140,7 +140,7 @@ function byDeadline(a, b) {
 const eventUrl = (id) => SITE + "/?event=" + encodeURIComponent(id);
 const communityUrl = (id) => SITE + "/?community=" + encodeURIComponent(id);
 function staleListing(index, e) {
-  if (index.sources?.[e.via ?? e.source]?.stale) return true;
+  if (e.venue_last_seen || index.sources?.[e.via ?? e.source]?.stale) return true;
   // An individual event can be carried forward during a partial source read.
   if (e.last_seen && Number.isFinite(Date.parse(index.generated_at)) && e.last_seen < dayOf(index.generated_at)) return true;
   return null;
