@@ -27,6 +27,8 @@ import { REGIONS, canonicalCity, dayOf, isTech, keywordsOf, knownScale, localIso
 import { directoryRows, linkCommunities, platformCommunities, publicCommunities, publicUrl, socialsOf } from "../lib/socials.mjs";
 import { SOURCES } from "../lib/sources/index.mjs";
 import { conferenceRegion } from "../lib/sources/confsites.mjs";
+import { municipality } from "../api/_municipalities.js";
+import { geographicSummary } from "./coverage.mjs";
 
 export const VERSION = 3;
 /** Days an upcoming event stays after its source last listed it. */
@@ -67,8 +69,11 @@ export function normalize(raw, diagnostics) {
   // its causes), the title or organiser has to say tech, or the description
   // touch two topics: one stray "startup" in a blurb is not enough.
   if (!raw.trusted && !(isTech(`${raw.title} ${raw.organizer ?? ""}`) || (isTech(text) && topicsOf(text).length >= 2))) return null;
+  // A social invitation from a tech group can repeat weekly even when
+  // the organiser is the only mention of technology on the entire page.
+  if (!raw.trusted && /^(?:cafe|coffee|afterwork|drinks)\b/.test(norm(title)) && !isTech(title + " " + description)) return null;
   const place = canonicalCity(raw.city);
-  const region = regionOf(place, raw.region_hint) ?? regionIn(raw.place_text) ?? regionIn(raw.address);
+  const region = regionOf(place, raw.region_hint) ?? municipality(place)?.region ?? regionIn(raw.place_text) ?? regionIn(raw.address);
   // Some organisers announce only a region or island. Keep that information
   // without passing it off as a city or assigning the regional capital.
   const island = /^(tenerife|mallorca|gran canaria|menorca)$/i.test(place);
@@ -85,6 +90,7 @@ export function normalize(raw, diagnostics) {
     topics: topicsOf(text), keywords: keywordsOf(raw.title, `${description} ${raw.keywords ?? ""}`),
     date, start, end,
     city, ...(cities.length ? { cities } : {}), region, region_name: REGIONS[region] ?? null,
+    ...(raw.regions?.length > 1 && { regions:raw.regions }),
     venue: raw.venue ?? (island ? place : null), address: raw.address ?? null, lat: number(raw.lat), lon: number(raw.lon),
     online: Boolean(raw.online), organizer: typeof raw.organizer === "string" && !/^personal$/i.test(raw.organizer.trim()) ? raw.organizer : null,
     description: clip(description),
@@ -115,7 +121,7 @@ export function linkKey(value) {
     if (/^(?:utm.*|ref|referrer|fbclid|gclid|aff|eventOrigin)$/i.test(key)) url.searchParams.delete(key);
   }
   url.searchParams.sort();
-  return host + path + url.search + (/^#!?\//.test(url.hash) ? url.hash : "");
+  return host + path + url.search + (/^#(?:!?\/|elementor-tab-title-\d+$)/.test(url.hash) ? url.hash : "");
 }
 
 // "E-Show" and "X-Ops" are one word each, or "E-Show Madrid" reads as "Show Madrid".
@@ -139,6 +145,13 @@ function sameTitle(a, b) {
     if (a.online && timed && a.description?.length >= 80 && a.description === b.description) return true;
   }
   if (a.source === b.source && !POSTS.has(a.source)) return false;
+  if ([a.source,b.source].some(source => LISTINGS.has(source)) && a.city && b.city) {
+    const brand = title => compactTitle(norm(title).split(/\s[-–—]\s|:\s/)[0]
+      .replace(/^mobile world congress\b/, "mwc").replace(/^mwc barcelona\b/, "mwc")
+      .replace(/\b20\d\d\b(?:\s*\([^)]*edicion\))?$/, "").replace(/^4yfn barcelona$/, "4yfn"));
+    const name = brand(a.title);
+    if ((name.length >= 8 || name === "mwc" || name === "4yfn") && name === brand(b.title)) return true;
+  }
   // Some calendars append an edition year to a brand written as a single word.
   if (timed && a.city && b.city && a.type === b.type && x.size && y.size &&
       [...x].join("").length >= 8 && [...x].join("") === [...y].join("")) return true;
@@ -159,6 +172,7 @@ function sameTitle(a, b) {
   return telling.some((w) => w.length >= 5);
 }
 const POSTS = new Set(["telegram", "x"]);
+const LISTINGS = new Set(["one", "afe", "startupjobs"]);
 const COMMON = new Set(["meetup", "charla", "charlas", "taller", "talleres", "evento", "eventos", "workshop", "conference", "conferencia",
   "community", "comunidad", "proximo", "proxima", "noviembre", "diciembre", "enero", "febrero", "marzo", "abril", "junio", "julio",
   "agosto", "septiembre", "octubre", "jueves", "viernes", "sabado", "domingo", "lunes", "martes", "miercoles", "edicion", "online",
@@ -171,6 +185,28 @@ const minute = (iso) => Math.floor(Date.parse(iso) / 60_000);
 const slot = (e) => e.start.includes("T") ? minute(e.start) : e.date;
 const sameTime = (a, b) => !a.start.includes("T") || !b.start.includes("T") || slot(a) === slot(b);
 const linksOf = (event) => [...new Set([event.url, event.register_url, ...(event.also ?? [])].map(linkKey).filter(Boolean))];
+
+// Same-day game jams often use the provincial capital in ticket listings.
+// Match the named host, never just the date, city or the global series.
+function sameJam(a,b) {
+  if (b.source !== "globalgamejam" || a.source === b.source || a.online !== b.online ||
+      a.type !== "hackathon" || !a.region || a.region !== b.region) return false;
+  const site = title => compactTitle(norm(title).replace(/^(ggj?\d{2}|global game jam)\b/, "").replace(/\b20\d\d\b/g, ""));
+  const name = site(a.title);
+  if (name.length >= 6 && name !== "gamejam" && name === site(b.title)) return true;
+  const campus = a.city && "42" + compactTitle(a.city);
+  return campus && a.city === b.city && name === campus && site(b.title).startsWith(campus);
+}
+
+function sameCrossPost(a,b) {
+  return a.source === "meetup" && b.source === "meetup" && !a.online && !b.online &&
+    a.city && a.city === b.city && a.venue && a.venue === b.venue &&
+    a.description?.length >= 150 && a.description === b.description &&
+    Math.abs(minute(a.start) - minute(b.start)) <= 30 &&
+    norm(a.organizer).replace(/ \d+$/,"") === norm(b.organizer).replace(/ \d+$/,"") &&
+    norm(a.title).replace(/\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)s? /g, "") ===
+    norm(b.title).replace(/\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)s? /g, "");
+}
 
 // Prefer a precise deadline over a calendar day. When providers disagree,
 // leave the link available for verification but do not claim the call is open.
@@ -203,8 +239,14 @@ export function dedupe(events, carried = new Set()) {
     const links = linksOf(event);
     // A programme or registration form may serve several dates or sessions.
     // A common host and time alone are not proof that two talks are one.
-    const compatible = (other) => event.online || !event.region || !other.region || event.region === other.region;
+    const compatible = (other) => {
+      // Regional qualifying windows share a single calendar link. Some
+      // start on the same day and have different deadlines.
+      if (event.source === "ciberliga" && other.source === event.source) return event.id === other.id;
+      return event.online || !event.region || !other.region || event.region === other.region;
+    };
     const match = byId.get(event.id) ?? day.find(({ item, keys }) => compatible(item) && sameTime(item, event) && links.some((k) => keys.has(k)))
+      ?? day.find(({item}) => sameJam(item,event) || sameCrossPost(item,event))
       ?? day.find(({ item }) => (sameTime(item, event) || (item.source !== event.source && norm(item.title) === norm(event.title)
           && Math.abs(Date.parse(item.start) - Date.parse(event.start)) <= 30 * 60_000))
         && compatible(item) && (!item.city || !event.city || norm(item.city) === norm(event.city))
@@ -223,7 +265,17 @@ export function dedupe(events, carried = new Set()) {
     // directory listing is another source, not a place to buy a ticket.
     if (first.register_url === first.url && event.register_url && event.register_url !== event.url
         && (DIRECTORIES.has(first.source) || POSTS.has(first.source))) first.register_url = event.register_url;
-    for (const url of [event.url, event.register_url]) {
+    const oldRegistration = first.register_url;
+    if (event.source === "globalgamejam" && event.city && !first.online) {
+      if (first.city !== event.city) first.lat = first.lon = first.address = first.venue = null;
+      for (const field of ["city","region","region_name","address","venue"]) if (event[field]) first[field] = event[field];
+      if (event.register_url !== event.url && (oldRegistration === first.url || linkKey(oldRegistration) === linkKey(event.url)))
+        first.register_url = event.register_url;
+    }
+    const other = new Set([...(first.also_sources ?? []), event.source, event.via, ...(event.also_sources ?? [])]
+      .filter(source => source && source !== first.source && source !== first.via));
+    if (other.size) first.also_sources = [...other];
+    for (const url of [oldRegistration, event.url, event.register_url, ...(event.also ?? [])]) {
       if (url && !linksOf(first).includes(linkKey(url))) first.also.push(url);
     }
     if (!first.start.includes("T") && event.start.includes("T")) first.start = event.start;
@@ -262,18 +314,27 @@ function restoreIdentity(events, previous, today) {
   const old = byLink(previous), current = byLink(events);
   for (const event of events) {
     let prior = byId.get(event.id);
-    if (!prior) {
-      const candidates = new Set(keys(event).filter((k) => current.get(k) === event)
-        .map((k) => old.get(k)).filter((e) => e && sameTime(e, event)));
-      if (candidates.size === 1) {
-        const [match] = candidates;
-        if (!used.has(match.id)) {
-          prior = match;
-          event.id = match.id;
-          used.add(match.id);
-        }
+    const candidates = new Set(keys(event).filter((k) => current.get(k) === event)
+      .map((k) => old.get(k)).filter((e) => e && sameTime(e, event)));
+    if (!prior && candidates.size === 1) {
+      const [match] = candidates;
+      if (!used.has(match.id)) {
+        prior = match;
+        event.id = match.id;
+        used.add(match.id);
       }
     }
+    // Two formerly separate listings can become one. Keep both bookmarks
+    // only when the old URLs identify this specific occurrence unambiguously.
+    const aliases = new Set(prior?.also_ids ?? []);
+    if (prior) for (const match of candidates) {
+      if (event.also?.some(url => linkKey(url) === linkKey(match.url))) aliases.add(match.id);
+    }
+    const available = [...aliases].filter(id => !used.has(id));
+    if (available.length) {
+      event.also_ids = available;
+      for (const id of available) used.add(id);
+    } else delete event.also_ids;
     event.first_seen = prior?.first_seen ?? today;
   }
 }
@@ -307,7 +368,10 @@ async function readSource(name, source, http, now, today, previous, prior) {
     for (const raw of records) {
       try {
         const event = normalize(raw, diagnostics);
-        if (event && upcoming(event, today)) events.push({ ...event, via: name, last_seen: today });
+        if (!event || !upcoming(event, today)) continue;
+        const seen = name === "reviewed" ? raw.verified : today;
+        if (name === "reviewed" && (!dateTime(seen) || seen > today)) throw new Error("Invalid verification date");
+        events.push({ ...event, via: name, last_seen: seen });
       } catch {
         diagnostics.invalid = (diagnostics.invalid ?? 0) + 1;
       }
@@ -401,7 +465,7 @@ export async function build({ only = null, keepOthers = false, http = client(), 
 /** A broken run must not replace the last usable index with a fresh timestamp. */
 export function publicationError(index, previous) {
   if (!index.count) return "Empty index";
-  if (!Object.values(index.sources).some((s) => !s.stale && s.events > 0)) return "No events refreshed";
+  if (!Object.entries(index.sources).some(([feed,s]) => feed !== "reviewed" && !s.stale && s.events > 0)) return "No events refreshed";
   const today = dayOf(index.generated_at);
   const expected = previous?.events.filter((e) => upcoming(e, today)).length ?? 0;
   if (expected >= 20 && index.count < expected / 4) return `Only ${index.count} events for ${expected} still upcoming`;
@@ -413,6 +477,7 @@ export function publicationError(index, previous) {
 function writeSummary(index) {
   const lines = [
     "## Spain Tech Events",
+    geographicSummary(index), "",
     `${index.count} events and ${index.communities.length} communities${index.directory.stale ? " (directory unavailable)" : ""}`,
     "", "| Source | Status | Read | Upcoming | Retained | Invalid |", "|---|---|---:|---:|---:|---:|",
   ];

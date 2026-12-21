@@ -10,13 +10,14 @@ Connect your agent to `https://spaintechevents.com/mcp` or use one of these comm
     claude mcp add --transport http spain-tech-events https://spaintechevents.com/mcp
 
 Try asking “Find three hackathons in Spain and tell me how to sign up.”
-See the [six tools](#tools) or [read the coverage review in Spanish](docs/revision-2026-12-21.md).
+See the [six tools](#tools) or [read the coverage report in Spanish](docs/cobertura-mcp-2026-12-21.md).
 
 ## Run locally
 
 Use Node.js 22 or later. The web app, crawlers, MCP server and tests have no npm dependencies.
 
     npm test
+    npm run coverage                                 # geographic gaps, recurring dates and feed health
     npm run dev                                      # build and serve the site and MCP on localhost
     npm run build                                    # static site in _site/public
     node scripts/mcp-stdio.mjs                       # stdio using the committed index
@@ -47,7 +48,10 @@ attendee lists. An event with several simultaneous venues can list multiple `cit
 
 `events` links to `communities` by `community_id` where a public group can be matched.
 The directory can include groups without a scheduled event. `source` names the listing,
-`via` the crawler that found it, `also` the other URLs. Keep the primary publisher's link
+`via` the crawler that found it, `also` the other URLs and `also_sources` the other feeds.
+The source filter searches all three source fields. Bookmarks for merged listings can
+also resolve through `also_ids` when their original links identify one occurrence.
+Keep the primary publisher's link
 when sharing the event. Use `register_url` for tickets and `cfp_url` for speaking proposals.
 
 The file includes today's records. Search rechecks known end times against the current
@@ -59,8 +63,8 @@ Canarian venues. Price and sign-up status can be unknown. Confirm details at the
 
 | Tool | What it does |
 |---|---|
-| `find_events` | Filter by id, group, text, type, topic, city, region, dates, price, size, registration, CFP or source |
-| `find_communities` | Find groups by id, subject, city, region, type, channel, format or presence of upcoming events |
+| `find_events` | Filter by id, group, text, type, topic, city, radius, province, region, dates, price, size, registration, CFP or source |
+| `find_communities` | Find groups by id, subject, city, radius, province, region, type, channel, format or presence of upcoming events |
 | `event_registration` | Read Luma forms live and return sign-up instructions for other platforms |
 | `report_registration` | How a sign-up went, with nothing about the person |
 | `registration_guide` | The procedure and the notes an agent keeps for the person |
@@ -73,6 +77,9 @@ Each line shows the parameters for one `tools/call` request.
 
 ```jsonl
 {"name":"find_events","arguments":{"type":"tedx","city":"Madrid"}}
+{"name":"find_events","arguments":{"city":"Bilbao","radius_km":"20","series":"next","view":"summary"}}
+{"name":"find_events","arguments":{"type":"competition","province":"Bizkaia","query":"robótica"}}
+{"name":"find_communities","arguments":{"city":"Vigo","radius_km":"35"}}
 {"name":"find_events","arguments":{"type":"hackathon","free":"true"}}
 {"name":"find_events","arguments":{"cfp":"open","limit":"5"}}
 {"name":"find_communities","arguments":{"topic":"cloud","has_events":"true"}}
@@ -87,6 +94,20 @@ The CFP filter accepts `open`, `upcoming` or `listed`. Open calls require a link
 a known future closing time and are ordered by deadline. A Sessionize reminder can
 settle disagreements between feeds. Other unresolved deadlines stay unconfirmed.
 
+Use `series=next` to see the first matching date for each recurring event after filters
+and exclusions. The result includes `total_occurrences` before grouping, `total` after
+grouping and up to three subsequent dates per series. The default `series=all` returns
+the complete agenda. `view=summary` keeps dates, venues' towns, price, availability and
+links compact. Retrieve full details with `id`. Student and team competitions can have
+`registration=restricted`, which excludes them from `open=true`.
+
+The `province` and `radius_km` filters use physical locations only. A radius requires
+`city`, either a municipality name or a five-digit INE municipality code. Distances
+are approximate straight lines between municipal centroids. A multi-venue result
+reports the nearest qualifying town. For an online event scoped to a region, use
+`region` with `online=true`. Geographic counts omit events without a confirmed local
+venue at the requested level. See the [municipality data and licence](data/municipalities.LICENSE).
+
 ## Sources
 
 The adapters in `lib/sources/` read public feeds and pages. X uses a separate optional
@@ -98,12 +119,21 @@ determines which one provides the primary link.
 | Sarao | open JSON feed of in-person AI meetups (CC BY 4.0) |
 | Luma | tech searches around 55 cities, extra AI searches in the original ten, Madrid and Barcelona feeds and selected detail pages |
 | Luma calendars | the whole calendar of each community the directory links on Luma |
+| Luma cities | local listings without a technology tag, filtered by title or public calendar |
 | Meetup | public GraphQL technology search around the same 55 cities when available |
 | Meetup groups | group pages from Community Builders (CC0), recurring groups and earlier listings, independent of global search |
+| Meetup cities | technology listings in 55 search areas and a rotating sample of up to 100 newly found public groups |
 | Bevy | Google Developer Groups, CNCF, Atlassian, Salesforce, MuleSoft and other vendor community sites |
 | Exponential Fellowship | its events page, each event resolved on Luma |
 | Saraos | the events page of every community its home page links |
-| Eventbrite | search pages, JSON-LD and embedded schedules, up to two pages per search |
+| Eventbrite | core searches daily and additional cities and keywords on a four-day cycle, first pages before second pages |
+| Global Game Jam | [Spain jam directory](https://globalgamejam.org/jam-sites/2027?country=ES), then each local venue, date and sign-up page |
+| Student competitions | [FIRST LEGO League](https://firstlegoleague.soy/), programming olympiads and [Ciberliga qualifying windows](https://web.guardiacivil.es/es/destacados/national-cyberleague/fase-clasificatoria/index.html) |
+| Regional workshops | [CyL Digital](https://www.cyldigital.es/formacion), [CeMIT](https://cemit.xunta.gal/es/formacion/formacion-presencial) and [Acelera pyme](https://www.acelerapyme.gob.es/agenda) |
+| Trade associations | [AFE](https://www.afe.es/), [Red Seguridad](https://www.redseguridad.com/agenda) and [ISMS Forum](https://www.ismsforum.es/) |
+| Organisers | [ONE](https://one.gob.es/es/eventos), [DIM-EDU](https://peremarques.net/innovacioneventos.htm) and dated first-party conference pages |
+| Community calendars | [WordPress](https://api.wordpress.org/events/1.0/?country=ES), [Pica Pica HackLab](https://www.picahack.org/) and [CTFtime](https://ctftime.org/) |
+| Reviewed announcements | [individually verified listings](data/reviewed.json) retain their verification date and expire after their end date |
 | TEDx | [TED's Spain directory](https://www.ted.com/tedx/events?q=Spain) and individual venue, access and ticket details |
 | ONKLUB | scheduled Spanish hackathons from the organiser's public event pages |
 | StartupJobs | events in Spain with dates, topics and entry prices when available |
@@ -135,7 +165,10 @@ the publisher and its event page.
 
 ## Operating the daily refresh
 
-The workflow tests the project first and writes a per-source summary. The directory
+The workflow tests the project first and writes a per-source summary, including
+the provinces with zero or one in-person listing. `npm run coverage` computes the
+current totals from the local snapshot. Provincial totals may overlap because some
+events have multiple venues. The directory
 is fetched once per run. A denied or rate-limited endpoint stops further requests to that
 endpoint. Public group pages can still work when Meetup's global search is unavailable.
 Read counts precede filtering and the source totals precede deduplication.

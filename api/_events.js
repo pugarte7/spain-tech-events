@@ -15,6 +15,7 @@ const HACKATHON = /hackath?on|hackaton|\bhack ?(day|night|week|fest)|datathon|id
 const TYPES = [
   ["tedx", TEDX],
   ["hackathon", HACKATHON],
+  ["competition", /\bolimpiad[ae]s? (?:de )?informatic|\bfirst lego league\b/],
   ["conference", /summit|conference|congreso|congress|\bconf\b|[a-z]conf\b|[a-z]con\b(?=( europe| 20\d\d|\.tech|$))|\bcon\b(?=( 20\d\d|$))|devfest|kubecon|jornadas?|symposium|simposio|forum\b|foro\b|demo day|\bdays?\b europe|devopsdays|saturday|bootcamp (\w+ ){0,4}20\d\d|\bexpo\b|tech show|\bfest\b|codemotion|[a-z]camp\b|spring i\/o/],
   ["workshop", /workshop|taller|bootcamp|masterclass|hands[- ]on|\bcurso\b|\bcourse\b|training|formacion|\blab\b|office hours|open day|\bkata\b|coding dojo|codelab|study group/],
   ["talk", /charla|\btalks?\b|webinar|ponencia|fireside|\bpanel\b|mesa redonda|keynote|presentacion|ama\b|lightning/],
@@ -25,7 +26,7 @@ export const TYPE_NAMES = [...TYPES.map(([name]) => name), "event"];
 export function typeOf(text, fallback = "event") {
   const t = norm(text);
   // A hackathon directory knows the format even if the title says "Workshop".
-  if (fallback === "hackathon" || fallback === "tedx") return fallback;
+  if (fallback === "hackathon" || fallback === "tedx" || fallback === "competition") return fallback;
   return TYPES.find(([, re]) => re.test(t))?.[0] ?? fallback;
 }
 
@@ -38,14 +39,14 @@ const TOPICS = {
   web: /\b(javascript|typescript|react|vue|angular|svelte|node(js)?|frontend|front-end|css|html|web ?dev|next\.?js|wordpress|drupal|shopify|woocommerce|php|laravel|symfony|django|rails)\b/,
   mobile: /\b(android|ios|swift|kotlin|flutter|react native|mobile)\b/,
   cloud: /\b(cloud|aws|azure|gcp|google cloud|kubernetes|k8s|docker|devops|sre|platform engineering|serverless|terraform|observability|cloud ?native|infra(structure)?)\b/,
-  security: /\b(security|seguridad|ciberseguridade?|ciberseguretat|zibersegurtasuna?|cybersecurity|ciberataques?|hacking|hackea(n|r|do|da)?|pentest(ing)?|owasp|infosec|ctf|red team)\b/,
+  security: /\b(security|seguridad|ciber ?seguridade?|ciberseguretat|zibersegurtasuna?|cyber ?security|ciberataques?|hacking|hackea(n|r|do|da)?|pentest(ing)?|owasp|infosec|ctf|red team)\b/,
   blockchain: /\b(blockchain|crypto|cripto|web3|ethereum|evm|bitcoin|solana|defi|nft)\b/,
   product: /\b(product management|product manager|product (leaders?|people|ops)|producto digital|ux|ui|design system|diseno de producto|product design|agile|scrum|kanban|no-?code|low-?code|power platform|salesforce|atlassian|jira)\b/,
   startups: /\b(startups?|founders?|emprend\w+|venture|vc|inversores?|investors?|pitch|demo day|saas|fundrais\w+)\b/,
   gamedev: /\b(game ?dev|game (creators|developers|designers?)|videojuegos?|unity|unreal|godot|game jam|gaming)\b/,
   // .NET, C# and C++ start or end on a symbol, where \b does not hold.
   languages: /\b(python|java|golang|rust|scala|elixir|dotnet\w*|ruby|clojure|haskell|kotlin|spring)\b|(^|[^a-z0-9])(\.net|c#|c\+\+)(?![a-z0-9])/,
-  hardware: /\b(iot|hardware|robotic[as]?|arduino|raspberry|semiconductor\w*|chips?|embedded|quantum|cuantic\w+|drone?s?|3d printing|space ?tech|aerospace)\b/,
+  hardware: /\b(iot|hardware|robotic[as]?|arduino|raspberry|semiconductor\w*|chips?|embedded|quantum|cuantic\w+|drone?s?|3d printing|impresion 3d|space ?tech|aerospace)\b/,
 };
 export const TOPIC_NAMES = Object.keys(TOPICS);
 export function topicsOf(text) {
@@ -54,7 +55,7 @@ export function topicsOf(text) {
 }
 
 const GENERIC_TECH = /\b(tech|tecnolog\w+|software|developers?|desarrollador\w*|programa(cion|dor\w*)|coding|codigo|\bcode\b|engineer\w*|ingenier\w+ (de )?(software|datos)|open ?source|hackers?|devs?|api|geeks?|informatic\w+|github|gitlab|codex|finops|devfest|codemotion|it summit|cyber(?!punk)\w*|[a-z]*jug|pydata|linux|(fin|ed|health|deep|legal|prop|climate|clean|gov|insur|reg)tech|techies|xr|realidad (virtual|aumentada)|a11y|accesibilidad web|qa|testing|istqb|e-?commerce|opentelemetry|gophers?|go (ug|user group|meetup)|nis2|make(r)?spaces?)\b/;
-const NOT_TECH = /\b(dj|tech house|techno|speed dating|pitch your friend|inversores sma|drinks club|running club|social run|run club|property deal network|spy soiree|experiencia culinaria|cuffing|yoga|tantra|wine|vino|kids|ninos|ninas|philosophy|filosofia|emotional intelligence|language exchange|intercambio de idiomas)\b/;
+const NOT_TECH = /\b(dj|tardeo|seguridad y expediente de producto|materials? sciences? and engineering|the unity reunion|tech house|techno|speed dating|pitch your friend|inversores sma|drinks club|running club|social run|run club|property deal network|spy soiree|experiencia culinaria|cuffing|yoga|tantra|wine|vino|kids|ninos|ninas|philosophy|filosofia|emotional intelligence|language exchange|intercambio de idiomas)\b/;
 /** A Luma rich-text document as plain text. */
 export function mirrorText(node) {
   if (!node || typeof node !== "object") return "";
@@ -63,7 +64,7 @@ export function mirrorText(node) {
 }
 
 export function isTech(text) {
-  const t = norm(text);
+  const t = norm(text).replace(/\bj['’]ai\b/g, "");
   if (NOT_TECH.test(t)) return false;
   return GENERIC_TECH.test(t) || TEDX.test(t) || HACKATHON.test(t) || TOPIC_NAMES.some((name) => TOPICS[name].test(t));
 }
@@ -74,12 +75,13 @@ export function isTech(text) {
 export const REGIONS = Object.fromEntries(Object.entries(REGION_NAMES).map(([code, names]) => [code, names.split(",")[0].trim()]));
 // Towns events happen in that _classify.js, written for job postings, does not list.
 const MORE_CITIES = {
-  MD: "Madrid, Móstoles, Leganés, Alcalá de Henares, Boadilla del Monte, Villaviciosa de Odón, Fuenlabrada, Aranjuez",
-  CT: "L'Hospitalet de Llobregat/Hospitalet, Badalona, Reus, Mataró, Cerdanyola del Vallès/Cerdanyola, Manresa, Vic, Granollers, Caldes de Malavella, Castelldefels, Vilanova i la Geltrú, Vila-seca, Sant Boi de Llobregat, Sitges",
-  VC: "Paterna, Gandia, Sant Vicent del Raspeig, Castelló de la Plana/Castellón de la Plana, Benidorm, Alcoi/Alcoy, San Vicente del Raspeig",
+  MD: "Madrid, Móstoles, Leganés, Alcalá de Henares, Boadilla del Monte, Villaviciosa de Odón, Fuenlabrada, Aranjuez, Collado Villalba, Las Rozas/Las Rozas de Madrid",
+  AR: "Villanueva de Gállego",
+  CT: "Igualada, Mataró, L'Hospitalet de Llobregat/Hospitalet, Badalona, Reus, Cerdanyola del Vallès/Cerdanyola, Manresa, Vic, Granollers, Caldes de Malavella, Castelldefels, Vilanova i la Geltrú, Vila-seca, Sant Boi de Llobregat, Sitges",
+  VC: "Catarroja, Paterna, Gandia, Sant Vicent del Raspeig, Castelló de la Plana/Castellón de la Plana, Benidorm, Alcoi/Alcoy, San Vicente del Raspeig",
   AN: "Fuengirola, Benalmádena, Torremolinos, Jerez de la Frontera, Estepona, Algeciras, Dos Hermanas, Viator",
   AS: "Avilés, Asturias, Langreo, Mieres", CN: "La Laguna/San Cristóbal de La Laguna, La Orotava", MU: "Murcia",
-  PV: "Barakaldo", IB: "Maó/Mahón", CL: "Ponferrada", CM: "Talavera de la Reina", GA: "Ferrol", RI: "La Rioja", NC: "Tudela", CB: "Torrelavega",
+  PV: "Barakaldo, Urduliz, Mondragón/Arrasate", IB: "Maó/Mahón", CL: "Ponferrada", CM: "Talavera de la Reina", GA: "Ferrol", RI: "La Rioja", NC: "Tudela", CB: "Torrelavega",
 };
 const split = (text, sep) => String(text ?? "").split(sep).map((x) => x.trim()).filter(Boolean);
 const EXTRA = Object.entries(MORE_CITIES).flatMap(([code, list]) => split(list, ",").flatMap((group) =>

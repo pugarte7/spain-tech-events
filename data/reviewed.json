@@ -1,0 +1,29 @@
+[
+  {
+    "source": "camarahuesca",
+    "url": "https://www.camarahuesca.com/curso/la-semana-de-la-inteligencia-artificial/",
+    "verified": "2026-12-21",
+    "title": "La Semana de la Inteligencia Artificial",
+    "organizer": "Cámara de Comercio de Huesca",
+    "city": "Huesca",
+    "venue": "Cámara de Comercio de Huesca",
+    "start": "2027-01-11T09:00:00+01:00",
+    "end": "2027-01-15T14:00:00+01:00",
+    "fallback_type": "workshop",
+    "keywords": "IA generativa, agentes, automatización, desarrollo de aplicaciones"
+  },
+  {
+    "source": "caixaforum",
+    "url": "https://caixaforum.org/es/otrasubicaciones/castilla-la-mancha/p/nikola-tesla-talavera-de-la-reina",
+    "verified": "2026-12-21",
+    "title": "Nikola Tesla. El genio de la electricidad moderna",
+    "organizer": "CaixaForum",
+    "city": "Talavera de la Reina",
+    "venue": "Parque de la Alameda",
+    "start": "2026-12-17",
+    "end": "2027-01-26",
+    "free": true,
+    "keywords": "exposición divulgación tecnología electricidad",
+    "description": "Exposición sobre los inventos de Nikola Tesla y sus aplicaciones. Acceso gratuito con reserva."
+  }
+]
