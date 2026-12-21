@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Spain Tech Events MCP</title>
   <meta name="description" content="Conecta tu agente de IA al servidor MCP de Spain Tech Events para encontrar eventos, comunidades y convocatorias en España.">
-  <meta name="theme-color" content="#fcfbf8">
+  <meta name="theme-color" content="#f9f6f0">
   <link rel="canonical" href="https://spaintechevents.com/">
   <link rel="icon" type="image/png" href="/bit.png">
-  <link rel="preload" href="/fonts/InterTight-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
 </head>
@@ -21,24 +22,62 @@
     <symbol id="external-icon" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
   </svg>
 
+  <header>
+    <a class="brand" id="brand" href="/">Spain Tech Events</a>
+    <a id="github" href="https://github.com/pugarte7/spain-tech-events" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+      <span><span id="star-label">Danos una estrella en </span>GitHub</span>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 .8l2.2 4.6 5 .7-3.6 3.5.9 5L8 12.2l-4.5 2.4.9-5L.8 6.1l5-.7Z"/></svg>
+    </a>
+  </header>
   <main>
     <section id="setup" aria-labelledby="name">
-      <div class="bit" aria-hidden="true">
-        <img src="/bit.png" width="96" height="96" alt="">
-        <svg viewBox="0 0 54 38" shape-rendering="crispEdges">
-          <path fill="#f3b63c" d="M6 12h1v2h2v1H7v2H6v-2H4v-1h2zM47 22h1v2h2v1h-2v2h-1v-2h-2v-1h2z"/>
-          <path fill="#e43832" d="M12 5h1v1h1v1h-1v1h-1V7h-1V6h1z"/>
-          <path fill="#1b1b2b" d="M37 0h14v1h2v1h1v10h-1v1h-2v1h-9v1h-2v1h-2v-3h-2v-1h-1V2h1V1h1z"/>
-          <path fill="#fff" d="M37 1h14v1h1v1h1v8h-1v1h-2v1h-9v1h-2v-2h-2v-1h-1V3h1z"/>
-          <path fill="#df382c" d="M39 4h2v1h1v1h1v2h-1v1h-1v1h-2V8h1V6h-1zM44 9h5v1h-5z"/>
-          <path fill="#1b1b2b" d="M15 26h24v1h1v9h3v1h-1v1H12v-1h-1v-1h3v-9h1z"/>
-          <path fill="#a9adc3" d="M15 27h24v9H15z"/>
-          <path fill="#d6d8e6" d="M15 27h23v8H15zM13 36h28v1H13z"/>
-          <path fill="#fff" d="M26 30h2v1h1v1h-1v1h-2v-1h-1v-1h1z"/>
-        </svg>
+      <div class="scene">
+        <div class="trail" aria-hidden="true">
+          <svg viewBox="0 0 16 16" fill="#ff8657"><path d="M7 0h2v4h2v2h2v1h3v2h-3v1h-2v2H9v4H7v-4H5v-2H3V9H0V7h3V6h2V4h2z"/></svg>
+          <svg viewBox="0 0 16 18" fill="#688fe8"><path fill-rule="evenodd" d="M5 0h6v1h2v2h2v7h-2v2h-2v3H9v2H7v-2H5v-3H3v-2H1V3h2V1h2zM6 4v1H5v3h1v1h4V8h1V5h-1V4z"/></svg>
+          <svg viewBox="0 0 20 12" fill="#13b66a"><path d="M4 1h2v2H4v2H2v2h2v2h2v2H4V9H2V7H0V5h2V3h2zM11 0h2v3h-1v3h-1v3h-1v3H8V9h1V6h1V3h1zM14 1h2v2h2v2h2v2h-2v2h-2v2h-2V9h2V7h2V5h-2V3h-2z"/></svg>
+          <svg viewBox="0 0 16 16" fill="#ee70be"><path d="M2 3h4v2h1v1h2V5h1V3h4v2h2v5h-2v2h-2v2h-2v2H6v-2H4v-2H2v-2H0V5h2z"/></svg>
+          <svg viewBox="0 0 20 16" fill="#16afd8"><path fill-rule="evenodd" d="M2 1h16v1h2v4h-2v4h2v4h-2v1H2v-1H0v-4h2V6H0V2h2zM13 2v3h1V2zM13 7v2h1V7zM13 11v3h1v-3zM6 5v2H4v2h2v2h2V9h2V7H8V5z"/></svg>
+          <svg viewBox="0 0 16 16" fill="#efb91c"><path d="M7 0h2v5h2v2h5v2h-5v2H9v5H7v-5H5V9H0V7h5V5h2z"/></svg>
+        </div>
+        <button id="bit" type="button" aria-label="Cambiar la pregunta de ejemplo" disabled>
+          <svg viewBox="0 0 54 38" shape-rendering="crispEdges" aria-hidden="true">
+            <g class="coder">
+              <image href="/bit.png" x="11" y="3" width="32" height="32"/>
+              <g class="blink">
+                <path fill="#ffc9a3" d="M22 17h3v4h-3zM29 17h3v4h-3z"/>
+                <path fill="#1a1a2e" d="M22 19h3v1h-3zM29 19h3v1h-3z"/>
+              </g>
+            </g>
+            <g class="bubble">
+              <path fill="#1b1b2b" d="M37 0h14v1h2v1h1v10h-1v1h-2v1h-9v1h-2v1h-2v-3h-2v-1h-1V2h1V1h1z"/>
+              <path fill="#fff" d="M37 1h14v1h1v1h1v8h-1v1h-2v1h-9v1h-2v-2h-2v-1h-1V3h1z"/>
+              <path class="terminal" fill="#df382c" d="M39 4h2v1h1v1h1v2h-1v1h-1v1h-2V8h1V6h-1z"/>
+              <path class="caret" fill="#df382c" d="M44 9h5v1h-5z"/>
+              <path class="done" fill="#149358" d="M39 7h2v1h1v1h1V8h1V7h1V6h1V5h1V4h2v2h-1v1h-1v1h-1v1h-1v1h-1v1h-3v-1h-1V9h-1z"/>
+            </g>
+            <path fill="#1b1b2b" d="M15 26h24v1h1v9h3v1h-1v1H12v-1h-1v-1h3v-9h1z"/>
+            <path fill="#a9adc3" d="M15 27h24v9H15z"/>
+            <path fill="#d6d8e6" d="M15 27h23v8H15zM13 36h28v1H13z"/>
+            <path fill="#fff" d="M26 30h2v1h1v1h-1v1h-2v-1h-1v-1h1z"/>
+          </svg>
+        </button>
       </div>
-      <h1 id="name">Spain Tech Events <span>MCP</span></h1>
-      <p class="lead" id="lead">Encuentra eventos y comunidades tech en España desde tu agente de IA.</p>
+      <h1 id="name"><span id="action">Encuentra</span> <span id="subject">eventos tech</span> <span id="country"><span id="in">en</span> <span id="spain">España</span></span></h1>
+      <p class="lead" id="lead">
+        <span id="intro">Conecta tu agente</span>
+        <span class="rot" id="agents" aria-hidden="true">
+          <span data-on><img src="/agents/codex.png" alt="Codex" title="Codex" width="32" height="32"></span>
+          <span><img src="/agents/muse.jpg" alt="Muse" title="Muse de Meta" width="32" height="32"></span>
+          <span><img src="/agents/claude-code.png" alt="Claude Code" title="Claude Code" width="32" height="32"></span>
+          <span><img src="/agents/cursor.png" alt="Cursor" title="Cursor" width="32" height="32"></span>
+          <span><img src="/agents/hermes.png" alt="Hermes" title="Hermes" width="32" height="32"></span>
+          <span><img src="/agents/instinct.jpg" alt="Instinct" title="Instinct" width="32" height="32"></span>
+          <span><img src="/agents/grok.jpg" alt="Grok" title="Grok" width="32" height="32"></span>
+        </span>
+        <span id="suffix">al MCP.</span> <span id="free">Gratis y sin registro.</span>
+      </p>
 
       <div class="connect">
         <div id="clients" role="tablist" aria-label="Cómo conectar el MCP" hidden>
@@ -54,6 +93,9 @@
           </button>
           <button id="cursor" role="tab" aria-selected="false" aria-controls="config" tabindex="-1">
             <img src="/agents/cursor.png" width="20" height="20" alt="">Cursor
+          </button>
+          <button id="muse" role="tab" aria-selected="false" aria-controls="config" tabindex="-1">
+            <img src="/agents/muse.jpg" width="21" height="21" alt="">Muse
           </button>
         </div>
         <div id="config" role="tabpanel" aria-labelledby="url">
@@ -90,7 +132,10 @@
   </main>
   <footer>
     <a id="tools" href="https://github.com/pugarte7/spain-tech-events#tools">Herramientas</a>
-    <a href="https://github.com/pugarte7/spain-tech-events">GitHub <svg class="icon" aria-hidden="true"><use href="#external-icon"/></svg></a>
+    <button id="motion" type="button" hidden>
+      <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14"/></svg>
+      <span>Pausar animaciones</span>
+    </button>
     <a id="language" href="?lang=en" lang="en" hidden>English</a>
   </footer>
   <div id="message" role="status"></div>

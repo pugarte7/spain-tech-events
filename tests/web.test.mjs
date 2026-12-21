@@ -19,7 +19,11 @@ test("the setup page includes the MCP URL without JavaScript and ships no catalo
   assert.ok(!readdirSync(output).includes("shared"));
   const html = read("index.html");
   assert.match(html, /https:\/\/spaintechevents\.com\/mcp/);
-  for (const client of ["Codex","Claude Code","Cursor"]) assert.ok(html.includes(client));
+  for (const client of ["Codex","Claude Code","Cursor","Muse"]) assert.ok(html.includes(client));
+  for (const [,file] of html.matchAll(/(?:src|href)="\/(agents\/[^"]+|fonts\/[^"]+)"/g))
+    assert.ok(readFileSync(join(output,file)).length > 0, file);
+  assert.match(html, /id="github" href="https:\/\/github\.com\/pugarte7\/spain-tech-events"/);
+  assert.match(html, /id="motion"/);
   assert.doesNotMatch(html, /<article|id="(agenda|filters|results)"|type="search"/);
   assert.doesNotMatch(read("app.js"), /fetch\(|events\.json|localStorage/);
   assert.ok(read("listing.js").length);
