@@ -10,7 +10,7 @@ import { lookup } from "../web/listing.js";
 import mcp, { respond } from "../api/mcp.js";
 import stars, { githubStars } from "../api/stars.js";
 
-test("one public MCP link and seven logos work without JavaScript and lead to the agent skill", async (t) => {
+test("the setup page has one MCP link, one rotating agent slot and a discoverable skill", async (t) => {
   const output = mkdtempSync(join(tmpdir(), "ste-build-"));
   t.after(() => rmSync(output, { recursive: true, force: true }));
   execFileSync(process.execPath, ["scripts/site.mjs", output]);
@@ -22,8 +22,10 @@ test("one public MCP link and seven logos work without JavaScript and lead to th
   const url = "https://spaintechevents.com/mcp";
   assert.equal(html.split(url).length,2);
   assert.doesNotMatch(html, /role="tab|mcp add|mcpServers/);
-  const clients = [...html.matchAll(/<img src="\/agents\/[^"]+" alt="([^"]+)"/g)].map(m => m[1]);
+  const [lead, rest] = html.split('<div class="connect">');
+  const clients = [...lead.matchAll(/<img src="\/agents\/[^"]+" alt="([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(clients, ["Instinct","Claude Code","Codex","Cursor","Hermes","Grok","Muse"]);
+  assert.doesNotMatch(rest, /src="\/agents\//);
   for (const [,file] of html.matchAll(/(?:src|href)="\/(agents\/[^"]+|fonts\/[^"]+)"/g))
     assert.ok(readFileSync(join(output,file)).length > 0, file);
   assert.match(html, /id="github" href="https:\/\/github\.com\/pugarte7\/spain-tech-events"/);
@@ -43,6 +45,17 @@ test("one public MCP link and seven logos work without JavaScript and lead to th
   assert.ok(md.includes(skill.description));
   assert.ok(clients.every(name => md.includes(name)));
   assert.deepEqual([...new Set(md.match(/https:\/\/[^\s"`]+/g))],[url]);
+});
+
+test("the FAQ contains native disclosures with Spanish and English questions and answers", () => {
+  const html = readFileSync("web/index.html","utf8");
+  const faq = html.match(/<section id="faq"[^>]*>([\s\S]+?)<\/section>/)[1];
+  const details = [...faq.matchAll(/<details>([\s\S]+?)<\/details>/g)];
+  assert.equal(details.length,7);
+  for (const [,item] of details) {
+    assert.match(item, /<summary data-en="[^"]+">[^<]+<\/summary>/);
+    assert.match(item, /<p(?:>| )(?:<span )?data-en="[^"]+">[^<]+/);
+  }
 });
 
 test("GitHub stars include zero, omit malformed counts and stay cacheable during an outage", async (t) => {

@@ -41,9 +41,11 @@ The connection page works without downloading the index. Switch languages with
 `?lang=en`. When an agent shares a `web_url`, the page retrieves just that result
 through MCP. Event summaries link to the publisher, registration and an iCalendar file.
 The landing page hosts Fraunces and DM Sans locally under the OFL in `web/fonts/`.
-The rotating icons identify the agents, including [Muse from Meta](https://apps.apple.com/us/app/muse-from-meta/id6760173601).
-Rotation leaves the URL unchanged. The page respects reduced motion settings
-and includes a pause button. Hosted builds include the GitHub star count when
+The subtitle rotates through the agent logos, including [Muse from Meta](https://apps.apple.com/us/app/muse-from-meta/id6760173601).
+The sample prompt changes every seven seconds. The MCP link stays the same.
+Both animations respect reduced motion settings and share a pause button.
+The [FAQ](https://spaintechevents.com/#faq) also works without JavaScript.
+Hosted builds include the GitHub star count when
 available. Visible tabs refresh it through the cached `/api/stars` endpoint.
 
 `.github/workflows/daily.yml` crawls every morning and commits `data/events.json`. Vercel

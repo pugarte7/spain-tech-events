@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id);
 const query = new URLSearchParams(location.search);
 const en = query.get("lang") === "en";
 const t = (es, english) => en ? english : es;
+const PROMPT_INTERVAL = 7000;
 document.documentElement.lang = t("es", "en");
 
 const language = $("language");
@@ -20,6 +21,7 @@ updateStars();
 
 if (query.has("event") || query.has("community")) {
   $("setup").hidden = true;
+  $("faq").hidden = true;
   $("listing").hidden = false;
   $("home").href = t("/", "/?lang=en");
   $("result").textContent = t("Consultando el MCP…", "Checking the MCP server…");
@@ -54,16 +56,16 @@ function updateStars() {
 
 function setup() {
   const prompts = t([
+    "Busca los próximos TEDx en Barcelona y comprueba si quedan plazas.",
     "Busca tres hackathons en España y dime cómo inscribirme.",
     "Encuentra comunidades de IA en Valencia y dime cuándo se reúnen.",
     "¿Qué conferencias en España aún aceptan ponencias?",
-    "Busca los próximos TEDx en Barcelona y comprueba si quedan plazas.",
     "¿Qué eventos de tecnología hay a menos de 20 km de Bilbao?",
   ], [
+    "Find upcoming TEDx events in Barcelona and check availability.",
     "Find three hackathons in Spain and tell me how to sign up.",
     "Find AI communities in Valencia and tell me when they meet.",
     "Which conferences in Spain are still accepting talk proposals?",
-    "Find upcoming TEDx events in Barcelona and check availability.",
     "What tech events are within 20 km of Bilbao?",
   ]);
 
@@ -75,11 +77,11 @@ function setup() {
     $("intro").textContent = "Connect your agent";
     $("suffix").textContent = "to the MCP server.";
     $("free").textContent = "Free, no sign-up.";
-    $("clients").querySelector('[alt="Muse"]').title = "Muse from Meta";
-    $("clients").setAttribute("aria-label", "MCP agents");
+    $("agents").querySelector('[alt="Muse"]').title = "Muse from Meta";
     $("hint").textContent = "Paste the link into your agent’s chat or add it as an MCP server.";
+    for (const el of $("faq").querySelectorAll("[data-en]")) el.textContent = el.dataset.en;
   }
-  const celebrate = animate();
+  describeQuestions();
   const copy = $("copy"), prompt = $("prompt");
   const idle = t("Copiar", "Copy");
   const reset = (button) => {
@@ -117,38 +119,62 @@ function setup() {
     if (!copy.contains(event.target) && window.getSelection().isCollapsed) copy.click();
   };
 
-  let current = 0;
+  let current = 0, holdUntil = 0;
+  const hover = matchMedia("(hover: hover)");
   $("examples").querySelector("h2").textContent = t("Pruébalo en tu chat", "Try asking your agent");
   const question = prompt.querySelector("span");
   question.textContent = prompts[current];
-  question.setAttribute("aria-live","polite");
   prompt.title = t("Copiar pregunta", "Copy prompt");
-  prompt.onclick = () => copyText(prompt, question);
+  prompt.onclick = () => {
+    holdUntil = performance.now() + PROMPT_INTERVAL;
+    copyText(prompt, question);
+  };
   $("next").title = t("Otra pregunta", "Another prompt");
   $("next").setAttribute("aria-label", $("next").title);
-  $("next").onclick = () => {
+  function advance() {
     reset(prompt);
     current = (current + 1) % prompts.length;
     question.textContent = prompts[current];
+    if ($("setup").classList.contains("moving")) {
+      question.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }],
+        { duration: 300, easing: "ease-out" });
+    }
+  }
+  $("next").onclick = () => {
+    advance();
+    holdUntil = performance.now() + PROMPT_INTERVAL;
+    // Announce explicit changes only. Automatic rotation stays silent.
+    $("message").textContent = question.textContent;
   };
+  const celebrate = animate(() => {
+    const selection = window.getSelection();
+    if (performance.now() < holdUntil || (hover.matches && $("examples").matches(":hover")) ||
+        $("examples").querySelector(":focus-visible") || (!selection.isCollapsed && selection.containsNode(question, true))) return;
+    advance();
+  });
   $("examples").hidden = false;
   $("bit").setAttribute("aria-label", t("Cambiar la pregunta de ejemplo", "Show another sample prompt"));
   $("bit").disabled = false;
   $("bit").onclick = () => { $("next").click(); celebrate(); };
 }
 
-// The same seven logos stay visible below the link and rotate in the subtitle.
-function animate() {
+// Build the FAQ metadata from the same openable questions in the active language.
+function describeQuestions() {
+  const mainEntity = [...$("faq").querySelectorAll("details")].map((item) => ({
+    "@type": "Question", name: item.querySelector("summary").textContent,
+    acceptedAnswer: { "@type": "Answer", text: item.querySelector("p").textContent.replace(/\s+/g," ").trim() },
+  }));
+  const schema = document.createElement("script");
+  schema.type = "application/ld+json";
+  schema.textContent = JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity });
+  document.head.append(schema);
+}
+
+function animate(rotatePrompt) {
   const bit = $("bit"), toggle = $("motion");
-  const logos = [...$("clients").children].map((image) => {
-    const frame = document.createElement("span");
-    frame.append(image.cloneNode());
-    $("agents").append(frame);
-    return frame;
-  });
-  logos[0].setAttribute("data-on", "");
+  const logos = $("agents").children;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  let paused = reduce.matches, current = 0, rotation, resetBubble;
+  let paused = reduce.matches, current = 0, rotation, examples, resetBubble;
   function rotate() {
     const previous = logos[current];
     previous.removeAttribute("data-on");
@@ -159,9 +185,13 @@ function animate() {
   }
   function update() {
     clearInterval(rotation);
+    clearInterval(examples);
     const playing = !paused && !document.hidden;
     $("setup").classList.toggle("moving", playing);
-    if (playing) rotation = setInterval(rotate, 3500);
+    if (playing) {
+      rotation = setInterval(rotate, 3500);
+      examples = setInterval(rotatePrompt, PROMPT_INTERVAL);
+    }
     toggle.querySelector("span").textContent = paused ? t("Activar animaciones", "Play animations") :
       t("Pausar animaciones", "Pause animations");
     toggle.querySelector("path").setAttribute("d", paused ? "M6 4l13 8-13 8z" : "M8 5v14m8-14v14");
