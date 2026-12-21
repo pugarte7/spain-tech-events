@@ -16,7 +16,7 @@ language.hidden = false;
 $("tools").textContent = t("Herramientas", "Tools");
 $("brand").href = t("/", "/?lang=en");
 $("star-label").textContent = t("Danos una estrella en ", "Star us on ");
-$("github").setAttribute("aria-label", t("Danos una estrella en GitHub", "Star us on GitHub"));
+updateStars();
 
 if (query.has("event") || query.has("community")) {
   $("setup").hidden = true;
@@ -29,27 +29,30 @@ if (query.has("event") || query.has("community")) {
   setup();
 }
 
+function updateStars() {
+  const count = document.querySelector("[data-stars]");
+  const label = t("Danos una estrella en GitHub", "Star us on GitHub");
+  function show(n) {
+    if (!Number.isSafeInteger(n) || n < 0) return;
+    count.textContent = n.toLocaleString(t("es-ES", "en-US"));
+    count.hidden = false;
+    const unit = n === 1 ? t("estrella", "star") : t("estrellas", "stars");
+    $("github").setAttribute("aria-label", label + ", " + count.textContent + " " + unit);
+  }
+  $("github").setAttribute("aria-label", label);
+  if (!count.hidden) show(Number(count.textContent));
+  async function refresh() {
+    if (document.hidden) return;
+    try {
+      const response = await fetch("/api/stars", { signal: AbortSignal.timeout(6000) });
+      if (response.ok) show((await response.json()).stars);
+    } catch { /* Keep the last known count when offline. */ }
+  }
+  refresh();
+  setInterval(refresh, 60_000);
+}
+
 function setup() {
-  const celebrate = animate();
-  const local = ["127.0.0.1", "localhost"].includes(location.hostname);
-  const publicEndpoint = $("value").textContent;
-  const endpoint = local ? location.origin + "/mcp" : publicEndpoint;
-  const serverName = local ? "spain-tech-events-local" : "spain-tech-events";
-  const terminal = t("Ejecuta este comando en la terminal.", "Run this command in your terminal.");
-  const configs = {
-    url: [endpoint, t("Pega esta URL en la configuración MCP de tu agente.", "Paste this URL into your agent’s MCP settings.")],
-    codex: [`codex mcp add ${serverName} --url ${endpoint}`, terminal, "https://developers.openai.com/codex/mcp/"],
-    claude: [`claude mcp add --transport http ${serverName} ${endpoint}`, terminal, "https://code.claude.com/docs/en/mcp"],
-    cursor: [JSON.stringify({ mcpServers: { [serverName]: { url: endpoint } } }, null, 2),
-      t("Añade el servidor a ~/.cursor/mcp.json.", "Add the server to ~/.cursor/mcp.json."), "https://cursor.com/docs/context/mcp"],
-    // Muse runs in the cloud. A local preview URL would point to its own host.
-    muse: [t("Crea un conector personalizado llamado Spain Tech Events para este MCP remoto. Usa Streamable HTTP sin autenticación.",
-      "Create a custom connector named Spain Tech Events for this remote MCP server. Use Streamable HTTP without authentication.") +
-      "\n" + publicEndpoint,
-      t("Pégalo en el chat de Muse si tu cuenta admite conectores MCP.",
-        "Paste in Muse chat if your account supports MCP connectors."),
-      "https://www.meta.com/" + t("es-es/","") + "help/superintelligence/1687253048996149/"],
-  };
   const prompts = t([
     "Busca tres hackathons en España y dime cómo inscribirme.",
     "Encuentra comunidades de IA en Valencia y dime cuándo se reúnen.",
@@ -72,11 +75,11 @@ function setup() {
     $("intro").textContent = "Connect your agent";
     $("suffix").textContent = "to the MCP server.";
     $("free").textContent = "Free, no sign-up.";
-    $("agents").querySelector('[alt="Muse"]').title = "Muse from Meta";
+    $("clients").querySelector('[alt="Muse"]').title = "Muse from Meta";
+    $("clients").setAttribute("aria-label", "MCP agents");
+    $("hint").textContent = "Paste the link into your agent’s chat or add it as an MCP server.";
   }
-  const tabs = [...$("clients").children];
-  $("clients").setAttribute("aria-label", t("Cómo conectar el MCP","Connect to the MCP server"));
-  $("guide").firstChild.textContent = t("Guía ", "Guide ");
+  const celebrate = animate();
   const copy = $("copy"), prompt = $("prompt");
   const idle = t("Copiar", "Copy");
   const reset = (button) => {
@@ -106,39 +109,13 @@ function setup() {
     }
   }
 
-  function select(tab) {
-    reset(copy);
-    for (const button of tabs) {
-      button.setAttribute("aria-selected", String(tab === button));
-      button.tabIndex = tab === button ? 0 : -1;
-    }
-    const [value, hint, guide] = configs[tab.id];
-    $("config").setAttribute("aria-labelledby", tab.id);
-    // Keep CLI flags together when wrapping a command on narrow screens.
-    $("value").replaceChildren(...value.split(/(--[a-z]+)/g).map(part => {
-      if (!part.startsWith("--")) return part;
-      const flag = document.createElement("span");
-      flag.textContent = part;
-      return flag;
-    }));
-    $("hint").textContent = hint;
-    $("guide").hidden = !guide;
-    if (guide) $("guide").href = guide;
-    copy.setAttribute("aria-label", t("Copiar ", "Copy ") + tab.textContent.trim());
-  }
-  for (const tab of tabs) tab.onclick = () => select(tab);
-  $("clients").onkeydown = (e) => {
-    const i = tabs.indexOf(e.target);
-    const move = { ArrowLeft:i-1, ArrowRight:i+1, Home:0, End:tabs.length-1 };
-    if (!Object.hasOwn(move, e.key)) return;
-    e.preventDefault();
-    const tab = tabs[(move[e.key] + tabs.length) % tabs.length];
-    select(tab);
-    tab.focus();
-  };
-  select(tabs[0]);
+  reset(copy);
+  copy.setAttribute("aria-label", t("Copiar enlace MCP", "Copy MCP link"));
   copy.onclick = () => copyText(copy, $("value"));
-  $("clients").hidden = copy.hidden = false;
+  copy.hidden = false;
+  $("value").parentElement.onclick = (event) => {
+    if (!copy.contains(event.target) && window.getSelection().isCollapsed) copy.click();
+  };
 
   let current = 0;
   $("examples").querySelector("h2").textContent = t("Pruébalo en tu chat", "Try asking your agent");
@@ -160,9 +137,16 @@ function setup() {
   $("bit").onclick = () => { $("next").click(); celebrate(); };
 }
 
-// Keep the decorative logo independent of the selected setup instructions.
+// The same seven logos stay visible below the link and rotate in the subtitle.
 function animate() {
-  const bit = $("bit"), toggle = $("motion"), logos = [...$("agents").children];
+  const bit = $("bit"), toggle = $("motion");
+  const logos = [...$("clients").children].map((image) => {
+    const frame = document.createElement("span");
+    frame.append(image.cloneNode());
+    $("agents").append(frame);
+    return frame;
+  });
+  logos[0].setAttribute("data-on", "");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   let paused = reduce.matches, current = 0, rotation, resetBubble;
   function rotate() {

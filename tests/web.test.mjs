@@ -7,9 +7,10 @@ import { tmpdir } from "node:os";
 import { endDay, findEvents, validDay } from "../api/_discovery.js";
 import { invite, shift } from "../web/calendar.js";
 import { lookup } from "../web/listing.js";
-import { respond } from "../api/mcp.js";
+import mcp, { respond } from "../api/mcp.js";
+import stars, { githubStars } from "../api/stars.js";
 
-test("the setup page includes the MCP URL without JavaScript and ships no catalogue or search code", (t) => {
+test("one public MCP link and seven logos work without JavaScript and lead to the agent skill", async (t) => {
   const output = mkdtempSync(join(tmpdir(), "ste-build-"));
   t.after(() => rmSync(output, { recursive: true, force: true }));
   execFileSync(process.execPath, ["scripts/site.mjs", output]);
@@ -18,15 +19,47 @@ test("the setup page includes the MCP URL without JavaScript and ships no catalo
   assert.deepEqual(readdirSync(join(output,"api")), ["v1"]);
   assert.ok(!readdirSync(output).includes("shared"));
   const html = read("index.html");
-  assert.match(html, /https:\/\/spaintechevents\.com\/mcp/);
-  for (const client of ["Codex","Claude Code","Cursor","Muse"]) assert.ok(html.includes(client));
+  const url = "https://spaintechevents.com/mcp";
+  assert.equal(html.split(url).length,2);
+  assert.doesNotMatch(html, /role="tab|mcp add|mcpServers/);
+  const clients = [...html.matchAll(/<img src="\/agents\/[^"]+" alt="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(clients, ["Instinct","Claude Code","Codex","Cursor","Hermes","Grok","Muse"]);
   for (const [,file] of html.matchAll(/(?:src|href)="\/(agents\/[^"]+|fonts\/[^"]+)"/g))
     assert.ok(readFileSync(join(output,file)).length > 0, file);
   assert.match(html, /id="github" href="https:\/\/github\.com\/pugarte7\/spain-tech-events"/);
   assert.match(html, /id="motion"/);
   assert.doesNotMatch(html, /<article|id="(agenda|filters|results)"|type="search"/);
-  assert.doesNotMatch(read("app.js"), /fetch\(|events\.json|localStorage/);
+  assert.match(html, /data-stars/);
+  assert.doesNotMatch(read("app.js"), /fetch\((?!"\/api\/stars")|events\.json|localStorage|mcp add|mcpServers/);
   assert.ok(read("listing.js").length);
+  const response = await mcp.fetch(new Request(url));
+  assert.equal(response.status,405);
+  const about = await response.json();
+  const [skill] = JSON.parse(read(".well-known/skills/index.json")).skills;
+  assert.equal(skill.name,about.server.name);
+  assert.equal(about.skill,new URL("/.well-known/skills/" + skill.name + "/SKILL.md",url).href);
+  const md = read(new URL(about.skill).pathname);
+  assert.equal(md,readFileSync("skills/spain-tech-events/SKILL.md","utf8"));
+  assert.ok(md.includes(skill.description));
+  assert.ok(clients.every(name => md.includes(name)));
+  assert.deepEqual([...new Set(md.match(/https:\/\/[^\s"`]+/g))],[url]);
+});
+
+test("GitHub stars include zero, omit malformed counts and stay cacheable during an outage", async (t) => {
+  for (const count of [0,1,14520,-1,2.7,"7",null]) {
+    const value = await githubStars(async () => Response.json({ stargazers_count:count }));
+    assert.equal(value,Number.isSafeInteger(count) && count >= 0 ? count : null);
+  }
+  assert.equal(await githubStars(async () => { throw new Error("offline"); }),null);
+  const { mock } = t.mock.method(globalThis,"fetch",async () => Response.json({ stargazers_count:0 }));
+  const healthy = await stars.fetch();
+  assert.equal(mock.calls[0].arguments[0],"https://api.github.com/repos/pugarte7/spain-tech-events");
+  assert.deepEqual(await healthy.json(),{stars:0});
+  assert.match(healthy.headers.get("cache-control"),/s-maxage=120/);
+  mock.mockImplementation(async () => new Response(null,{status:403}));
+  const rateLimited = await stars.fetch();
+  assert.deepEqual(await rateLimited.json(),{stars:null});
+  assert.match(rateLimited.headers.get("cache-control"),/s-maxage=60/);
 });
 
 test("shared links call MCP by id and never fall back to listing all events", async () => {

@@ -4,7 +4,13 @@ Spain Tech Events is an MCP server for finding tech events, communities and open
 calls for speakers in Spain. Your agent can check registration details and take
 you to the organiser's page. The server requires no account or API key.
 
-Connect your agent to `https://spaintechevents.com/mcp` or use one of these commands.
+Paste `https://spaintechevents.com/mcp` into your agent's chat or add it as a
+remote MCP server over Streamable HTTP. The same link works across clients.
+The [agent skill](skills/spain-tech-events/SKILL.md) covers Instinct, Claude Code,
+Codex, Cursor, Hermes, Grok Build and Muse. Agents can discover it through
+[`.well-known/skills/index.json`](https://spaintechevents.com/.well-known/skills/index.json)
+or the `skill` link in the server's GET response. Clients with a CLI can use
+the corresponding command.
 
     codex mcp add spain-tech-events --url https://spaintechevents.com/mcp
     claude mcp add --transport http spain-tech-events https://spaintechevents.com/mcp
@@ -24,12 +30,9 @@ Use Node.js 22 or later. The web app, crawlers, MCP server and tests have no npm
     npm run crawl -- --only msug,tedx                # sample in _site/api/v1/events.json
     npm run crawl -- --out data/events.json          # refresh the repository snapshot
 
-Open the [connection page](http://127.0.0.1:4189/) for the URL, Codex, Claude Code,
-Cursor and Muse. The Muse tab copies a request to create a
-[custom connector](https://www.meta.com/help/superintelligence/1687253048996149/)
-using the public URL. Support for remote MCP servers depends on the Muse account.
-The local HTTP endpoint
-is `http://127.0.0.1:4189/mcp`. Restart the preview after a refresh to clear the
+The [connection page](http://127.0.0.1:4189/) always copies the public URL.
+For local development the HTTP endpoint is `http://127.0.0.1:4189/mcp`.
+Restart the preview after a refresh to clear the
 server's in-memory cache. Change the port with `PORT`. To connect a local Codex client, run
 
     codex mcp add spain-tech-events-local --url http://127.0.0.1:4189/mcp
@@ -39,8 +42,9 @@ The connection page works without downloading the index. Switch languages with
 through MCP. Event summaries link to the publisher, registration and an iCalendar file.
 The landing page hosts Fraunces and DM Sans locally under the OFL in `web/fonts/`.
 The rotating icons identify the agents, including [Muse from Meta](https://apps.apple.com/us/app/muse-from-meta/id6760173601).
-Rotation leaves the selected client and copyable text unchanged. The page respects
-reduced motion settings and includes a pause button.
+Rotation leaves the URL unchanged. The page respects reduced motion settings
+and includes a pause button. Hosted builds include the GitHub star count when
+available. Visible tabs refresh it through the cached `/api/stars` endpoint.
 
 `.github/workflows/daily.yml` crawls every morning and commits `data/events.json`. Vercel
 deploys each push to `main` and serves the file at `/api/v1/events.json`, with the MCP

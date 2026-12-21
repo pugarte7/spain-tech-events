@@ -666,6 +666,7 @@ const CORS = {
 const about = (origin) => ({
   error: "This is an MCP server: POST JSON-RPC to it (Streamable HTTP, no sign-in).",
   server: SERVER, endpoint: `${origin}/mcp`, source: REPO, protocolVersions: SUPPORTED,
+  skill: `${origin}/.well-known/skills/${SERVER.name}/SKILL.md`,
 });
 
 // Mcp-Name may come as =?base64?...?= when the name is not plain ASCII.

@@ -7,6 +7,7 @@
   <meta name="description" content="Conecta tu agente de IA al servidor MCP de Spain Tech Events para encontrar eventos, comunidades y convocatorias en España.">
   <meta name="theme-color" content="#f9f6f0">
   <link rel="canonical" href="https://spaintechevents.com/">
+  <link rel="alternate" type="text/markdown" href="/.well-known/skills/spain-tech-events/SKILL.md" title="Spain Tech Events MCP">
   <link rel="icon" type="image/png" href="/bit.png">
   <link rel="preload" href="/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -19,7 +20,6 @@
       <rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a2 2 0 0 0-2-2H5a3 3 0 0 0-3 3v8a2 2 0 0 0 2 2h1"/>
     </symbol>
     <symbol id="check-icon" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
-    <symbol id="external-icon" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
   </svg>
 
   <header>
@@ -27,7 +27,10 @@
     <a id="github" href="https://github.com/pugarte7/spain-tech-events" target="_blank" rel="noopener noreferrer">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
       <span><span id="star-label">Danos una estrella en </span>GitHub</span>
-      <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 .8l2.2 4.6 5 .7-3.6 3.5.9 5L8 12.2l-4.5 2.4.9-5L.8 6.1l5-.7Z"/></svg>
+      <span class="stars">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 .8l2.2 4.6 5 .7-3.6 3.5.9 5L8 12.2l-4.5 2.4.9-5L.8 6.1l5-.7Z"/></svg>
+        <span data-stars hidden></span>
+      </span>
     </a>
   </header>
   <main>
@@ -67,48 +70,27 @@
       <h1 id="name"><span id="action">Encuentra</span> <span id="subject">eventos tech</span> <span id="country"><span id="in">en</span> <span id="spain">España</span></span></h1>
       <p class="lead" id="lead">
         <span id="intro">Conecta tu agente</span>
-        <span class="rot" id="agents" aria-hidden="true">
-          <span data-on><img src="/agents/codex.png" alt="Codex" title="Codex" width="32" height="32"></span>
-          <span><img src="/agents/muse.jpg" alt="Muse" title="Muse de Meta" width="32" height="32"></span>
-          <span><img src="/agents/claude-code.png" alt="Claude Code" title="Claude Code" width="32" height="32"></span>
-          <span><img src="/agents/cursor.png" alt="Cursor" title="Cursor" width="32" height="32"></span>
-          <span><img src="/agents/hermes.png" alt="Hermes" title="Hermes" width="32" height="32"></span>
-          <span><img src="/agents/instinct.jpg" alt="Instinct" title="Instinct" width="32" height="32"></span>
-          <span><img src="/agents/grok.jpg" alt="Grok" title="Grok" width="32" height="32"></span>
-        </span>
+        <span class="rot" id="agents" aria-hidden="true"></span>
         <span id="suffix">al MCP.</span> <span id="free">Gratis y sin registro.</span>
       </p>
 
       <div class="connect">
-        <div id="clients" role="tablist" aria-label="Cómo conectar el MCP" hidden>
-          <button id="url" role="tab" aria-selected="true" aria-controls="config">
-            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m9 15 6-6m-4.5-2.5L13 4a5 5 0 1 1 7 7l-2.5 2.5m-7 6.5a5 5 0 0 1-7-7L6 10.5m4.5 9.5 3-3"/></svg>
-            URL
-          </button>
-          <button id="codex" role="tab" aria-selected="false" aria-controls="config" tabindex="-1">
-            <img src="/agents/codex.png" width="20" height="20" alt="">Codex
-          </button>
-          <button id="claude" role="tab" aria-selected="false" aria-controls="config" tabindex="-1">
-            <img src="/agents/claude-code.png" width="21" height="21" alt="">Claude Code
-          </button>
-          <button id="cursor" role="tab" aria-selected="false" aria-controls="config" tabindex="-1">
-            <img src="/agents/cursor.png" width="20" height="20" alt="">Cursor
-          </button>
-          <button id="muse" role="tab" aria-selected="false" aria-controls="config" tabindex="-1">
-            <img src="/agents/muse.jpg" width="21" height="21" alt="">Muse
+        <div class="command">
+          <code id="value">https://spaintechevents.com/mcp</code>
+          <button id="copy" hidden aria-describedby="value">
+            <svg class="icon" aria-hidden="true"><use href="#copy-icon"/></svg>
+            <span>Copiar</span>
           </button>
         </div>
-        <div id="config" role="tabpanel" aria-labelledby="url">
-          <div class="command">
-            <pre id="value" tabindex="0">https://spaintechevents.com/mcp</pre>
-            <button id="copy" hidden>
-              <svg class="icon" aria-hidden="true"><use href="#copy-icon"/></svg>
-              <span>Copiar</span>
-            </button>
-          </div>
-          <p class="hint"><span id="hint">Pega esta URL en la configuración MCP de tu agente.</span>
-            <a id="guide" target="_blank" rel="noopener noreferrer" hidden>Guía <svg class="icon" aria-hidden="true"><use href="#external-icon"/></svg></a>
-          </p>
+        <p id="hint">Pega el enlace en el chat de tu agente o añádelo como servidor MCP.</p>
+        <div id="clients" role="group" aria-label="Agentes con MCP">
+          <img src="/agents/instinct.jpg" alt="Instinct" title="Instinct" width="32" height="32">
+          <img src="/agents/claude-code.png" alt="Claude Code" title="Claude Code" width="32" height="32">
+          <img src="/agents/codex.png" alt="Codex" title="Codex" width="32" height="32">
+          <img src="/agents/cursor.png" alt="Cursor" title="Cursor" width="32" height="32">
+          <img src="/agents/hermes.png" alt="Hermes" title="Hermes" width="32" height="32">
+          <img src="/agents/grok.jpg" alt="Grok" title="Grok" width="32" height="32">
+          <img src="/agents/muse.jpg" alt="Muse" title="Muse de Meta" width="32" height="32">
         </div>
       </div>
 
