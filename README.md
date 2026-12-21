@@ -1,95 +1,163 @@
 # spain-tech-events
 
-Every tech event in Spain in one index, from KubeCon to a user group's monthly meetup,
-with an MCP server so an agent can search them and sign you up.
+Spain Tech Events is an MCP server for finding tech events, communities and open
+calls for speakers in Spain. Your agent can check registration details and take
+you to the organiser's page. The server requires no account or API key.
 
-Connect your agent to `https://spaintechevents.com/mcp`. Nothing to install, no account.
+Connect your agent to `https://spaintechevents.com/mcp` or use one of these commands.
 
-    node scripts/events.mjs --out data/events.json   # crawl every source
+    codex mcp add spain-tech-events --url https://spaintechevents.com/mcp
+    claude mcp add --transport http spain-tech-events https://spaintechevents.com/mcp
+
+Try asking “Find three hackathons in Spain and tell me how to sign up.”
+See the [six tools](#tools) or [read the coverage review in Spanish](docs/revision-2026-12-21.md).
+
+## Run locally
+
+Use Node.js 22 or later. The web app, crawlers, MCP server and tests have no npm dependencies.
+
     npm test
-    node scripts/mcp-stdio.mjs                       # the MCP server over stdio, reading that file
+    npm run dev                                      # build and serve the site and MCP on localhost
+    npm run build                                    # static site in _site/public
+    node scripts/mcp-stdio.mjs                       # stdio using the committed index
+    npm run crawl -- --only msug,tedx                # sample in _site/api/v1/events.json
+    npm run crawl -- --out data/events.json          # refresh the repository snapshot
+
+Open the [connection page](http://127.0.0.1:4189/) for the URL, Codex, Claude Code
+and Cursor settings. The local HTTP endpoint
+is `http://127.0.0.1:4189/mcp`. Restart the preview after a refresh to clear the
+server's in-memory cache. Change the port with `PORT`. To connect a local Codex client, run
+
+    codex mcp add spain-tech-events-local --url http://127.0.0.1:4189/mcp
+
+The connection page works without downloading the index. Switch languages with
+`?lang=en`. When an agent shares a `web_url`, the page retrieves just that result
+through MCP. Event summaries link to the publisher, registration and an iCalendar file.
 
 `.github/workflows/daily.yml` crawls every morning and commits `data/events.json`. Vercel
 deploys each push to `main` and serves the file at `/api/v1/events.json`, with the MCP
 server at `/mcp` (`api/mcp.js`).
 
-## What an event holds
+## Index v3
 
-What it is (type, topics, and keywords read from its text), when (dates in Spain), where
-(city, region, venue, address, coordinates), what it costs (free, or the lowest price),
-how many people (signed up so far, capacity, and a size from small to massive), the
-registration state at crawl time, where it comes from and the link to sign up, and the
-organising community with where to follow it (`socials`: its accounts by network, from the
-source or from Community Builders' directory; never a person's profile). Nothing about any
-attendee: pages that show who is going are read for the event only.
+Each event carries its title, type, topics, keywords, schedule and primary URL.
+When published, the record includes venue, price, coordinates, registration status,
+capacity, attendance totals and the organiser's public channels. The index omits
+attendee lists. An event with several simultaneous venues can list multiple `cities`.
+
+`events` links to `communities` by `community_id` where a public group can be matched.
+The directory can include groups without a scheduled event. `source` names the listing,
+`via` the crawler that found it, `also` the other URLs. Keep the primary publisher's link
+when sharing the event. Use `register_url` for tickets and `cfp_url` for speaking proposals.
+
+The file includes today's records. Search rechecks known end times against the current
+instant. A missing end time keeps a listing through the local day. Date filters use
+Europe/Madrid and include ongoing events. The site displays Canary Islands times for
+Canarian venues. Price and sign-up status can be unknown. Confirm details at the source.
 
 ## Tools
 
 | Tool | What it does |
 |---|---|
-| `find_events` | Search by text, type, topic, place, dates, price, size, online, new since a day |
-| `event_registration` | One event's sign-up, read live: for Luma, the form's questions and who answers each |
+| `find_events` | Filter by id, group, text, type, topic, city, region, dates, price, size, registration, CFP or source |
+| `find_communities` | Find groups by id, subject, city, region, type, channel, format or presence of upcoming events |
+| `event_registration` | Read Luma forms live and return sign-up instructions for other platforms |
 | `report_registration` | How a sign-up went, with nothing about the person |
 | `registration_guide` | The procedure and the notes an agent keeps for the person |
-| `list_filters` | Valid types, topics, regions and sizes, with counts |
+| `list_filters` | Available filters, live counts, source health and community coverage |
 
 The agent signs the person up with its own browser, after they say yes. The server stores
 nothing about them.
 
+Each line shows the parameters for one `tools/call` request.
+
+```jsonl
+{"name":"find_events","arguments":{"type":"tedx","city":"Madrid"}}
+{"name":"find_events","arguments":{"type":"hackathon","free":"true"}}
+{"name":"find_events","arguments":{"cfp":"open","limit":"5"}}
+{"name":"find_communities","arguments":{"topic":"cloud","has_events":"true"}}
+```
+
+Pass a returned group id as `community_id` to `find_events` to see its entire agenda.
+Follow `next_offset` for more results. The default is 20 and the maximum is 50.
+Use `match=all` to require every query term. `registration=open`
+requires an explicit open status. `open=true` also includes unknown availability.
+`free=true` requires confirmed free entry. A budget filter alone keeps unknown prices.
+The CFP filter accepts `open`, `upcoming` or `listed`. Open calls require a link and
+a known future closing time and are ordered by deadline. A Sessionize reminder can
+settle disagreements between feeds. Other unresolved deadlines stay unconfirmed.
+
 ## Sources
 
-One file each in `lib/sources/`, all public pages or feeds — no login except X, which
-is read once a day under a dedicated account. The order in `lib/sources/index.mjs` is
-the precedence when two list the same event.
+The adapters in `lib/sources/` read public feeds and pages. X uses a separate optional
+login. When several sources list the same event, their order in `lib/sources/index.mjs`
+determines which one provides the primary link.
 
 | Source | What it reads |
 |---|---|
 | Sarao | open JSON feed of in-person AI meetups (CC BY 4.0) |
-| Luma | discover API: tech and AI categories around 10 cities, plus the Madrid and Barcelona feeds; an event whose title does not say tech has its description read from its own page |
+| Luma | tech searches around 55 cities, extra AI searches in the original ten, Madrid and Barcelona feeds and selected detail pages |
 | Luma calendars | the whole calendar of each community the directory links on Luma |
-| Meetup | the event search its site calls (GraphQL, no login): the technology category around 10 cities, every page |
-| Meetup groups | the events page of every active community in Community Builders' directory (CC0) |
+| Meetup | public GraphQL technology search around the same 55 cities when available |
+| Meetup groups | group pages from Community Builders (CC0), recurring groups and earlier listings, independent of global search |
 | Bevy | Google Developer Groups, CNCF, Atlassian, Salesforce, MuleSoft and other vendor community sites |
 | Exponential Fellowship | its events page, each event resolved on Luma |
 | Saraos | the events page of every community its home page links |
-| Eventbrite | search pages (JSON-LD), two pages per search |
+| Eventbrite | search pages, JSON-LD and embedded schedules, up to two pages per search |
+| TEDx | [TED's Spain directory](https://www.ted.com/tedx/events?q=Spain) and individual venue, access and ticket details |
+| ONKLUB | scheduled Spanish hackathons from the organiser's public event pages |
+| StartupJobs | events in Spain with dates, topics and entry prices when available |
+| ConfWatch | [international conference feed](https://confs.rauljimenez.info/events.json) restricted to Spain, including speaker deadlines |
+| Microsoft User Groups Spain | [public calendar](https://www.microsoftusergroups.es/calendar?lang=es) and links to the original announcements |
+| Regional organisers | [ATANA](https://www.atana.org/), the [Extremadura programming olympiad](https://oiex.unex.es/) and the [COIT congress](https://www.coit.es/congreso-coit-murcia-2027) |
 | eventos.wiki | OpenTechEvents feed (CC BY 4.0) |
 | techconf | techconf.es OpenTechEvents feed (CC BY 4.0) |
-| HackBarna Digest | its public iCal feed: curated Barcelona events |
+| HackBarna Digest | curated Barcelona events from its iCalendar feed |
 | Community Builders | OpenTechEvents feed of its own online meetups (CC0) |
-| MLH | the season page |
+| MLH | paginated season listings |
 | Devpost | hackathon search, kept when the location names Spain |
 | Hackathon Hub | `llms-full.txt`, events in Spain |
-| WordCamp Central | its public API: WordCamps in Spain, with expected attendance |
+| WordCamp Central | Spanish WordCamps and expected attendance from its public API |
 | Conference sites | the home page of each active conference in Community Builders' directory and of a hand-kept list of university hackathons, read for its next date |
 | developers.events | its open list of developer conferences, with calls for papers |
 | confs.tech | its open data on GitHub, with calls for papers |
 | dev.events | the Spain page (JSON-LD) |
-| Telegram | the public web preview (t.me/s) of each community the directory links on Telegram; a post that names a future date, the year read from the post's own date when not stated |
-| X (Twitter) | the latest posts of each account the directory links on X, read daily under a dedicated account (`scripts/x-fetch.py`) into `data/x-tweets.json`; a post that names a future date |
-To add one: a module exporting `crawl(http)` that returns records like the others', listed
-in `lib/sources/index.mjs`. Only hand-curated lists of tech events set `trusted: true` and are kept whole. Everything
-else, a tech community's own calendar included, sets `trusted: false` and goes through the
-keyword filter in `api/_events.js`, so a tech group's dinner or a talk on another subject is
-left out.
+| Telegram | public previews of community channels and announcements with a future event date |
+| X (Twitter) | public announcement posts read by an optional dedicated account using `scripts/x-fetch.py` |
 
-Sarao, eventos.wiki and techconf.es publish under CC BY 4.0: each event keeps its `source` and links their
-page, and the MCP tells agents to name the source.
+To add a source, register a module in `lib/sources/index.mjs`. Its `crawl(http, now, previous)`
+function returns records or an object containing `records` and a `warning` for partial reads.
+Use `trusted: true` for curated listings such as TEDx or university hackathons. General
+listings go through the technology filter in `api/_events.js`.
 
-dev.events refuses GitHub's runners, and Eventbrite sometimes does. Run the crawl from a
-home connection and push to refresh them; in between, the daily run keeps their events from
-the last committed index.
+Sarao, eventos.wiki and techconf.es publish under CC BY 4.0. The MCP asks agents to cite
+the publisher and its event page.
 
-X is read under a dedicated account: log in once with `python scripts/x-fetch.py --login`
+## Operating the daily refresh
+
+The workflow tests the project first and writes a per-source summary. The directory
+is fetched once per run. A denied or rate-limited endpoint stops further requests to that
+endpoint. Public group pages can still work when Meetup's global search is unavailable.
+Read counts precede filtering and the source totals precede deduplication.
+
+A healthy source keeps missing future events for three days after the last sighting.
+A partial read keeps them for seven. A failed source keeps previous upcoming records and
+reports `stale`. An event read on a previous date can also have `source_stale` in search.
+The daily job rejects empty or entirely failed refreshes. If at least 20 old events are
+still upcoming, it also rejects an index with fewer than a quarter of that number.
+The output is written atomically. With `--only`, the canonical `data/events.json`
+keeps unselected feeds and marks them stale. Use a separate output file for experiments.
+
+To enable X, log in once with a dedicated account using `python scripts/x-fetch.py --login`
 and put the resulting `data/x-state.json` in the repo's `X_STORAGE_STATE` secret for the
 daily run. When that secret is missing the X source is simply skipped.
 
 ## Shared with spanish-top-tech-companies
 
 `api/_classify.js` (place names and the keyword vocabulary) and `api/_track.js` (PostHog
-events) are copied from that repository; change them there first. The protocol handling,
+events) are copied from that repository. Change them there first. The protocol handling,
 the analytics and the sign-up procedure in `api/mcp.js` follow its server.
 
-Analytics go to PostHog only in production and only when `POSTHOG_PROJECT_TOKEN` is set on
-Vercel: MCP handshakes, tool lists and tool calls, with filters and event ids, no IP, no
-cookie and no person profile.
+On Vercel, setting `POSTHOG_PROJECT_TOKEN` enables analytics for MCP handshakes, tool
+lists and tool calls. The events include filters and event ids. The local preview
+disables analytics.

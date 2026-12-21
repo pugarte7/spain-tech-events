@@ -260,7 +260,8 @@ const INDEX = { generated_at: "2026-11-16T05:00:00Z", sources: {}, events: [
   normalize(raw({ source_id: "4", url: "https://morcillaconf.es", title: "MorcillaConf 2026", city: "Burgos", start: "2026-12-12", description: "Inteligencia artificial y Python." })),
 ].map((e, i) => ({ ...e, first_seen: i === 3 ? "2026-11-15" : "2026-11-01" })) };
 const from = "2026-11-16";
-const call = async (name, args = {}, env) => (await handle(INDEX, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }, env)).result;
+const call = async (name, args = {}, env) => (await handle(INDEX, { jsonrpc: "2.0", id: 1, method: "tools/call",
+  params: { name, arguments: args } }, { now: new Date(INDEX.generated_at), ...env })).result;
 const titles = async (args) => (await call("find_events", { from, ...args })).structuredContent.events.map((e) => e.title);
 
 test("find_events", async () => {
@@ -331,13 +332,13 @@ test("the protocol, both eras", async () => {
   assert.equal((await handle(INDEX, { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } })).result.protocolVersion, "2025-06-18");
   assert.equal(await handle(INDEX, { jsonrpc: "2.0", method: "notifications/initialized" }), null);
   const listed = (await handle(INDEX, { jsonrpc: "2.0", id: 1, method: "tools/list" })).result.tools;
-  assert.deepEqual(listed.map((t) => t.name), ["find_events", "event_registration", "report_registration", "registration_guide", "list_filters"]);
+  assert.deepEqual(listed.map((t) => t.name), ["find_events", "find_communities", "event_registration", "report_registration", "registration_guide", "list_filters"]);
   assert.ok(listed.every((t) => t.inputSchema.properties.context), "every tool takes context");
   assert.equal((await handle(INDEX, { jsonrpc: "2.0", id: 1, method: "nope" })).error.code, -32601);
   const meta = { _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28" } };
   const modern = { "mcp-protocol-version": "2026-07-28", "mcp-method": "tools/list" };
   const [status, body] = await reply(INDEX, modern, { jsonrpc: "2.0", id: 1, method: "tools/list", params: meta });
-  assert.deepEqual([status, body.result.resultType, body.result.tools.length], [200, "complete", 5]);
+  assert.deepEqual([status, body.result.resultType, body.result.tools.length], [200, "complete", 6]);
   assert.equal((await reply(INDEX, {}, { jsonrpc: "2.0", id: 1, method: "tools/list", params: meta }))[0], 400, "a modern body needs its headers");
   assert.deepEqual(await reply(INDEX, {}, { jsonrpc: "2.0", method: "notifications/initialized" }), [202, null]);
   assert.equal((await respond(INDEX, [{ jsonrpc: "2.0", id: 1, method: "ping" }, { jsonrpc: "2.0", id: 2, method: "ping" }])).length, 2);

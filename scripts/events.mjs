@@ -14,20 +14,23 @@
 // previous index (the --out file, or EVENTS_PREVIOUS_URL) are carried over
 // and the source is reported as stale. A source that answers does not always
 // list everything it has (Meetup's search returns a different sample each
-// time), so an event it gave within the last GRACE_DAYS stays too. first_seen is the day an event first
-// entered the index, carried from the previous one. No event at all exits 1.
+// time), so an event it gave within the last GRACE_DAYS stays too. A partial
+// response gets one week. first_seen is the day an event entered the index.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { client } from "../lib/http.mjs";
-import { REGIONS, dayOf, isTech, keywordsOf, knownScale, norm, regionIn, regionOf, sizeOf, topicsOf, typeOf } from "../lib/classify.mjs";
-import { communityIndex, communityOf } from "../lib/socials.mjs";
+import { completeDeadlines } from "../lib/deadlines.mjs";
+import { inSpain } from "../lib/coverage.mjs";
+import { REGIONS, canonicalCity, dayOf, isTech, keywordsOf, knownScale, localIso, norm, regionIn, regionNamed, regionOf, sizeOf, topicsOf, typeOf } from "../lib/classify.mjs";
+import { directoryRows, linkCommunities, platformCommunities, publicCommunities, publicUrl, socialsOf } from "../lib/socials.mjs";
 import { SOURCES } from "../lib/sources/index.mjs";
+import { conferenceRegion } from "../lib/sources/confsites.mjs";
 
-export const VERSION = 2;
+export const VERSION = 3;
 /** Days an upcoming event stays after its source last listed it. */
-const GRACE_DAYS = 3;
+const GRACE_DAYS = 3, PARTIAL_DAYS = 7;
 const DESCRIPTION_MAX = 400;
 const plain = (s) => String(s ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 const clip = (s) => {
@@ -36,9 +39,27 @@ const clip = (s) => {
 };
 const number = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
+// Date.parse rolls a non-existent day such as February 30 into March.
+function dateTime(value, zone) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$/.test(value)) return null;
+  const day = value.slice(0, 10);
+  if (!Number.isFinite(Date.parse(value)) || new Date(day).toISOString().slice(0, 10) !== day) return null;
+  try { return localIso(value, zone ?? "Europe/Madrid"); } catch { return null; }
+}
+
 /** A source's record as the index stores it, or null when it is not a tech event. */
-export function normalize(raw) {
-  if (!raw.title || !raw.start || !raw.url) return null;
+export function normalize(raw, diagnostics) {
+  const title = typeof raw?.title === "string" && plain(raw.title);
+  const url = publicUrl(raw?.url);
+  const start = dateTime(raw?.start, raw?.timezone);
+  if (!title || !start || !url) {
+    if (diagnostics && typeof diagnostics === "object") diagnostics.invalid = (diagnostics.invalid ?? 0) + 1;
+    return null;
+  }
+  const date = dayOf(start);
+  let end = dateTime(raw.end, raw.timezone);
+  if (end && (dayOf(end) < date || (start.includes("T") && end.includes("T") && Date.parse(end) < Date.parse(start)))) end = null;
+  if (raw.country && !inSpain(raw.country)) return null;
   const description = plain(raw.description);
   const text = `${raw.title} ${raw.organizer ?? ""} ${description} ${raw.keywords ?? ""}`;
   // Only a hand-curated list of tech events is trusted whole. Anywhere else,
@@ -46,57 +67,90 @@ export function normalize(raw) {
   // its causes), the title or organiser has to say tech, or the description
   // touch two topics: one stray "startup" in a blurb is not enough.
   if (!raw.trusted && !(isTech(`${raw.title} ${raw.organizer ?? ""}`) || (isTech(text) && topicsOf(text).length >= 2))) return null;
-  const region = regionOf(raw.city, raw.region_hint) ?? regionIn(raw.place_text) ?? regionIn(raw.address);
+  const place = canonicalCity(raw.city);
+  const region = regionOf(place, raw.region_hint) ?? regionIn(raw.place_text) ?? regionIn(raw.address);
+  // Some organisers announce only a region or island. Keep that information
+  // without passing it off as a city or assigning the regional capital.
+  const island = /^(tenerife|mallorca|gran canaria|menorca)$/i.test(place);
+  const city = island || (regionNamed(place) && !/^(madrid|murcia|ceuta|melilla)$/i.test(place)) ? null : place;
+  const cities = Array.isArray(raw.cities) ? [...new Set(raw.cities.map(canonicalCity).filter(Boolean))] : [];
   const attendees = number(raw.attendees), capacity = number(raw.capacity);
   const people = Math.max(attendees ?? 0, capacity ?? 0) || null;
-  const price = number(raw.price_min);
+  const price = raw.price_min >= 0 ? number(raw.price_min) : null;
+  const cfp_start = dateTime(raw.cfp_start, raw.timezone);
+  const sourceId = raw.source_id == null || raw.source_id === "" ? `${start}:${linkKey(url)}` : raw.source_id;
   return {
-    id: createHash("sha1").update(`${raw.source}:${raw.source_id}`).digest("hex").slice(0, 10),
-    title: plain(raw.title), type: typeOf(raw.title, raw.fallback_type ?? "event"),
+    id: createHash("sha1").update(`${raw.source}:${sourceId}`).digest("hex").slice(0, 10),
+    title, type: typeOf(title, raw.fallback_type ?? "event"),
     topics: topicsOf(text), keywords: keywordsOf(raw.title, `${description} ${raw.keywords ?? ""}`),
-    date: dayOf(raw.start), start: raw.start, end: raw.end ?? null,
-    city: raw.city ?? null, region, region_name: REGIONS[region] ?? null,
-    venue: raw.venue ?? null, address: raw.address ?? null, lat: number(raw.lat), lon: number(raw.lon),
-    online: Boolean(raw.online), organizer: raw.organizer ?? null, description: clip(description),
-    free: raw.free ?? (price ? false : null), price_min: price, currency: price ? raw.currency ?? "EUR" : null,
+    date, start, end,
+    city, ...(cities.length ? { cities } : {}), region, region_name: REGIONS[region] ?? null,
+    venue: raw.venue ?? (island ? place : null), address: raw.address ?? null, lat: number(raw.lat), lon: number(raw.lon),
+    online: Boolean(raw.online), organizer: typeof raw.organizer === "string" && !/^personal$/i.test(raw.organizer.trim()) ? raw.organizer : null,
+    description: clip(description),
+    free: raw.free ?? (price == null ? null : price === 0), price_min: price || null, currency: price ? raw.currency ?? "EUR" : null,
     // How many people: who has signed up so far and the room's limit, as the
     // source gives them; size is their order of magnitude, or a past edition's.
     attendees, capacity, size: sizeOf(people) ?? knownScale(raw.title), size_basis: people ? "source" : knownScale(raw.title) ? "past editions" : null,
     registration: raw.registration ?? null, approval: raw.approval ?? null, spots_left: number(raw.spots_left),
     account_required: raw.account ?? null,
-    cfp_url: raw.cfp_url ?? null, cfp_end: raw.cfp_end ?? null,
-    url: raw.url, register_url: raw.register_url ?? raw.url, via: null, last_seen: null,
+    cfp_url: publicUrl(raw.cfp_url), ...(cfp_start ? { cfp_start } : {}), cfp_end: dateTime(raw.cfp_end, raw.timezone),
+    url, register_url: publicUrl(raw.register_url) ?? url, via: null, last_seen: null,
     // Where to follow the organiser: the community's accounts, by network.
-    community: null, socials: raw.socials && Object.keys(raw.socials).length ? raw.socials : null,
+    community: null, community_id: null, socials: socialsOf(Object.values(raw.socials ?? {})),
     source: raw.source, also: [], first_seen: null,
   };
 }
 
-/** One key for the spellings of a link: lu.ma and luma.com, www, a query, a slash. */
-export const linkKey = (url) => (!url ? null : url.replace(/^https?:\/\/(www\.)?/, "").replace(/^lu\.ma\//, "luma.com/").replace(/[?#].*$/, "").replace(/\/$/, "").toLowerCase());
+/** Ignore tracking, but keep IDs such as /location-detail/?id=...&city=Valencia. */
+export function linkKey(value) {
+  if (!publicUrl(value)) return null;
+  const url = new URL(value);
+  const host = url.host.replace(/^www\./, "").replace(/^lu\.ma$/, "luma.com");
+  let path = url.pathname.replace(/\/$/, "");
+  const ticket = /^eventbrite\.[a-z.]+$/.test(host) && path.match(/^\/e\/(?:.*-)?(\d{7,})$/);
+  if (ticket) return "eventbrite:" + ticket[1];
+  if (host === "meetup.com") path = path.toLowerCase().replace(/^\/[a-z]{2}-[a-z]{2}\//, "/");
+  for (const key of [...url.searchParams.keys()]) {
+    if (/^(?:utm.*|ref|referrer|fbclid|gclid|aff|eventOrigin)$/i.test(key)) url.searchParams.delete(key);
+  }
+  url.searchParams.sort();
+  return host + path + url.search + (/^#!?\//.test(url.hash) ? url.hash : "");
+}
 
 // "E-Show" and "X-Ops" are one word each, or "E-Show Madrid" reads as "Show Madrid".
-const titleWords = (title) => new Set(norm(title).replace(/\b20\d\d\b/g, "").replace(/\b([a-z])-(?=[a-z])/g, "$1")
-  .split(/[^a-z0-9]+/).filter((w) => w.length > 2));
+const titleWords = (title) => new Set(norm(title).replace(/(^|\s)#(?=[a-z])/g, "$1").replace(/(?<!\d)20\d\d\b/g, "").replace(/\b([a-z])-(?=[a-z])/g, "$1")
+  .split(/[^a-z0-9+#]+/).filter((w) => w.length > 2 || /^(ai|ia|ui|ux|js|go|c#)$/.test(w)));
 /** Two titles naming one event: "HackEPS" and "HackEPS 2026", or the same words reordered. */
 function sameTitle(a, b) {
+  // Distinct parts of a series may share all the long words ("Lab #1", "Lab #2").
+  const numbers = (s) => s.replace(/\b20\d\d\b/g, "").match(/\b\d+\b/g)?.join(",");
+  const left = numbers(a.title), right = numbers(b.title);
+  if (left && right && left !== right) return false;
   const [x, y] = [titleWords(a.title), titleWords(b.title)];
   const shared = [...x].filter((w) => y.has(w)).length;
-  if (shared > 0 && shared / (x.size + y.size - shared) >= 0.6) return true;
-  // A directory names a conference in two words ("Devfest Lleida"); the
-  // organiser's own page adds a tagline. Between two organisers' pages the
-  // longer title is another event, a talk at that conference.
   // The words two titles share that say which event it is: not the city, not "meetup".
   const place = new Set([...titleWords(a.city ?? ""), ...titleWords(b.city ?? "")]);
   const telling = [...x].filter((w) => y.has(w) && !place.has(w) && !COMMON.has(w));
+  const timed = a.start.includes("T") && b.start.includes("T") && Date.parse(a.start) === Date.parse(b.start);
+  if (norm(a.title) === norm(b.title)) {
+    if (!a.organizer || !b.organizer || norm(a.organizer) === norm(b.organizer)) return true;
+    // The local chapters of a group can all post the same webinar.
+    if (a.online && timed && a.description?.length >= 80 && a.description === b.description) return true;
+  }
+  if (a.source === b.source && !POSTS.has(a.source)) return false;
+  // Some calendars append an edition year to a brand written as a single word.
+  if (timed && a.city && b.city && a.type === b.type && x.size && y.size &&
+      [...x].join("").length >= 8 && [...x].join("") === [...y].join("")) return true;
+  if (telling.length && shared / (x.size + y.size - shared) >= 0.6) return true;
   // A directory names a conference in two words ("Devfest Lleida") or spells it
   // its own way ("CDTM VLC Hacks"); the organiser's page adds a tagline. Between
   // two organisers' pages the longer title is another event, a talk at that conference.
   const directory = DIRECTORIES.has(a.source) || DIRECTORIES.has(b.source);
-  if (directory && ((shared >= 2 && shared === Math.min(x.size, y.size)) || telling.length >= 2)) return true;
+  if (directory && ((telling.length && shared >= 2 && shared === Math.min(x.size, y.size)) || telling.length >= 2 ||
+    compactTitle(a.title) === compactTitle(b.title))) return true;
   // Starting the same minute in the same city, two titles that share a telling
   // word are one event listed twice, often once translated.
-  const timed = a.start.includes("T") && b.start.includes("T") && Date.parse(a.start) === Date.parse(b.start);
   if (timed && a.city && b.city && shared >= 2 && telling.length >= 1) return true;
   // A post announces an event in its own words, and two channels announce the
   // same one differently: in one city on one day, one telling word in common
@@ -111,38 +165,76 @@ const COMMON = new Set(["meetup", "charla", "charlas", "taller", "talleres", "ev
   "hackathon", "hackaton", "summit", "congreso", "congress", "jornadas", "conf", "day", "days", "tech", "europe", "spain", "espana",
   "global", "world", "international", "open", "edition", "networking", "session", "sesion", "the", "and", "con", "para", "for", "with",
   "del", "los", "las", "una", "how", "como"]);
-/** One organiser, one starting minute: the same event under a translated title. */
-const sameSlot = (a, b) => a.organizer && norm(a.organizer) === norm(b.organizer) && a.start.includes("T") && b.start.includes("T")
-  && Date.parse(a.start) === Date.parse(b.start);
-const DIRECTORIES = new Set(["developers.events", "confs.tech", "dev.events", "eventos.wiki", "hackathonhub", "mlh", "wordcamp", "conference-sites"]);
+const DIRECTORIES = new Set(["developers.events", "confs.tech", "dev.events", "eventos.wiki", "hackathonhub", "mlh", "wordcamp", "conference-sites", "confwatch", "techconf"]);
+const compactTitle = (title) => norm(title).replace(/artificial intelligence/g, "ai").replace(/machine learning/g, "ml").replace(/[^a-z0-9+#]/g, "");
+const minute = (iso) => Math.floor(Date.parse(iso) / 60_000);
+const slot = (e) => e.start.includes("T") ? minute(e.start) : e.date;
+const sameTime = (a, b) => !a.start.includes("T") || !b.start.includes("T") || slot(a) === slot(b);
+const linksOf = (event) => [...new Set([event.url, event.register_url, ...(event.also ?? [])].map(linkKey).filter(Boolean))];
 
-// What the first record of an event takes from a later one even when it has its
-// own: the live figures of the place people sign up beat a directory's guess.
+// Prefer a precise deadline over a calendar day. When providers disagree,
+// leave the link available for verification but do not claim the call is open.
+function mergeCall(first, event) {
+  if (!event.cfp_url || first.cfp_conflict) return;
+  const a = first.cfp_url && first.cfp_end, b = event.cfp_end;
+  const conflict = a && b && (dayOf(a) !== dayOf(b) || (a.includes("T") && b.includes("T") && minute(a) !== minute(b)));
+  first.cfp_url ??= event.cfp_url;
+  if (conflict || event.cfp_conflict) {
+    first.cfp_conflict = true;
+    first.cfp_end = null;
+    return;
+  }
+  if (linkKey(first.cfp_url) !== linkKey(event.cfp_url)) return;
+  if (event.cfp_start) first.cfp_start ??= event.cfp_start;
+  if (!a || (b?.includes("T") && !a.includes("T"))) first.cfp_end = b;
+}
+
+// Fill absent fields only. A free offer must not acquire a price from a different listing.
 const FILL = ["description", "organizer", "venue", "address", "lat", "lon", "end", "free", "price_min", "currency", "attendees",
-  "capacity", "registration", "approval", "spots_left", "account_required", "cfp_url", "cfp_end", "city", "region", "region_name"];
+  "capacity", "registration", "approval", "spots_left", "account_required", "city", "region", "region_name"];
 
 /** One record per event: same link or sign-up link, or the same day and city under one title.
  * The first seen wins (callers pass sources in precedence order) and takes
  * what it lacks from the others, whose links it keeps in `also`. */
-export function dedupe(events) {
-  const byUrl = new Map(), byDay = new Map(), out = [];
+export function dedupe(events, carried = new Set()) {
+  const byId = new Map(), byDay = new Map(), out = [];
   for (const event of events) {
     const day = byDay.get(event.date) ?? byDay.set(event.date, []).get(event.date);
-    const links = [event.url, event.register_url].map(linkKey).filter(Boolean);
-    const first = links.map((k) => byUrl.get(k)).find(Boolean) ?? day.find((e) => (!e.city || !event.city || norm(e.city) === norm(event.city))
-      && e.online === event.online && (sameTitle(e, event) || sameSlot(e, event)));
+    const links = linksOf(event);
+    // A programme or registration form may serve several dates or sessions.
+    // A common host and time alone are not proof that two talks are one.
+    const compatible = (other) => event.online || !event.region || !other.region || event.region === other.region;
+    const match = byId.get(event.id) ?? day.find(({ item, keys }) => compatible(item) && sameTime(item, event) && links.some((k) => keys.has(k)))
+      ?? day.find(({ item }) => (sameTime(item, event) || (item.source !== event.source && norm(item.title) === norm(event.title)
+          && Math.abs(Date.parse(item.start) - Date.parse(event.start)) <= 30 * 60_000))
+        && compatible(item) && (!item.city || !event.city || norm(item.city) === norm(event.city))
+        && item.online === event.online && sameTitle(item, event));
+    if (match && carried.has(event) && !carried.has(match.item)) continue;
+    const record = match ?? { item: event, keys: new Set() };
+    links.forEach((key) => record.keys.add(key));
+    byId.set(event.id, record);
+    const first = match?.item;
     if (!first) {
       out.push(event);
-      day.push(event);
-      links.forEach((k) => byUrl.set(k, event));
+      day.push(record);
       continue;
     }
-    links.forEach((k) => byUrl.has(k) || byUrl.set(k, first));
-    if (![first.url, first.register_url, ...first.also].map(linkKey).includes(linkKey(event.url))) first.also.push(event.url);
-    // A directory's page is not where one signs up: a later source's own link is.
-    if (first.register_url === first.url && event.register_url && linkKey(event.register_url) !== linkKey(first.url)
-        && first.source !== "luma" && first.source !== "meetup") first.register_url = event.register_url;
-    for (const field of FILL) if (first[field] == null && event[field] != null) first[field] = event[field];
+    // Only an explicit sign-up link can replace a homepage. A secondary
+    // directory listing is another source, not a place to buy a ticket.
+    if (first.register_url === first.url && event.register_url && event.register_url !== event.url
+        && (DIRECTORIES.has(first.source) || POSTS.has(first.source))) first.register_url = event.register_url;
+    for (const url of [event.url, event.register_url]) {
+      if (url && !linksOf(first).includes(linkKey(url))) first.also.push(url);
+    }
+    if (!first.start.includes("T") && event.start.includes("T")) first.start = event.start;
+    if (first.end === first.date && first.start.includes("T")) first.end = null;
+    mergeCall(first, event);
+    for (const field of FILL) {
+      if (first[field] != null || event[field] == null) continue;
+      if (field === "end" && event.end === first.date && first.start.includes("T")) continue;
+      if (first.free && (field === "price_min" || field === "currency")) continue;
+      first[field] = event[field];
+    }
     for (const field of ["topics", "keywords"]) first[field] = [...new Set([...first[field], ...event[field]])];
     if (event.socials) first.socials = { ...event.socials, ...first.socials };
     if (first.type === "event" && event.type !== "event") first.type = event.type;
@@ -155,66 +247,201 @@ export function dedupe(events) {
 
 export const upcoming = (event, today) => dayOf(event.end ?? event.start) >= today;
 
+/** A different provider can win the next crawl. Preserve existing bookmarks
+ * only for unambiguous links, never across days or separate sessions. */
+function restoreIdentity(events, previous, today) {
+  const byId = new Map(previous.map((e) => [e.id, e]));
+  const used = new Set(events.map((e) => e.id));
+  const keys = (e) => linksOf(e).flatMap((url) => e.start.includes("T")
+    ? [e.date + "/" + url, slot(e) + "/" + url] : [e.date + "/" + url]);
+  const byLink = (list) => {
+    const index = new Map();
+    for (const e of list) for (const key of keys(e)) index.set(key, index.has(key) ? null : e);
+    return index;
+  };
+  const old = byLink(previous), current = byLink(events);
+  for (const event of events) {
+    let prior = byId.get(event.id);
+    if (!prior) {
+      const candidates = new Set(keys(event).filter((k) => current.get(k) === event)
+        .map((k) => old.get(k)).filter((e) => e && sameTime(e, event)));
+      if (candidates.size === 1) {
+        const [match] = candidates;
+        if (!used.has(match.id)) {
+          prior = match;
+          event.id = match.id;
+          used.add(match.id);
+        }
+      }
+    }
+    event.first_seen = prior?.first_seen ?? today;
+  }
+}
+
 async function previousIndex(out) {
-  try {
-    if (process.env.EVENTS_PREVIOUS_URL) return await (await fetch(process.env.EVENTS_PREVIOUS_URL)).json();
-    if (existsSync(out)) return JSON.parse(readFileSync(out, "utf8"));
-  } catch { /* no previous index: nothing to carry over */ }
-  return null;
+  if (process.env.EVENTS_PREVIOUS_URL) {
+    try {
+      const index = await client({ interval: 0 }).json(process.env.EVENTS_PREVIOUS_URL);
+      if (Array.isArray(index?.events)) return index;
+    } catch { /* use the local copy if the public index is unavailable */ }
+  }
+  if (!existsSync(out)) return null;
+  const index = JSON.parse(readFileSync(out, "utf8"));
+  if (!Array.isArray(index?.events)) throw new Error(`Invalid index at ${out}`);
+  return index;
 }
 
 const DIRECTORY = "https://directory.communitybuilders.dev/data/communities.json";
+const daysBefore = (today, days) => new Date(Date.parse(today) - days * 86_400_000).toISOString().slice(0, 10);
+const errorMessage = (error) => String(error?.message ?? error).slice(0, 240);
 
-/** `directory` is Community Builders' list, for each event's community and its accounts; read when not given. */
-export async function build({ only = null, http = client(), now = new Date(), previous = null, sources = SOURCES, directory } = {}) {
-  const today = dayOf(now.toISOString());
-  const names = Object.keys(sources).filter((name) => !only || only.includes(name));
-  const report = {};
-  const results = await Promise.all(names.map(async (name) => {
-    try {
-      const raw = await sources[name].crawl(http, now);
-      // `via` is the crawler that read it, which is not always its `source`
-      // (a Meetup group's page and the Meetup search both give "meetup").
-      const events = raw.map(normalize).filter((e) => e && upcoming(e, today)).map((e) => ({ ...e, via: name, last_seen: today }));
-      const got = new Set(events.map((e) => e.id));
-      const since = new Date(now.getTime() - GRACE_DAYS * 86_400_000).toISOString().slice(0, 10);
-      const kept = (previous?.events ?? []).filter((e) => (e.via ?? e.source) === name && !got.has(e.id) && upcoming(e, today)
-        && e.last_seen && e.last_seen >= since);
-      report[name] = { read: raw.length, events: events.length, ...(kept.length ? { kept: kept.length } : {}) };
-      return [...events, ...kept];
-    } catch (error) {
-      const stale = (previous?.events ?? []).filter((e) => (e.via ?? e.source) === name && upcoming(e, today));
-      report[name] = { read: 0, events: stale.length, error: String(error.message ?? error), stale: true };
-      return stale;
+/** A crawler can return records or { records, warning } after a partial read.
+ * Only observations from this run get today's last_seen. A failed crawler
+ * retains its own upcoming records (via can differ from the original source). */
+async function readSource(name, source, http, now, today, previous, prior) {
+  const events = [], diagnostics = {};
+  try {
+    const result = await source.crawl(http, now, previous);
+    const records = Array.isArray(result) ? result : result?.records;
+    if (!Array.isArray(records)) throw new Error("Unrecognised source response");
+    for (const raw of records) {
+      try {
+        const event = normalize(raw, diagnostics);
+        if (event && upcoming(event, today)) events.push({ ...event, via: name, last_seen: today });
+      } catch {
+        diagnostics.invalid = (diagnostics.invalid ?? 0) + 1;
+      }
     }
-  }));
-  const seen = new Map((previous?.events ?? []).flatMap((e) => [[e.id, e.first_seen], [linkKey(e.url), e.first_seen]]));
-  const events = dedupe(results.flat()).sort((a, b) => a.date.localeCompare(b.date) || Date.parse(a.start) - Date.parse(b.start));
-  for (const event of events) event.first_seen = seen.get(event.id) ?? seen.get(linkKey(event.url)) ?? event.first_seen ?? today;
-  // The accounts of each event's community. Without the directory the events
-  // keep what their own source gave.
-  let communities = new Map();
-  try { communities = communityIndex(directory ?? await http.json(DIRECTORY)); } catch { /* the directory is down */ }
-  for (const event of events) {
-    const community = communityOf(event, communities);
-    if (!community) continue;
-    event.community = community.name;
-    event.socials = { ...community.socials, ...event.socials };
+    if (diagnostics.invalid === records.length) throw new Error("No valid records");
+    if (result.warning) diagnostics.warning = errorMessage(result.warning);
+    if (!events.length && prior.length >= 10) diagnostics.warning ??= "All upcoming listings disappeared";
+    const since = daysBefore(today, diagnostics.warning || diagnostics.invalid ? PARTIAL_DAYS : GRACE_DAYS);
+    const occurrence = (e) => slot(e) + "/" + linkKey(e.url);
+    const got = new Set(events.flatMap((e) => [e.id, occurrence(e)]));
+    const kept = prior.filter((e) => !got.has(e.id) && !got.has(occurrence(e)) && e.last_seen >= since);
+    const report = { read: records.length, events: events.length, ...diagnostics, ...(kept.length ? { kept: kept.length } : {}) };
+    return { events, kept, report };
+  } catch (error) {
+    const report = { read: 0, events: prior.length, ...diagnostics, error: errorMessage(error), stale: true };
+    return { events: [], kept: prior, report };
   }
-  return { version: VERSION, generated_at: now.toISOString(), count: events.length, sources: report, events };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+/** `directory` may be injected for tests. All consumers use one snapshot. */
+export async function build({ only = null, keepOthers = false, http = client(), now = new Date(), previous = null,
+  sources = SOURCES, directory } = {}) {
+  const today = dayOf(now.toISOString());
+  const names = Object.keys(sources).filter((name) => !only || only.includes(name));
+  if (only?.some((name) => !Object.hasOwn(sources, name))) throw new Error("Unknown source in --only");
+  const previousEvents = (previous?.events ?? []).filter((e) => upcoming(e, today));
+  let retained = previousEvents;
+  if (previous?.version < 3) {
+    // v2 missed locations[] in the directory. Re-read unlocated conferences
+    // rather than retaining unverified foreign editions or renamed sites.
+    retained = previousEvents.flatMap((e) => {
+      if (e.source !== "conference-sites" || e.city || e.region) return [e];
+      const region = conferenceRegion(e.url);
+      return region ? [{ ...e, region, type: typeOf(e.title, "conference") }] : [];
+    });
+  }
+  // Several crawlers need the same directory. Cache the promise (including a
+  // rejection), not every response from the hundreds of hosts we visit.
+  let snapshot;
+  const shared = { ...http, json: (url, ...args) => {
+    if (url !== DIRECTORY) return http.json(url, ...args);
+    return snapshot ??= (async () => {
+      const rows = directoryRows(directory ?? await http.json(DIRECTORY));
+      if (!rows.length && directory == null) throw new Error("Empty community directory");
+      return rows;
+    })();
+  } };
+  const results = await Promise.all(names.map(async (name) => {
+    const prior = retained.filter((e) => (e.via ?? e.source) === name);
+    return readSource(name, sources[name], shared, now, today, previous, prior);
+  }));
+  const report = Object.fromEntries(names.map((name, i) => [name, results[i].report]));
+  const old = results.flatMap((result) => result.kept);
+  if (only && keepOthers) {
+    for (const [name, status] of Object.entries(previous?.sources ?? {})) {
+      if (!names.includes(name)) report[name] = { ...status, stale: true, warning: "Not refreshed in this run" };
+    }
+    old.push(...previousEvents.filter((e) => !names.includes(e.via ?? e.source)));
+  }
+  // An old high-priority listing should never hide today's dates, price or
+  // availability. Copy carried records before enriching them.
+  const carried = new Set(structuredClone(old));
+  for (const event of carried) {
+    event.city = canonicalCity(event.city);
+    event.region = regionOf(event.city) ?? event.region;
+    event.region_name = REGIONS[event.region] ?? null;
+  }
+  const fresh = results.flatMap((result) => result.events);
+  const platforms = platformCommunities(fresh);
+  const events = dedupe([...fresh, ...carried], carried)
+    .sort((a, b) => a.date.localeCompare(b.date) || Date.parse(a.start) - Date.parse(b.start));
+  restoreIdentity(events, previousEvents, today);
+  await completeDeadlines(events, shared);
+
+  let published, directoryError;
+  try {
+    published = publicCommunities(await shared.json(DIRECTORY));
+    if (!published.length && previous?.communities?.length) throw new Error("No usable community records");
+  } catch (error) {
+    published = (previous?.communities ?? []).filter((c) => !c.source || c.source === "communitybuilders");
+    directoryError = errorMessage(error);
+  }
+  const communities = linkCommunities(events, published, platforms, previous?.communities);
+  return {
+    version: VERSION, generated_at: now.toISOString(), count: events.length, sources: report,
+    directory: { count: communities.length, ...(directoryError ? { stale: true, error: directoryError } : {}) },
+    communities, events,
+  };
+}
+
+/** A broken run must not replace the last usable index with a fresh timestamp. */
+export function publicationError(index, previous) {
+  if (!index.count) return "Empty index";
+  if (!Object.values(index.sources).some((s) => !s.stale && s.events > 0)) return "No events refreshed";
+  const today = dayOf(index.generated_at);
+  const expected = previous?.events.filter((e) => upcoming(e, today)).length ?? 0;
+  if (expected >= 20 && index.count < expected / 4) return `Only ${index.count} events for ${expected} still upcoming`;
+  return null;
+}
+
+// Show the operator which sources need attention, without inserting any
+// upstream error text or URLs into GitHub's markup.
+function writeSummary(index) {
+  const lines = [
+    "## Spain Tech Events",
+    `${index.count} events and ${index.communities.length} communities${index.directory.stale ? " (directory unavailable)" : ""}`,
+    "", "| Source | Status | Read | Upcoming | Retained | Invalid |", "|---|---|---:|---:|---:|---:|",
+  ];
+  for (const [name, s] of Object.entries(index.sources)) {
+    const status = s.stale ? "Stale" : s.warning || s.invalid ? "Partial" : "OK";
+    lines.push(`| ${name} | ${status} | ${s.read} | ${s.stale ? 0 : s.events} | ${s.stale ? s.events : s.kept ?? 0} | ${s.invalid ?? 0} |`);
+  }
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const arg = (flag) => (process.argv.includes(flag) ? process.argv[process.argv.indexOf(flag) + 1] : null);
   const out = arg("--out") ?? "_site/api/v1/events.json";
-  const index = await build({ only: arg("--only")?.split(","), previous: await previousIndex(out) });
+  const only = arg("--only")?.split(",");
+  const keepOthers = resolve(out) === resolve("data/events.json");
+  const previous = await previousIndex(out);
+  const index = await build({ only, keepOthers, previous });
   console.table(index.sources);
-  if (!index.count) {
-    console.error("No events read: nothing written.");
+  console.log("Community directory", index.directory);
+  if (process.env.GITHUB_STEP_SUMMARY) writeSummary(index);
+  const issue = publicationError(index, only && !keepOthers ? null : previous);
+  if (issue) {
+    console.error(`${issue}. Nothing written.`);
     process.exit(1);
   }
   mkdirSync(dirname(out), { recursive: true });
-  // One event per line: the daily commit's diff is the events that changed.
-  writeFileSync(out, JSON.stringify(index).replace(/\{"id":/g, '\n{"id":') + "\n");
+  // Only rename after the whole index has been written. One entry per line.
+  const temp = `${out}.${process.pid}.tmp`;
+  writeFileSync(temp, JSON.stringify(index).replace(/\{"id":/g, '\n{"id":') + "\n");
+  renameSync(temp, out);
   console.log(`${index.count} events -> ${out}`);
 }

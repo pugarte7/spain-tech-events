@@ -5,6 +5,8 @@
   "scripts": {
     "crawl": "node scripts/events.mjs",
     "test": "node --test",
-    "mcp": "node scripts/mcp-stdio.mjs"
+    "mcp": "node scripts/mcp-stdio.mjs",
+    "build": "node scripts/site.mjs",
+    "dev": "node scripts/site.mjs && node scripts/preview.mjs"
   }
 }

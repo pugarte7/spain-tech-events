@@ -10,9 +10,12 @@ export const norm = (s) => String(s ?? "").normalize("NFKD").replace(/[̀-ͯ]/g,
 // --- Kind ----------------------------------------------------------------------------
 
 // First match wins, so the order is from most to least specific.
+const TEDX = /\btedx[a-z0-9]*\b|\bted x\b/;
+const HACKATHON = /hackath?on|hackaton|\bhack ?(day|night|week|fest)|datathon|ideathon|vibeathon|buildathon|game ?jam|\bmalagajam\b|\bctf\b|\bhack(upc|udc|eps|asturias|uc3m|on|bcn)\b/;
 const TYPES = [
-  ["hackathon", /hackath?on|hackaton|\bhack ?(day|night|week|fest)|datathon|ideathon|vibeathon|buildathon|game ?jam|\bctf\b|\bhack[a-z]*\b(?=.*\b(edition|20\d\d)\b)/],
-  ["conference", /summit|conference|congreso|congress|\bconf\b|[a-z]conf\b|[a-z]con\b(?=( europe| 20\d\d|\.tech|$))|\bcon\b(?=( 20\d\d|$))|devfest|kubecon|jornadas?|forum\b|foro\b|demo day|\bdays?\b europe|devopsdays|saturday|bootcamp (\w+ ){0,4}20\d\d|\bexpo\b|tech show|\bfest\b|codemotion|[a-z]camp\b|spring i\/o/],
+  ["tedx", TEDX],
+  ["hackathon", HACKATHON],
+  ["conference", /summit|conference|congreso|congress|\bconf\b|[a-z]conf\b|[a-z]con\b(?=( europe| 20\d\d|\.tech|$))|\bcon\b(?=( 20\d\d|$))|devfest|kubecon|jornadas?|symposium|simposio|forum\b|foro\b|demo day|\bdays?\b europe|devopsdays|saturday|bootcamp (\w+ ){0,4}20\d\d|\bexpo\b|tech show|\bfest\b|codemotion|[a-z]camp\b|spring i\/o/],
   ["workshop", /workshop|taller|bootcamp|masterclass|hands[- ]on|\bcurso\b|\bcourse\b|training|formacion|\blab\b|office hours|open day|\bkata\b|coding dojo|codelab|study group/],
   ["talk", /charla|\btalks?\b|webinar|ponencia|fireside|\bpanel\b|mesa redonda|keynote|presentacion|ama\b|lightning/],
   ["networking", /networking|afterwork|after work|drinks|\bbeers?\b|cervezas|\bsocial\b|\bpub\b|cafe|coffee|breakfast|desayuno|cena|dinner|mixer|brunch/],
@@ -21,6 +24,8 @@ const TYPES = [
 export const TYPE_NAMES = [...TYPES.map(([name]) => name), "event"];
 export function typeOf(text, fallback = "event") {
   const t = norm(text);
+  // A hackathon directory knows the format even if the title says "Workshop".
+  if (fallback === "hackathon" || fallback === "tedx") return fallback;
   return TYPES.find(([, re]) => re.test(t))?.[0] ?? fallback;
 }
 
@@ -30,11 +35,11 @@ export function typeOf(text, fallback = "event") {
 const TOPICS = {
   ai: /\b(ai|ia|llms?|genai|gen ai|machine learning|ml|deep learning|agents?|agentes?|claude|openai|chatgpt|gpt|gemini|copilot|rag|mcp|inteligencia artificial|artificial intelligence|mlops|nlp|computer vision|vibe ?coding)\b/,
   data: /\b(data|datos|analytics|big data|sql|dbt|databricks|snowflake|spark|kafka|power bi|business intelligence|tableau|data ?science|data engineering|postgres(ql)?)\b/,
-  web: /\b(javascript|typescript|react|vue|angular|svelte|node(js)?|frontend|front-end|css|html|web ?dev|next\.?js|wordpress|drupal|php|laravel|symfony|django|rails)\b/,
+  web: /\b(javascript|typescript|react|vue|angular|svelte|node(js)?|frontend|front-end|css|html|web ?dev|next\.?js|wordpress|drupal|shopify|woocommerce|php|laravel|symfony|django|rails)\b/,
   mobile: /\b(android|ios|swift|kotlin|flutter|react native|mobile)\b/,
   cloud: /\b(cloud|aws|azure|gcp|google cloud|kubernetes|k8s|docker|devops|sre|platform engineering|serverless|terraform|observability|cloud ?native|infra(structure)?)\b/,
-  security: /\b(security|seguridad|ciberseguridad|cybersecurity|hacking|pentest(ing)?|owasp|infosec|ctf|red team)\b/,
-  blockchain: /\b(blockchain|crypto|cripto|web3|ethereum|bitcoin|solana|defi|nft)\b/,
+  security: /\b(security|seguridad|ciberseguridade?|ciberseguretat|zibersegurtasuna?|cybersecurity|ciberataques?|hacking|hackea(n|r|do|da)?|pentest(ing)?|owasp|infosec|ctf|red team)\b/,
+  blockchain: /\b(blockchain|crypto|cripto|web3|ethereum|evm|bitcoin|solana|defi|nft)\b/,
   product: /\b(product management|product manager|product (leaders?|people|ops)|producto digital|ux|ui|design system|diseno de producto|product design|agile|scrum|kanban|no-?code|low-?code|power platform|salesforce|atlassian|jira)\b/,
   startups: /\b(startups?|founders?|emprend\w+|venture|vc|inversores?|investors?|pitch|demo day|saas|fundrais\w+)\b/,
   gamedev: /\b(game ?dev|game (creators|developers|designers?)|videojuegos?|unity|unreal|godot|game jam|gaming)\b/,
@@ -48,8 +53,8 @@ export function topicsOf(text) {
   return TOPIC_NAMES.filter((name) => TOPICS[name].test(t));
 }
 
-const GENERIC_TECH = /\b(tech|tecnolog\w+|software|developers?|desarrollador\w*|programa(cion|dor\w*)|coding|codigo|\bcode\b|engineer\w*|ingenier\w+ (de )?(software|datos)|open ?source|hackers?|devs?|api|geeks?|informatic\w+|github|gitlab|codex|finops|devfest|cyber(?!punk)\w*|[a-z]*jug|pydata|linux|(fin|ed|health|deep|legal|prop|climate|clean|gov|insur|reg)tech|techies|xr|realidad (virtual|aumentada)|a11y|accesibilidad web|qa|testing|e-?commerce|opentelemetry|gophers?|go (ug|user group|meetup)|nis2|make(r)?spaces?)\b/;
-const NOT_TECH = /\b(dj|tech house|techno|speed dating|cuffing|yoga|tantra|wine|vino|kids|ninos|ninas|philosophy|filosofia|emotional intelligence|language exchange|intercambio de idiomas)\b/;
+const GENERIC_TECH = /\b(tech|tecnolog\w+|software|developers?|desarrollador\w*|programa(cion|dor\w*)|coding|codigo|\bcode\b|engineer\w*|ingenier\w+ (de )?(software|datos)|open ?source|hackers?|devs?|api|geeks?|informatic\w+|github|gitlab|codex|finops|devfest|codemotion|it summit|cyber(?!punk)\w*|[a-z]*jug|pydata|linux|(fin|ed|health|deep|legal|prop|climate|clean|gov|insur|reg)tech|techies|xr|realidad (virtual|aumentada)|a11y|accesibilidad web|qa|testing|istqb|e-?commerce|opentelemetry|gophers?|go (ug|user group|meetup)|nis2|make(r)?spaces?)\b/;
+const NOT_TECH = /\b(dj|tech house|techno|speed dating|pitch your friend|inversores sma|drinks club|running club|social run|run club|property deal network|spy soiree|experiencia culinaria|cuffing|yoga|tantra|wine|vino|kids|ninos|ninas|philosophy|filosofia|emotional intelligence|language exchange|intercambio de idiomas)\b/;
 /** A Luma rich-text document as plain text. */
 export function mirrorText(node) {
   if (!node || typeof node !== "object") return "";
@@ -60,7 +65,7 @@ export function mirrorText(node) {
 export function isTech(text) {
   const t = norm(text);
   if (NOT_TECH.test(t)) return false;
-  return GENERIC_TECH.test(t) || TYPES[0][1].test(t) || TOPIC_NAMES.some((name) => TOPICS[name].test(t));
+  return GENERIC_TECH.test(t) || TEDX.test(t) || HACKATHON.test(t) || TOPIC_NAMES.some((name) => TOPICS[name].test(t));
 }
 
 // --- Places --------------------------------------------------------------------------
@@ -70,11 +75,11 @@ export const REGIONS = Object.fromEntries(Object.entries(REGION_NAMES).map(([cod
 // Towns events happen in that _classify.js, written for job postings, does not list.
 const MORE_CITIES = {
   MD: "Madrid, Móstoles, Leganés, Alcalá de Henares, Boadilla del Monte, Villaviciosa de Odón, Fuenlabrada, Aranjuez",
-  CT: "L'Hospitalet de Llobregat/Hospitalet, Badalona, Reus, Mataró, Cerdanyola del Vallès/Cerdanyola, Manresa, Vic, Granollers, Caldes de Malavella, Castelldefels, Vilanova i la Geltrú",
-  VC: "Paterna, Gandia, Sant Vicent del Raspeig, Castelló de la Plana/Castellón de la Plana, Benidorm",
-  AN: "Fuengirola, Benalmádena, Torremolinos, Jerez de la Frontera, Estepona, Algeciras",
-  AS: "Avilés, Asturias, Langreo, Mieres", CN: "La Laguna/San Cristóbal de La Laguna", MU: "Murcia",
-  IB: "Maó/Mahón", CL: "Ponferrada", CM: "Talavera de la Reina", GA: "Ferrol", RI: "La Rioja", NC: "Tudela", CB: "Torrelavega",
+  CT: "L'Hospitalet de Llobregat/Hospitalet, Badalona, Reus, Mataró, Cerdanyola del Vallès/Cerdanyola, Manresa, Vic, Granollers, Caldes de Malavella, Castelldefels, Vilanova i la Geltrú, Vila-seca, Sant Boi de Llobregat, Sitges",
+  VC: "Paterna, Gandia, Sant Vicent del Raspeig, Castelló de la Plana/Castellón de la Plana, Benidorm, Alcoi/Alcoy, San Vicente del Raspeig",
+  AN: "Fuengirola, Benalmádena, Torremolinos, Jerez de la Frontera, Estepona, Algeciras, Dos Hermanas, Viator",
+  AS: "Avilés, Asturias, Langreo, Mieres", CN: "La Laguna/San Cristóbal de La Laguna, La Orotava", MU: "Murcia",
+  PV: "Barakaldo", IB: "Maó/Mahón", CL: "Ponferrada", CM: "Talavera de la Reina", GA: "Ferrol", RI: "La Rioja", NC: "Tudela", CB: "Torrelavega",
 };
 const split = (text, sep) => String(text ?? "").split(sep).map((x) => x.trim()).filter(Boolean);
 const EXTRA = Object.entries(MORE_CITIES).flatMap(([code, list]) => split(list, ",").flatMap((group) =>
@@ -140,3 +145,28 @@ const KNOWN_SCALE = [
   [/codemotion madrid|t3chfest|commit conf|pycon ?es|spring i\/o|openexpo|talent land|digital enterprise show|valencia digital summit|aws summit|google cloud summit|big data spain|lambda world|jbcnconf|sonar\+d/, "xl"],
 ];
 export const knownScale = (title) => KNOWN_SCALE.find(([re]) => re.test(norm(title)))?.[1] ?? null;
+
+// Keep the same city labels for ingestion, directory listings and MCP
+// filters. PLACES and EXTRA already group spelling and language variants.
+const CITY_NAMES = new Map([...PLACES, ...EXTRA].filter(([, , city]) => city).map(([name, , city]) => [name, city]));
+for (const [variant, city] of [
+  ["Bilbo", "Bilbao"], ["San Vicente del Raspeig", "Sant Vicent del Raspeig"], ["Jerez", "Jerez de la Frontera"],
+  ["Castelló de la Plana", "Castellón"], ["Castellón de la Plana", "Castellón"],
+]) CITY_NAMES.set(plainWords(variant), city);
+
+/** Keep unfamiliar towns as written by the organiser. */
+export function canonicalCity(place) {
+  const city = typeof place === "string" ? place.trim().replace(/\s+/g, " ") : "";
+  return city ? CITY_NAMES.get(plainWords(city)) ?? city : null;
+}
+
+/** Free-text announcements and street addresses sometimes omit the city field.
+ * Only infer a city when the text names exactly one, counting aliases once. */
+export function cityIn(text) {
+  const where = " " + plainWords(text).replace(/\b(castilla y leon|la palma|la rioja|asturias)\b/g, "") + " ";
+  const found = new Set();
+  for (const [name, city] of CITY_NAMES) {
+    if (name.length >= 4 && where.includes(" " + name + " ")) found.add(city);
+  }
+  return found.size === 1 ? [...found][0] : null;
+}
