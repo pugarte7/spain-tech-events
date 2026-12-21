@@ -9,7 +9,7 @@ delete process.env.POSTHOG_PROJECT_TOKEN;
 const { default: mcp } = await import("../api/mcp.js");
 const root = fileURLToPath(new URL("../_site/public", import.meta.url));
 const types = { ".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".png":"image/png",
-  ".woff2":"font/woff2", ".json":"application/json", ".txt":"text/plain" };
+  ".jpg":"image/jpeg", ".woff2":"font/woff2", ".json":"application/json", ".txt":"text/plain" };
 const server = createServer(async (req, res) => {
   try {
     const origin = "http://127.0.0.1:" + server.address().port;

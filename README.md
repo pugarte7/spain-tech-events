@@ -24,8 +24,11 @@ Use Node.js 22 or later. The web app, crawlers, MCP server and tests have no npm
     npm run crawl -- --only msug,tedx                # sample in _site/api/v1/events.json
     npm run crawl -- --out data/events.json          # refresh the repository snapshot
 
-Open the [connection page](http://127.0.0.1:4189/) for the URL, Codex, Claude Code
-and Cursor settings. The local HTTP endpoint
+Open the [connection page](http://127.0.0.1:4189/) for the URL, Codex, Claude Code,
+Cursor and Muse. The Muse tab copies a request to create a
+[custom connector](https://www.meta.com/help/superintelligence/1687253048996149/)
+using the public URL. Support for remote MCP servers depends on the Muse account.
+The local HTTP endpoint
 is `http://127.0.0.1:4189/mcp`. Restart the preview after a refresh to clear the
 server's in-memory cache. Change the port with `PORT`. To connect a local Codex client, run
 
@@ -34,6 +37,10 @@ server's in-memory cache. Change the port with `PORT`. To connect a local Codex 
 The connection page works without downloading the index. Switch languages with
 `?lang=en`. When an agent shares a `web_url`, the page retrieves just that result
 through MCP. Event summaries link to the publisher, registration and an iCalendar file.
+The landing page hosts Fraunces and DM Sans locally under the OFL in `web/fonts/`.
+The rotating icons identify the agents, including [Muse from Meta](https://apps.apple.com/us/app/muse-from-meta/id6760173601).
+Rotation leaves the selected client and copyable text unchanged. The page respects
+reduced motion settings and includes a pause button.
 
 `.github/workflows/daily.yml` crawls every morning and commits `data/events.json`. Vercel
 deploys each push to `main` and serves the file at `/api/v1/events.json`, with the MCP
