@@ -70,7 +70,15 @@
       <h1 id="name"><span id="action">Encuentra</span> <span id="subject">eventos tech</span> <span id="country"><span id="in">en</span> <span id="spain">España</span></span></h1>
       <p class="lead" id="lead">
         <span id="intro">Conecta tu agente</span>
-        <span class="rot" id="agents" aria-hidden="true"></span>
+        <span class="rot" id="agents" aria-hidden="true">
+          <img src="/agents/instinct.jpg" alt="Instinct" title="Instinct" data-on width="32" height="32">
+          <img src="/agents/claude-code.png" alt="Claude Code" title="Claude Code" width="32" height="32">
+          <img src="/agents/codex.png" alt="Codex" title="Codex" width="32" height="32">
+          <img src="/agents/cursor.png" alt="Cursor" title="Cursor" width="32" height="32">
+          <img src="/agents/hermes.png" alt="Hermes" title="Hermes" width="32" height="32">
+          <img src="/agents/grok.jpg" alt="Grok" title="Grok" width="32" height="32">
+          <img src="/agents/muse.jpg" alt="Muse" title="Muse de Meta" width="32" height="32">
+        </span>
         <span id="suffix">al MCP.</span> <span id="free">Gratis y sin registro.</span>
       </p>
 
@@ -83,29 +91,54 @@
           </button>
         </div>
         <p id="hint">Pega el enlace en el chat de tu agente o añádelo como servidor MCP.</p>
-        <div id="clients" role="group" aria-label="Agentes con MCP">
-          <img src="/agents/instinct.jpg" alt="Instinct" title="Instinct" width="32" height="32">
-          <img src="/agents/claude-code.png" alt="Claude Code" title="Claude Code" width="32" height="32">
-          <img src="/agents/codex.png" alt="Codex" title="Codex" width="32" height="32">
-          <img src="/agents/cursor.png" alt="Cursor" title="Cursor" width="32" height="32">
-          <img src="/agents/hermes.png" alt="Hermes" title="Hermes" width="32" height="32">
-          <img src="/agents/grok.jpg" alt="Grok" title="Grok" width="32" height="32">
-          <img src="/agents/muse.jpg" alt="Muse" title="Muse de Meta" width="32" height="32">
-        </div>
       </div>
 
       <div id="examples" hidden>
         <h2>Pruébalo en tu chat</h2>
         <div class="example">
+          <button id="next">
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2q2.5 0 4.5-3M14 9q2.5-3 5-3h2m-3-3 3 3-3 3"/></svg>
+          </button>
           <button id="prompt">
             <span></span>
             <svg class="icon" aria-hidden="true"><use href="#copy-icon"/></svg>
           </button>
-          <button id="next">
-            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2q2.5 0 4.5-3M14 9q2.5-3 5-3h2m-3-3 3 3-3 3"/></svg>
-          </button>
         </div>
       </div>
+    </section>
+
+    <section id="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title" data-en="Frequently asked questions">Preguntas frecuentes</h2>
+      <details>
+        <summary data-en="What can I ask my agent to find?">¿Qué puedo pedirle a mi agente?</summary>
+        <p data-en="Find meetups, conferences, hackathons, workshops and TEDx events in Spain. You can also discover local tech communities and find conferences that are accepting talk proposals.">Puedes buscar meetups, conferencias, hackathons, talleres y eventos TEDx en España. También puedes descubrir comunidades locales y encontrar conferencias que aceptan propuestas de charlas.</p>
+      </details>
+      <details>
+        <summary data-en="Is it free?">¿Es gratis?</summary>
+        <p data-en="Yes. Spain Tech Events needs no account or API key. Some organisers charge for tickets. Ask your agent to show only free events if you prefer.">Sí. Spain Tech Events no requiere cuenta ni clave de acceso. Algunos eventos son de pago. Si lo prefieres, pídele a tu agente que te muestre solo los gratuitos.</p>
+      </details>
+      <details>
+        <summary data-en="Which agents can I use?">¿Con qué agentes funciona?</summary>
+        <p data-en="The same link works with agents that support remote MCP servers, including Instinct, Claude Code, Codex, Cursor, Hermes and Grok. In Muse from Meta, your account needs access to custom connectors.">El mismo enlace sirve para los agentes que admiten servidores MCP remotos, como Instinct, Claude Code, Codex, Cursor, Hermes y Grok. En Muse de Meta, tu cuenta debe tener habilitados los conectores personalizados.</p>
+      </details>
+      <details>
+        <summary data-en="How do I find events near me?">¿Cómo busco eventos cerca de mí?</summary>
+        <p data-en="Tell your agent your starting town and how far you want to travel. Try “Find free AI workshops within 20 km of Bilbao this month”. You can also search by province or ask for online events.">Indica tu localidad y hasta dónde quieres desplazarte. Prueba con «Busca talleres gratuitos de IA a menos de 20 km de Bilbao este mes». También puedes buscar por provincia o pedir eventos en línea.</p>
+      </details>
+      <details>
+        <summary data-en="Can my agent sign me up?">¿Puede inscribirme mi agente?</summary>
+        <p data-en="Your agent can check the registration requirements and take you to the official form. If it can use a browser, it can also help fill it in. It should ask for your approval before submitting it. The organiser confirms your place.">Tu agente puede consultar los requisitos y llevarte al formulario oficial. Si puede usar el navegador, también puede ayudarte a rellenarlo. Debe pedirte permiso antes de enviarlo. Quien confirma tu plaza es el organizador.</p>
+      </details>
+      <details>
+        <summary data-en="Where do the events come from?">¿De dónde salen los eventos?</summary>
+        <p><span data-en="Every morning we check public calendars, organiser websites and platforms such as Meetup and Luma. Follow each event’s original link to check for last-minute changes.">Cada mañana consultamos calendarios públicos, webs de organizadores y plataformas como Meetup y Luma. En el enlace original de cada evento puedes comprobar si ha habido cambios de última hora.</span>
+          <a href="https://github.com/pugarte7/spain-tech-events#sources" data-en="See all sources">Ver todas las fuentes</a>.</p>
+      </details>
+      <details>
+        <summary data-en="What if my agent can’t connect?">Mi agente no se conecta, ¿qué hago?</summary>
+        <p><span data-en="Copy the full link and add it as a remote MCP server. Choose Streamable HTTP and no authentication.">Copia el enlace completo y añádelo como servidor MCP remoto. Elige Streamable HTTP y deja la autenticación desactivada.</span>
+          <a href="https://github.com/pugarte7/spain-tech-events/blob/main/skills/spain-tech-events/SKILL.md" data-en="See the setup guide for your agent">Consulta la guía para tu agente</a>.</p>
+      </details>
     </section>
     <section id="listing" hidden>
       <a id="home" href="/">← Spain Tech Events <span>MCP</span></a>

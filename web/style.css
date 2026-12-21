@@ -40,9 +40,9 @@ header { width: min(1280px,100% - 2 * var(--side)); margin-inline: auto; padding
   font-variant-numeric: tabular-nums; border-left: 1px solid #3d2b2160 }
 #github .stars svg { width: 20px; height: 20px; color: #fffaf0; stroke: var(--ink); stroke-width: 1; stroke-linejoin: round }
 main { margin: auto; width: min(100% - 36px, 660px); padding: 36px 0 }
-main:has(#setup:not([hidden])) { width: min(100% - 36px, 1200px); margin-top: 0;
-  padding-top: max(28px, 50svh - 380px) }
-#setup { text-align: center }
+main:has(#setup:not([hidden])) { width: min(100% - 36px, 1200px); margin-top: 0; padding: 0 0 64px }
+#setup { display: flex; flex-direction: column; justify-content: center; text-align: center;
+  min-height: min(100svh - 160px, 860px); padding: 50px 0 }
 .scene { width: min(100%, 742px); margin: 0 auto; position: relative; display: grid; justify-items: center }
 #bit { width: clamp(160px,17vw,216px); border-radius: 12px }
 #bit svg { display: block; width: 100%; overflow: visible }
@@ -84,37 +84,47 @@ h1 { margin-top: 24px; font: 400 clamp(38px, 5.2vw, 68px)/1.14 var(--display); l
   background: var(--yellow); border-radius: 70% 48% 58% 38%; rotate: -2deg;
   clip-path: polygon(0 40%,6% 12%,47% 3%,73% 10%,95% 16%,100% 30%,97% 60%,100% 81%,70% 72%,36% 88%,16% 88%,1% 100%,4% 78%) }
 #spain::after { display: none }
-.lead { margin: 17px auto 0; font-size: clamp(17px,2vw,21px); line-height: 1.5; text-wrap: balance }
+.lead { margin: 32px auto 0; font-size: clamp(17px,2vw,21px); line-height: 1.5; text-wrap: balance }
 #free { white-space: nowrap }
 .rot { display: inline-grid; vertical-align: middle; align-items: center; margin: 0 .11em; position: relative; top: -.06em }
-.rot:empty { display: none }
-.rot > span { grid-area: 1/1; opacity: 0; transform: translateY(.35em); pointer-events: none }
-.moving .rot > span { transition: opacity 220ms ease-out, transform 320ms var(--ease) }
-.rot > span[data-on] { opacity: 1; transform: none; pointer-events: auto }
-.rot > span[data-out] { transform: translateY(-.35em) }
-.rot img { display: block; width: 1.55em; height: 1.55em; border-radius: .36em; object-fit: cover }
-.connect { width: min(100%, 530px); margin: 35px auto 0 }
-#clients,.command,#copy,.example,#prompt,#next,footer,footer a,#motion {
+.rot img { grid-area: 1/1; opacity: 0; transform: translateY(.35em); pointer-events: none;
+  display: block; width: 1.55em; height: 1.55em; border-radius: .36em; object-fit: cover }
+.moving .rot img { transition: opacity 220ms ease-out, transform 320ms var(--ease) }
+.rot img[data-on] { opacity: 1; transform: none; pointer-events: auto }
+.rot img[data-out] { transform: translateY(-.35em) }
+.connect { width: min(100%, 510px); margin: 40px auto 0 }
+.command,#copy,.example,#next,footer,footer a,#motion {
   display: flex; align-items: center; justify-content: center;
 }
-#clients { gap: clamp(11px,3.8vw,18px); margin-top: 21px }
-#clients img { width: clamp(27px,7.8vw,32px); height: auto; border-radius: 7px; object-fit: cover }
-.command { text-align: left; background: white; border: 1px solid var(--rule); box-shadow: 0 3px 8px #2c201108;
-  gap: 14px; padding: 8px 8px 8px 23px; border-radius: 100px }
-.command:has(#copy:not([hidden])) { justify-content: space-between; cursor: pointer }
-#value { overflow-wrap: anywhere; min-width: 0; font: 16px/1.55 ui-monospace, Menlo, monospace }
+.command { background: white; border: 1px solid var(--rule); box-shadow: 0 3px 8px #2c201108;
+  padding: 8px; border-radius: 100px }
+.command:has(#copy:not([hidden])) { cursor: pointer }
+#value { flex: 1; text-align: center; overflow-wrap: anywhere; min-width: 0; font: 16px/1.55 ui-monospace, Menlo, monospace }
 #copy,.primary { min-height: 46px; padding: 0 20px; color: white; background: var(--ink); font-size: 16px;
   font-weight: 500; border-radius: 100px; gap: 8px; flex: none }
 #copy { min-width: 122px }
 #copy:focus-visible,.primary:focus-visible { outline-color: var(--ink) }
-#hint { color: var(--muted); font-size: 14px; margin-top: 13px; text-wrap: balance }
-#examples { margin: 42px auto 0; max-width: 648px }
-h2 { color: var(--muted); font-size: 14px; font-weight: 400 }
-.example { gap: 5px; margin-top: 2px }
-#prompt { font-weight: 500; text-align: left; font-size: 17px; line-height: 1.4; gap: 12px; min-height: 44px }
+#hint { color: var(--muted); font-size: 14px; margin: 23px auto 0; text-wrap: balance }
+#examples { margin: 60px auto 0; width: min(100%, 672px) }
+#examples h2 { color: var(--muted); font-size: 14px; font-weight: 400 }
+.example { margin-top: 4px; --control: 44px }
+#prompt { display: grid; grid-template-columns: minmax(0,1fr) var(--control); align-items: center;
+  flex: 1; min-width: 0; min-height: 48px; font-weight: 500; text-align: center; font-size: 17px; line-height: 1.4 }
 #prompt span { user-select: text; text-wrap: balance }
 #next,.example .icon { color: var(--muted) }
-#next { min-width: 37px; min-height: 44px }
+#next { width: var(--control); height: 44px }
+#prompt .icon { justify-self: center }
+#faq { width: min(100%, 730px); margin: 24px auto 0 }
+#faq h2 { margin: 0 0 28px; text-align: center; font: 400 clamp(29px,3vw,38px)/1.2 var(--display); letter-spacing: -.025em }
+#faq details { border-top: 1px solid var(--rule) }
+#faq details:last-child { border-bottom: 1px solid var(--rule) }
+#faq summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 0;
+  list-style: none; cursor: pointer; font-weight: 500; font-size: 17px }
+#faq summary::-webkit-details-marker { display: none }
+#faq summary::after { content: "+"; color: var(--muted); font-size: 24px; font-weight: 400; line-height: 1 }
+#faq details[open] summary::after { transform: rotate(45deg) }
+#faq p { margin: -2px 0 21px; max-width: 65ch; color: var(--muted); line-height: 1.6 }
+#faq a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px }
 footer { margin: 0 auto; gap: 28px; padding: 8px 0 23px; color: var(--muted); font-size: 14px }
 footer a,#motion { gap: 5px; min-height: 42px }
 #motion .icon { width: 15px; height: 15px; stroke-width: 2.4 }
@@ -129,6 +139,7 @@ footer a,#motion { gap: 5px; min-height: 42px }
 #result .primary { display: inline-flex; align-items: center; margin-top: 24px }
 #result .links { display: flex; align-items: baseline; flex-wrap: wrap; gap: 16px }
 @media (prefers-reduced-motion: no-preference) {
+  #faq summary::after { transition: transform 200ms var(--ease) }
   #github,#github .stars svg,#copy,.primary { transition: transform 230ms var(--ease), background 160ms ease }
   #github:active,#copy:active,.primary:active { transform: scale(.97) }
   #github:hover .stars svg { transform: rotate(15deg) scale(1.15) }
@@ -150,7 +161,8 @@ footer a,#motion { gap: 5px; min-height: 42px }
   .stars { gap: 4px; padding-left: 9px; margin-left: 2px }
   #github .stars svg { width: 17px; height: 17px }
   main { padding: 36px 0 24px }
-  main:has(#setup:not([hidden])) { padding-top: max(30px, 50svh - 325px) }
+  #setup { min-height: calc(100svh - 122px); padding: 56px 0 32px }
+  main:has(#setup:not([hidden])) { padding-bottom: 40px }
   #bit { width: clamp(135px,36vw,162px) }
   .trail svg { width: clamp(13px,3.8vw,20px) }
   .trail svg:nth-child(1) { left: 3% }
@@ -164,19 +176,20 @@ footer a,#motion { gap: 5px; min-height: 42px }
   #subject::after { display: none }
   #spain::after { display: block }
   #country { white-space: nowrap }
-  .lead { max-width: 345px; font-size: 17px; margin-top: 14px }
+  .lead { max-width: 345px; font-size: 17px; margin-top: 28px }
   #free { display: block }
-  .connect { margin-top: 27px }
-  #clients { margin-top: 16px }
-  .command { gap: 7px; padding: 7px 7px 7px 15px }
+  .connect { margin-top: 32px }
+  .command { padding: 7px }
   #value { font-size: clamp(12px,3.4vw,14px) }
   #copy { padding: 0; min-width: 42px; min-height: 42px }
   #copy span { display: none }
-  #hint { max-width: 320px; margin: 10px auto 0; font-size: 13px }
-  #examples { margin-top: 32px }
-  .example { gap: 0; margin-top: 9px }
-  #prompt { font-size: 16px; gap: 5px }
-  #prompt .icon,#next .icon { padding: 6px; width: 30px; height: 30px }
+  #hint { max-width: 320px; margin-top: 23px; font-size: 13px }
+  #examples { margin-top: 44px }
+  .example { margin-top: 9px; --control: 40px }
+  #prompt { font-size: 16px; min-height: 3lh }
+  #faq h2 { margin-bottom: 21px }
+  #faq summary { font-size: 16px; padding-block: 16px }
+  #faq p { font-size: 15px }
   footer { padding-bottom: 14px; gap: 18px; font-size: 13px }
 }
 @media (max-width: 420px) {
@@ -194,14 +207,16 @@ footer a,#motion { gap: 5px; min-height: 42px }
   #value { font-size: 11px }
 }
 @media (max-height: 780px) {
-  main:has(#setup:not([hidden])) { padding-top: 24px; padding-bottom: 16px }
+  #setup { padding-block: 32px }
   #bit { max-width: 157px }
-  .connect,#examples { margin-top: 25px }
+  .connect { margin-top: 28px }
+  #examples { margin-top: 39px }
   footer { padding-bottom: 10px }
 }
 @media (max-height: 740px) and (max-width: 620px) {
   #bit { width: 124px }
   h1 { margin-top: 14px }
-  .connect,#examples { margin-top: 19px }
-  .lead { margin-top: 10px }
+  .connect { margin-top: 23px }
+  .lead { margin-top: 20px }
+  #examples { margin-top: 30px }
 }
