@@ -19,7 +19,7 @@ import { after, capture, cut, event, origin, redact, uuidv7 } from "./_track.js"
 import { words } from "./_classify.js";
 import { SIZES, TOPIC_NAMES, TYPE_NAMES, mirrorText, norm } from "./_events.js";
 import { CFP_FILTERS, EVENT_DEFAULT, EVENT_ID, EVENT_MAX, GROUP_FORMATS, SITE, QueryError, blank, clock, eventDetails,
-  eventId, findCommunities, findEvents as search, freshness, isUpcoming, listFilters, listed, shown } from "./_discovery.js";
+  eventId, findCommunities, findEvents as search, freshness, isUpcoming, listFilters, listed, matchesId, shown } from "./_discovery.js";
 export { findCommunities, listFilters, queryTerms } from "./_discovery.js";
 
 const MODERN = "2026-07-28";
@@ -28,12 +28,14 @@ const SUPPORTED = [MODERN, ...LEGACY];
 const META = "io.modelcontextprotocol/";
 // How long a client may cache the tool list: tools change with a deploy, data daily.
 const TTL_MS = 3_600_000;
-const SERVER = { name: "spain-tech-events", title: "Spain Tech Events", version: "0.3.0" };
+const SERVER = { name: "spain-tech-events", title: "Spain Tech Events", version: "0.4.0" };
 const REPO = "https://github.com/pugarte7/spain-tech-events";
 
 const INSTRUCTIONS =
   "Find tech events and communities in Spain. Use find_events for meetups, TEDx, hackathons, conferences, " +
-  "workshops, talks and networking. Use cfp=open for calls for speakers with a known deadline still ahead. " +
+  "workshops, competitions, talks and networking. For discovery use series=next and view=summary. " +
+  "Use id for details and series=all for a complete calendar. For nearby events use city and radius_km. " +
+  "Use cfp=open for calls for speakers with a known deadline still ahead. " +
   "Confirm submission details at cfp_url. A link alone does not mean a call is open. " +
   "Use find_communities to discover groups, including those with no upcoming event. Pass a group's id as " +
   "community_id to find_events for its agenda. Conversely, find_communities accepts the community_id of an " +
@@ -76,6 +78,9 @@ const SEARCH_FIELDS = {
   region: { type: "string", description: "A region by name or code (Cataluña, AN, ES-AN, Madrid), or a city " +
     "(Bilbao, Málaga). For cities named like their region use city." },
   city: { type: "string", description: "A single city, e.g. Madrid or Donostia. Includes local spelling variants." },
+  province: { type: "string", description: "Spanish province, e.g. Bizkaia or Málaga. Physical locations only." },
+  radius_km: { type: "string", description: "Positive km around city. Use a Spanish municipality or five-digit INE " +
+    "municipality code as city. Approximate straight-line distances between municipal centres. Excludes online." },
   limit: { type: "string", description: `How many to return, 1–${EVENT_MAX}. Default ${EVENT_DEFAULT}.` },
   offset: { type: "string", description: "How many to skip. Use next_offset for the next page." },
 };
@@ -88,7 +93,7 @@ const measureSearch = (out) => ({ result_count: out.total, ...(out.no_match ? { 
 const TOOLS = {
   find_events: {
     define: () => ({ title: "Find tech events in Spain",
-      description: "Search meetups, TEDx, hackathons, conferences, workshops, talks, networking and calls for " +
+      description: "Search meetups, TEDx, hackathons, conferences, competitions, workshops, talks, networking and calls for " +
         "speakers in Spain. Searches title, organiser, community, place, description, type, topics and keywords. " +
         "Returns upcoming events, soonest first by default, with source, web_url, registration link, prices, " +
         "availability and community links when known. Place filters exclude online events unless online is true. " +
@@ -96,6 +101,10 @@ const TOOLS = {
         "Tell the person which filter those suggestions relax.",
       inputSchema: { type: "object", properties: {
         ...SEARCH_FIELDS,
+        series: { type: "string", enum: ["all","next"], description: "All matching dates by default. Use next for the " +
+          "first matching date of each series, a count of matching dates and up to three subsequent dates per series." },
+        view: { type: "string", enum: ["full","summary"], description: "Use summary for a compact shortlist. Full " +
+          "details by default. Pass id to retrieve one event." },
         id: { type: "string", description: "Look up a specific event id from this index." },
         community_id: { type: "string", description: "An id returned by find_communities. Lists that group's events." },
         source: { type: "string", description: "Listing source or feed from list_filters, e.g. luma or meetup-groups." },
@@ -199,7 +208,7 @@ const TOOLS = {
   },
   list_filters: {
     define: () => ({ title: "Event and community filters",
-      description: "Counts for upcoming events, formats, topics, places, sizes, calls for proposals and " +
+      description: "Counts for upcoming dates, distinct series, formats, topics, cities, provinces, regions, sizes, calls for proposals and " +
         "communities. Includes the index date and source reports. Place counts exclude online events.",
       inputSchema: { type: "object", properties: {} } }),
     run: (index, args, env) => listFilters(index, env),
@@ -249,6 +258,7 @@ const HOW = {
     "conference usually sells tickets through a ticketing page, which the person pays." },
 };
 const ELIGIBILITY = {
+  restricted: "Participation has eligibility requirements. Confirm who can participate at the organiser's page first.",
   invite_only: "This event requires an invitation. Confirm the person has one before continuing.",
   members_only: "Only members can attend. Check the person's eligibility with them before proceeding.",
   not_open_yet: "Registration had not opened. Check the organiser's page for an opening date before continuing.",
@@ -297,7 +307,7 @@ export function lumaForm(data) {
 
 export async function eventRegistration(index, args = {}, env = {}) {
   const id = eventId(args.id);
-  const found = index.events.find((e) => e.id === id);
+  const found = index.events.find((e) => matchesId(e,id));
   const time = clock(env.now);
   if (!found || !isUpcoming(found, time))
     throw new QueryError(`No upcoming event ${id} in the index. Search again with find_events.`, "not_found");
@@ -378,7 +388,7 @@ export function reportRegistration(index, args = {}) {
   const tries = whole(args.attempts);
   const attempts = tries === null ? null : Math.max(1, Math.min(tries, 20));
   const notes = blank(args.notes) ? null : redact(String(args.notes).replace(/\s+/g, " ").trim(), REPORT_NOTES);
-  const found = index.events.find((e) => e.id === id) ?? null;
+  const found = index.events.find((e) => matchesId(e,id)) ?? null;
   return { counted: true, id, status, reason, browser, steps, attempts, notes,
     platform: found ? platformOf(found.register_url ?? found.url) : null, source: found?.source ?? null,
     type: found?.type ?? null, known_event: found !== null,

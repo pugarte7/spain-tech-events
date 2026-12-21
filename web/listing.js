@@ -17,7 +17,7 @@ export async function lookup(query, send = fetch) {
   const data = (await response.json()).result?.structuredContent;
   const records = group ? data?.communities : data?.events;
   if (!Array.isArray(records)) throw new Error("Missing MCP response");
-  const record = records.find((r) => r.id === id);
+  const record = records.find((r) => r.id === id || (!group && r.also_ids?.includes(id)));
   return record ? { group, record, stale:data.stale || record.source_stale } : null;
 }
 

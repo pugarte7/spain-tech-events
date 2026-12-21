@@ -244,6 +244,13 @@ test("the public index round-trips through the advertised filters and community 
   const asOf = { now: new Date(data.generated_at) };
   const filters = listFilters(data, asOf);
   assert.equal(filters.total, findEvents(data, {}, asOf).total);
+  const grouped = findEvents(data, {series:"next",view:"summary"}, asOf);
+  assert.equal(grouped.total, filters.distinct_series);
+  assert.equal(grouped.total_occurrences,filters.total);
+  for (const [province,n] of Object.entries(filters.provinces))
+    assert.equal(findEvents(data,{province},asOf).total,n,province);
+  for (const [province,n] of Object.entries(filters.communities.provinces))
+    assert.equal(findCommunities(data,{province},asOf).total,n,province);
   assert.equal(filters.cfp.open, findEvents(data, { cfp: "open" }, asOf).total);
   for (const [field, values] of [["region", filters.regions], ["city", filters.cities], ["type", filters.types], ["topic", filters.topics]]) {
     for (const [name, count] of Object.entries(values))

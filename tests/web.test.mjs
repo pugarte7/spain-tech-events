@@ -45,6 +45,8 @@ test("shared links call MCP by id and never fall back to listing all events", as
     { name:"find_communities", arguments:{id:group.id,limit:"1"} },
   ]);
   assert.equal(await query("event=0123456789"),null);
+  data.events = [{...item, also_ids:["0123456789"]}];
+  assert.equal((await query("event=0123456789")).record.id,item.id);
   await assert.rejects(lookup(new URLSearchParams("event=" + item.id), async () => new Response("",{status:503})));
 });
 

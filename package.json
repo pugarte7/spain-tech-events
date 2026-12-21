@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "crawl": "node scripts/events.mjs",
+    "coverage": "node scripts/coverage.mjs",
     "test": "node --test",
     "mcp": "node scripts/mcp-stdio.mjs",
     "build": "node scripts/site.mjs",
