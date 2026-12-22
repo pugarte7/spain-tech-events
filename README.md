@@ -48,9 +48,9 @@ The [FAQ](https://spaintechevents.com/#faq) also works without JavaScript.
 Hosted builds include the GitHub star count when
 available. Visible tabs refresh it through the cached `/api/stars` endpoint.
 
-`.github/workflows/daily.yml` crawls every morning and commits `data/events.json`. Vercel
-deploys each push to `main` and serves the file at `/api/v1/events.json`, with the MCP
-server at `/mcp` (`api/mcp.js`).
+`.github/workflows/daily.yml` crawls every morning and commits `data/events.json`. The same
+workflow publishes that index and each push to `main` to AWS (`ops/aws`): the file at
+`/api/v1/events.json` and the MCP server at `/mcp` (`api/mcp.js`).
 
 ## Index v3
 
@@ -204,6 +204,6 @@ daily run. When that secret is missing the X source is simply skipped.
 events) are copied from that repository. Change them there first. The protocol handling,
 the analytics and the sign-up procedure in `api/mcp.js` follow its server.
 
-On Vercel, setting `POSTHOG_PROJECT_TOKEN` enables analytics for MCP handshakes, tool
+Setting `POSTHOG_PROJECT_TOKEN` on the function enables analytics for MCP handshakes, tool
 lists and tool calls. The events include filters and event ids. The local preview
 disables analytics.

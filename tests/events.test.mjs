@@ -349,7 +349,7 @@ test("analytics carry filters and ids, never free text unredacted", async () => 
   const msg = { jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "find_events",
     arguments: { query: "python", region: "Madrid", secret_field: "x", exclude: ["a", "b"], context: "A developer (dev@example.com) wants meetups" } } };
   const out = await handle(INDEX, msg);
-  const [sent] = analytics({ "user-agent": "claude-code/2.0", "x-vercel-ip-country": "ES" }, msg, out, Date.now() - 5, null);
+  const [sent] = analytics({ "user-agent": "claude-code/2.0", "cloudfront-viewer-country": "ES" }, msg, out, Date.now() - 5, null);
   assert.equal(sent.event, "$mcp_tool_call");
   const p = sent.properties;
   assert.deepEqual([p.$mcp_tool_name, p.$mcp_is_error, p.$geoip_country_code, p.$process_person_profile, p.internal], ["find_events", false, "ES", false, false]);

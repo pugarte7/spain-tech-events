@@ -1,6 +1,6 @@
 // data/events.json: upcoming tech events in Spain, from every source in
 // lib/sources. Run daily; the MCP server (api/mcp.js) searches the file, which
-// Vercel serves at /api/v1/events.json.
+// the site serves at /api/v1/events.json.
 //
 //     node scripts/events.mjs --out data/events.json   # crawl everything, as the daily workflow does
 //     node scripts/events.mjs --only luma,mlh          # some sources, into _site/

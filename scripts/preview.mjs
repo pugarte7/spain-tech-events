@@ -1,4 +1,4 @@
-// Local mirror of Vercel's web root, data path and /mcp rewrite.
+// Local mirror of the site's web root, data path and /mcp (ops/aws).
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";

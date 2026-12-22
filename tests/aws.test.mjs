@@ -1,0 +1,61 @@
+// The edge's own answers (ops/aws/viewer-request.js) and the function's routes
+// (ops/aws/handler.mjs), with no AWS.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { brotliDecompressSync } from "node:zlib";
+import { handler } from "../ops/aws/handler.mjs";
+
+const HOST = "spaintechevents.com";
+const code = readFileSync("ops/aws/viewer-request.js", "utf8").replace("${site_host}", HOST);
+const viewer = new Function(`${code}; return handler;`)();
+
+function ask(address, host = HOST) {
+  const url = new URL(address, `https://${host}`);
+  const querystring = Object.fromEntries([...url.searchParams].map(([key, value]) => [key, { value }]));
+  return viewer({ request: { method: "GET", uri: url.pathname, querystring,
+    headers: { host: { value: host }, "x-ste-host": { value: "forged" } } } });
+}
+
+test("the edge sends www to the bare name, refuses probes and names index.html", () => {
+  const www = ask("/mcp?x=1&y=2", `www.${HOST}`);
+  assert.deepEqual([www.statusCode, www.headers.location.value], [308, `https://${HOST}/mcp?x=1&y=2`]);
+  for (const probe of ["/wp-login.php", "/.env", "/.git/config"]) assert.equal(ask(probe).statusCode, 403, probe);
+  for (const [address, uri] of [["/", "/index.html"], ["/?lang=en", "/index.html"], ["/mcp", "/mcp"], ["/mcp/", "/mcp/"],
+    ["/api/v1/events.json", "/api/v1/events.json"], ["/.well-known/skills/index.json", "/.well-known/skills/index.json"]])
+    assert.equal(ask(address).uri, uri, address);
+  assert.equal(ask("/mcp").headers["x-ste-host"].value, HOST);
+});
+
+const call = (path, { method = "GET", body, headers = {} } = {}) => handler({ rawPath: path, rawQueryString: "", body,
+  requestContext: { http: { method } }, headers: { "x-origin-secret": "s3cret", "x-ste-host": HOST, ...headers } });
+const read = (reply) => Buffer.from(reply.body, "base64");
+
+test("the function answers only the distribution, on its own addresses", async (t) => {
+  t.after(() => { delete process.env.ORIGIN_SECRET; });
+  assert.equal((await call("/mcp")).statusCode, 403);
+  process.env.ORIGIN_SECRET = "s3cret";
+  assert.equal((await call("/mcp", { headers: { "x-origin-secret": "guess!" } })).statusCode, 403);
+  for (const path of ["/mcp", "/mcp/", "/api/mcp"]) {
+    const reply = await call(path);
+    assert.deepEqual([reply.statusCode, reply.headers.allow], [405, "POST, OPTIONS"], path);
+    assert.equal(reply.headers["cache-control"], "public, max-age=0, must-revalidate");
+  }
+  assert.equal((await call("/mcp", { method: "OPTIONS" })).statusCode, 204);
+  for (const path of ["/", "/missing", "/api/other"]) assert.equal((await call(path)).statusCode, 404, path);
+});
+
+test("the MCP reads its index from the name it was asked by and compresses a long answer", async (t) => {
+  process.env.ORIGIN_SECRET = "s3cret";
+  t.after(() => { delete process.env.ORIGIN_SECRET; });
+  const { mock } = t.mock.method(globalThis, "fetch", async () => new Response(readFileSync("data/events.json")));
+  const msg = (method, params) => JSON.stringify({ jsonrpc: "2.0", id: 1, method, params });
+  const headers = { "content-type": "application/json", "accept-encoding": "gzip, br" };
+  const list = await call("/mcp", { method: "POST", headers, body: msg("tools/list") });
+  assert.equal(list.headers["content-encoding"], "br");
+  assert.ok(JSON.parse(brotliDecompressSync(read(list))).result.tools.length);
+  const found = await call("/mcp", { method: "POST", headers: { ...headers, "accept-encoding": "identity", "x-ste-host": "edge.example" },
+    body: msg("tools/call", { name: "find_events", arguments: { limit: "1" } }) });
+  assert.equal(JSON.parse(read(found)).result.isError ?? false, false);
+  assert.equal(String(mock.calls[0].arguments[0]), "https://edge.example/api/v1/events.json");
+});
