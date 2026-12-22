@@ -1,5 +1,5 @@
 # The site's DNS zone. No wildcard: a name the site does not use does not exist.
-# One CAA record: Amazon alone issues certificates for these names.
+# The CAA records are the ones the zone had at Vercel; ACM needs Amazon's.
 
 resource "aws_route53_zone" "site" {
   name = var.site_host
@@ -34,5 +34,5 @@ resource "aws_route53_record" "caa" {
   name    = var.site_host
   type    = "CAA"
   ttl     = 3600
-  records = ["0 issue \"amazon.com\""]
+  records = [for ca in ["amazon.com", "letsencrypt.org", "pki.goog", "sectigo.com"] : "0 issue \"${ca}\""]
 }
