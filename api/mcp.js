@@ -1,4 +1,4 @@
-// Vercel Function: the MCP server, public at /mcp (vercel.json rewrites it here).
+// The MCP server, public at /mcp (ops/aws/handler.mjs calls it).
 //
 // The only implementation: scripts/mcp-stdio.mjs serves the same `respond` over
 // stdio for local agents, and tests/ check both. Built like the server of
@@ -15,7 +15,7 @@
 // (event_registration). Nothing about the person who signs up reaches this
 // server: the agent keeps that in a document of its own.
 
-import { after, capture, cut, event, origin, redact, uuidv7 } from "./_track.js";
+import { capture, cut, event, origin, redact, uuidv7 } from "./_track.js";
 import { words } from "./_classify.js";
 import { SIZES, TOPIC_NAMES, TYPE_NAMES, mirrorText, norm } from "./_events.js";
 import { CFP_FILTERS, EVENT_DEFAULT, EVENT_ID, EVENT_MAX, GROUP_FORMATS, SITE, QueryError, blank, clock, eventDetails,
@@ -861,7 +861,7 @@ export default {
       const session = sessionOf(headers, msg);
       let events = [];
       try { events = analytics(headers, msg, body, started, session.id); } catch (e) { console.error(e); }
-      await after(capture(events));
+      await capture(events);
       return json(body, status, session.minted && status === 200 ? { "Mcp-Session-Id": session.id } : {});
     } catch (e) {
       console.error(e);

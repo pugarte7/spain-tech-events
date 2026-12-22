@@ -12,7 +12,7 @@ const index = JSON.parse(readFileSync(data, "utf8"));
 if (!index.events?.length) throw new Error("Missing event data");
 cpSync(join(root, "web"), dest, { recursive: true });
 // Render the count even without JS on hosted deployments. Local builds stay offline.
-if (process.env.VERCEL === "1") {
+if (process.env.HOSTED === "1") {
   const stars = await githubStars();
   if (stars !== null) {
     const home = join(dest, "index.html");

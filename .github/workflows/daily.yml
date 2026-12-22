@@ -1,9 +1,11 @@
 name: daily
 
-# Crawls every source each morning and commits data/events.json. Vercel
-# deploys every push to main from its Git integration, copying that file to
-# /api/v1/events.json beside the MCP server at /mcp, so no deploy token lives
-# here. A source that fails keeps its events from the committed index.
+# Crawls every source each morning, commits data/events.json and publishes the
+# site and the MCP server to AWS (ops/aws, scripts/deploy_aws.sh), as every push
+# to main does. The role is taken with GitHub's own token: there is no key. It
+# needs the repository secrets AWS_DEPLOY_ROLE, AWS_SITE_BUCKET and
+# AWS_DISTRIBUTION, the outputs of ops/aws. A source that fails keeps its events
+# from the committed index.
 on:
   schedule:
     - cron: "37 4 * * *"   # 05:37 in Madrid in winter, 06:37 in summer
@@ -80,3 +82,38 @@ jobs:
               -c user.email="41898283+github-actions[bot]@users.noreply.github.com" \
               commit -q -m "Events $(date -u +%F)"
           git push -q
+
+  # In this file because the crawl's push starts no workflow. main as it is now,
+  # with the index just committed. A failed crawl leaves the site as it was.
+  deploy:
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
+      needs.test.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.crawl.result)
+    needs: [test, crawl]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write   # the token AWS trades for the deploy role
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node scripts/site.mjs
+        env:
+          HOSTED: "1"
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE }}
+          aws-region: eu-south-2
+      - run: bash scripts/deploy_aws.sh
+        env:
+          AWS_SITE_BUCKET: ${{ secrets.AWS_SITE_BUCKET }}
+          AWS_DISTRIBUTION: ${{ secrets.AWS_DISTRIBUTION }}

@@ -1,19 +1,19 @@
 // Vendored from spanish-top-tech-companies (api/_track.js); only the token differs.
 // Server-side events for PostHog: what no browser sends, the agents calling /mcp.
-// Vercel serves no function
-// from a file whose name starts with "_", so this is only imported.
+// A file whose name starts with "_" answers no address: it is only imported.
 //
 // Like the page: no cookie, no IP and no person profile. The id is the agent's
 // random MCP session (api/mcp.js sessionOf) or, without one, a fresh one per
-// request; the country comes from Vercel's header, and PostHog's GeoIP is off
-// because the address it would see is Vercel's, not the caller's.
+// request; the country comes from CloudFront's header, and PostHog's GeoIP is
+// off because the address it would see is the function's, not the caller's.
 
 const HOST = "https://eu.i.posthog.com";
-// This project's own PostHog project token (public by design), set on Vercel as
-// POSTHOG_PROJECT_TOKEN. Without one nothing is sent.
+// This project's own PostHog project token (public by design), set on the
+// function as POSTHOG_PROJECT_TOKEN. Without one nothing is sent.
 const TOKEN = process.env.POSTHOG_PROJECT_TOKEN || "";
-// Production only: tests, `vercel dev` and previews must not count.
-const ON = process.env.VERCEL_ENV === "production" && TOKEN !== "";
+// Production only (STE_ENV, set on the function by ops/aws): tests and local
+// runs must not count.
+const ON = process.env.STE_ENV === "production" && TOKEN !== "";
 
 export function uuidv7() {
   const b = crypto.getRandomValues(new Uint8Array(16));
@@ -52,7 +52,7 @@ export function origin(headers) {
   return {
     $process_person_profile: false,
     $geoip_disable: true,
-    $geoip_country_code: cut(headers["x-vercel-ip-country"], 2),
+    $geoip_country_code: cut(headers["cloudfront-viewer-country"], 2),
   };
 }
 
@@ -74,15 +74,4 @@ export async function capture(events) {
   } catch (e) {
     console.error("posthog capture failed:", e?.message ?? e);
   }
-}
-
-// Vercel's waitUntil when it has one, so the reply does not wait for PostHog;
-// otherwise the caller awaits the send.
-export function after(promise) {
-  const context = globalThis[Symbol.for("@vercel/request-context")]?.get?.();
-  if (typeof context?.waitUntil === "function") {
-    context.waitUntil(promise);
-    return undefined;
-  }
-  return promise;
 }

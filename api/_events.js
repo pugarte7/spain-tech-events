@@ -1,7 +1,7 @@
 // What an event is, read from its own text: kind, topics, keywords, place,
 // price and size. Shared by scripts/events.mjs, which stores these in
-// data/events.json, and api/mcp.js, which filters on them. Not a Vercel
-// Function: files starting with _ in api/ are not served.
+// data/events.json, and api/mcp.js, which filters on them. Files
+// starting with _ in api/ answer no address.
 import { CITIES, PLACES, REGION_NAMES, keywordsOf, plainWords, regionsOf } from "./_classify.js";
 
 export { keywordsOf };
