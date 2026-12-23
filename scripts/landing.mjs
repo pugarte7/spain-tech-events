@@ -47,11 +47,11 @@ const prompts = [
   ["city", e => e.type === "conference", "¿Hay conferencias en", "Any conferences in"],
 ];
 
-function examples(events, index, now) {
+function examples(index, now) {
   const time = clock(new Date(now));
   // Older snapshots include courses in public training calendars without a flag.
   const course = /\b(cursos?|courses?|training|bootcamp|certifica[tc]i[oó]n|formaci[oó]n)\b/i;
-  const candidates = events.filter(e => e.title && e.title.length <= 48 && e.city && !e.online &&
+  const candidates = index.events.filter(e => e.training !== true && e.title && e.title.length <= 48 && e.city && !e.online &&
     !course.test([e.type, e.title, e.url, e.register_url].join(" ")))
     .map(e => eventDetails(index, e, time))
     .filter(e => !e.source_stale && !["closed", "full", "cancelled"].includes(e.registration))
@@ -82,10 +82,14 @@ function examples(events, index, now) {
   return answers.join("\n        ");
 }
 
+// The combined index count includes courses. Older snapshots have no breakdown.
+export function eventCount(index) {
+  return index.counts?.events ?? index.events.filter(event => event.training !== true).length;
+}
+
 export function landing(template, index, { now = Date.now(), stars } = {}) {
-  const events = index.events.filter(event => event.training !== true);
-  let html = template.replace("<!-- facts -->", () => facts(events.length, index.communities?.length, index.generated_at))
-    .replace("<!-- examples -->", () => examples(events, index, now));
+  let html = template.replace("<!-- facts -->", () => facts(eventCount(index), index.communities?.length, index.generated_at))
+    .replace("<!-- examples -->", () => examples(index, now));
   if (Number.isSafeInteger(stars) && stars >= 10) {
     const format = lang => stars.toLocaleString(lang, { notation: "compact", maximumFractionDigits: 0 });
     html = html.replace("data-stars hidden>", `data-stars="${stars}" data-en="${format("en-GB")}">${format("es-ES")}`);

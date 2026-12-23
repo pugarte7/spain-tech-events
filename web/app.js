@@ -190,7 +190,10 @@ function setupExamples() {
 function describeQuestions() {
   const mainEntity = [...$("faq").querySelectorAll("details")].map((item) => ({
     "@type": "Question", name: item.querySelector("summary").textContent,
-    acceptedAnswer: { "@type": "Answer", text: item.querySelector("p").textContent.replace(/\s+/g," ").trim() },
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: [...item.querySelectorAll("p")].map(p => p.textContent).join(" ").replace(/\s+/g, " ").trim(),
+    },
   }));
   const schema = document.createElement("script");
   schema.type = "application/ld+json";

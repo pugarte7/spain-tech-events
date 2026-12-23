@@ -4,6 +4,7 @@ import { cpSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from "no
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { githubStars } from "../api/stars.js";
+import { llms, sitemap } from "./discovery.mjs";
 import { landing, english } from "./landing.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -18,6 +19,8 @@ const html = landing(readFileSync(home, "utf8"), index, { stars });
 writeFileSync(home, html);
 mkdirSync(join(dest, "en"), { recursive: true });
 writeFileSync(join(dest, "en/index.html"), english(html));
+writeFileSync(join(dest, "sitemap.xml"), sitemap(index));
+writeFileSync(join(dest, "llms.txt"), llms(index));
 mkdirSync(join(dest, "api/v1"), { recursive: true });
 copyFileSync(data, join(dest, "api/v1/events.json"));
 const skills = join(dest, ".well-known/skills");
