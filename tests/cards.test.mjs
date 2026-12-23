@@ -140,6 +140,11 @@ test("the agent offers the sign-up, and the view sends it ids and nothing else",
   assert.match(JSON.stringify(guide), /First the person's own Chrome/);
   assert.match(JSON.stringify(guide), /paid \(and the price\), full, closed or by invitation only/);
   assert.match(appHtml(), /no envía nada hasta que digas que sí/);
+  // An agent once took the person's details for the yes. The answer it always reads says which yes counts.
+  const soon = { ...index, events: index.events.map((e) => ({ ...e, register_url: undefined })) };
+  const form = (await handle(soon, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "event_registration", arguments: { id: "ab00000002" } } }, env)).result.structuredContent;
+  assert.equal(Object.keys(form)[0], "before_sending");
+  assert.match(form.before_sending, /giving you their details, is not that yes/);
 });
 
 test("the deployed function carries every file the view reads", () => {
