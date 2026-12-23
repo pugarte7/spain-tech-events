@@ -4,12 +4,14 @@ Spain Tech Events is an MCP server for finding tech events, communities and open
 calls for speakers in Spain. Your agent can check registration details and take
 you to the organiser's page. The server requires no account or API key.
 
-Paste `https://spaintechevents.com/mcp` into your agent's chat or add it as a
-remote MCP server over Streamable HTTP. The same link works across clients.
+Paste `https://spaintechevents.com/mcp` into your agent's chat and ask. Nobody has
+to add a connector. Opened as a page, the link tells any agent how to use it, and
+`/api/events?q=ia&lugar=madrid` gives a search as text to one that only opens pages.
+An agent that takes MCP servers can add it over Streamable HTTP.
 The [agent skill](skills/spain-tech-events/SKILL.md) covers Instinct, Claude Code,
 Codex, Cursor, Hermes, Grok Build and Muse. Agents can discover it through
 [`.well-known/skills/index.json`](https://spaintechevents.com/.well-known/skills/index.json)
-or the `skill` link in the server's GET response. Clients with a CLI can use
+or the `skill` link in the server's answer to a stream request. Clients with a CLI can use
 the corresponding command.
 
     codex mcp add spain-tech-events --url https://spaintechevents.com/mcp

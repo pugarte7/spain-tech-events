@@ -172,7 +172,7 @@ resource "aws_cloudfront_distribution" "edge" {
   }
 
   dynamic "ordered_cache_behavior" {
-    for_each = ["/mcp", "/mcp/", "/api/mcp", "/api/stars"]
+    for_each = ["/mcp", "/mcp/", "/api/mcp", "/api/events", "/api/stars"]
     content {
       path_pattern               = ordered_cache_behavior.value
       target_origin_id           = "function"

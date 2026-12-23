@@ -74,11 +74,10 @@ function setup() {
     $("subject").textContent = "tech events";
     $("in").textContent = "in";
     $("spain").textContent = "Spain";
-    $("intro").textContent = "Connect your agent";
-    $("suffix").textContent = "to the MCP server.";
+    $("intro").textContent = "Paste the link into your agent";
+    $("suffix").textContent = "and ask.";
     $("free").textContent = "Free, no sign-up.";
     $("agents").querySelector('[alt="Muse"]').title = "Muse from Meta";
-    $("hint").textContent = "Paste the link into your agent’s chat or add it as an MCP server.";
     for (const el of $("faq").querySelectorAll("[data-en]")) el.textContent = el.dataset.en;
   }
   describeQuestions();
@@ -112,7 +111,7 @@ function setup() {
   }
 
   reset(copy);
-  copy.setAttribute("aria-label", t("Copiar enlace MCP", "Copy MCP link"));
+  copy.setAttribute("aria-label", t("Copiar enlace", "Copy link"));
   copy.onclick = () => copyText(copy, $("value"));
   copy.hidden = false;
   $("value").parentElement.onclick = (event) => {
