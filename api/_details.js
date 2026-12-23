@@ -29,7 +29,7 @@ const CHROME = [
   /(?:«|<<|←)?\s*(?:Ver )?Todos los eventos/gi, /No se encontraron fechas para este evento\.?/gi, /Este evento ha pasado\.?/gi,
   /(?:\+\s*)?(?:Añadir|Afegir|Agregar|Add) (?:al|a|to) (?:mi |my |el )?(?:calendario|calendari|calendar|Google Calendar|iCalendar)(?: de)?(?: Google| Outlook| iCal)?/gi,
   /Pasar al contenido principal|Skip to (?:main )?content|Saltar al contenido|Omitir navegación/gi,
-  /(?:Leer|Llegir|Ver|Read) (?:más|més|more)\s*(?:»|→|>|…)?\s*$/gi, /Fecha Horario Lugar Calendar iCalendar Outlook 365/g, /FORMULARIO DE INSCRIPCI[OÓ]N|¡?INSCR[IÍ]BETE AQU[IÍ]!?/g,
+  /(?:Leer|Llegir|Ver|Read) (?:más|més|more)\s*(?:»|→|>|…)?\s*$/gi, /Fecha\s+Horario\s+Lugar(?:\s+Calendar iCalendar Outlook 365(?: Outlook Live)?)?|Calendar iCalendar Outlook 365 Outlook Live/g, /FORMULARIO DE INSCRIPCI[OÓ]N|¡?INSCR[IÍ]BETE AQU[IÍ]!?/g,
   /\[\/?[a-z]+_[a-z_]+(?:\s[^\]]*)?\]/g, // the shortcodes of a page builder: [et_pb_section fb_built="1"]
   /(?:^|\s)(?:Agenda\s+)?Hosted By\b.*$/g, // a calendar's block about the hosts, which closes the text
   /(?:^|\s)-? ?Date: 20\d\d-\d\d-\d\d\b.*$/g, // a directory's own fields
@@ -37,7 +37,7 @@ const CHROME = [
 ];
 // Entities a page wrote twice, or cut in half: what textOf leaves behind.
 const ACCENTS = { acute: "\u0301", grave: "\u0300", tilde: "\u0303", uml: "\u0308", cedil: "\u0327", circ: "\u0302" };
-const SIGNS = { nbsp: " ", amp: "&", quot: '"', iexcl: "¡", iquest: "¿", laquo: "«", raquo: "»", hellip: "…", bull: "•", middot: "·", euro: "€", ldquo: "“", rdquo: "”", lsquo: "‘", rsquo: "’", ndash: "–", mdash: "—", times: "×", deg: "°", ordm: "º", ordf: "ª" };
+const SIGNS = { nbsp: " ", amp: "&", quot: '"', iexcl: "¡", iquest: "¿", laquo: "«", raquo: "»", hellip: "…", bull: "•", middot: "·", euro: "€", ldquo: "“", rdquo: "”", lsquo: "‘", rsquo: "’", ndash: "–", mdash: "—", times: "×", deg: "°", ordm: "º", ordf: "ª", reg: "®", trade: "™", copy: "©" };
 const entities = (text) => text.replace(/&([a-z])(acute|grave|tilde|uml|cedil|circ);/gi, (_, letter, mark) => (letter + ACCENTS[mark.toLowerCase()]).normalize("NFC"))
   .replace(/&([a-z]+);/gi, (whole, name) => SIGNS[name.toLowerCase()] ?? whole);
 /** A description without Markdown marks, bare links or the page around it; "" when nothing is left. */

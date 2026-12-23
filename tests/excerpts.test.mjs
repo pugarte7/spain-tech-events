@@ -1,0 +1,55 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { excerpt, limitsCopies, upToSentence, withoutHeading } from "../lib/excerpts.mjs";
+import { normalize, reread } from "../scripts/events.mjs";
+
+const event = (over = {}) => ({ source: "agendas", url: "https://example.org/e/1", title: "Builders Breakfast",
+  start: "2027-01-18T09:00:00+01:00", end: "2027-01-18T11:00:00+01:00", ...over });
+const BODY = "Empieza la semana con otras personas que crean productos, un café y una demo corta de lo que estás haciendo.";
+
+test("a description starts at what the title and the date do not say", () => {
+  for (const text of [`Builders Breakfast · Lunes 18 de enero ${BODY}`, `BUILDERS BREAKFAST: ${BODY}`, `18 de enero de 2027 | 9:00 h. ${BODY}`,
+    `Builders Breakfast. Monday, January 18, 2027, 09:00 - 11:00h ${BODY}`, `18/01/2027 · ${BODY}`])
+    assert.equal(withoutHeading(text, event()), BODY, text);
+});
+
+test("a title or a date that belongs to the sentence stays", () => {
+  for (const [title, text] of [["KubeCon Europe 2027", "KubeCon Europe es la conferencia europea de la Cloud Native Computing Foundation, con charlas y talleres."],
+    ["CESINF 2027", "Cesinf XII: congreso de estudiantes de ingeniería informática. Tres días de charlas de divulgación."],
+    ["eMobility Expo World Congress 2027", "eMobility Expo World Congress - MOW brings together all the stakeholders of comprehensive mobility in Málaga."],
+    ["Smart City Expo World Congress 2027", "Smart City Expo World Congress (SCEWC) es el principal evento internacional sobre innovación urbana."],
+    ["Builders Breakfast", "Builders Breakfast · Lunes 18 de enero"]]) assert.equal(withoutHeading(text, event({ title })), text);
+  // Another day, another hour or a range of days is information.
+  for (const text of [`19 de enero · ${BODY}`, `18 de enero, 19:30 h. ${BODY}`, `18-20 January · ${BODY}`]) assert.equal(withoutHeading(text, event()), text);
+});
+
+test("a long description ends with a sentence", () => {
+  const sentence = "Hablamos con la Dra. García de modelos de lenguaje en producción. ", long = sentence.repeat(20).trim();
+  const cut = excerpt(long, event());
+  assert.ok(cut.length > 700 && cut.length <= 800);
+  assert.ok(cut.endsWith("en producción."));
+  // Without a sentence that fits, it ends with a whole word and says that it goes on.
+  const words = excerpt("palabra ".repeat(200).trim(), event());
+  assert.ok(words.length <= 800 && words.endsWith("palabra…"));
+  assert.equal(upToSentence("Una frase corta", 800), "Una frase corta");
+  // A calendar that cut the text itself leaves half a word.
+  const half = `${sentence.repeat(7)}Y después habrá un colo…`;
+  assert.ok(excerpt(half, event()).endsWith("en producción."));
+});
+
+test("a site that limits copying keeps the short extract", () => {
+  const long = "Builders Breakfast. Una frase de prueba sobre inteligencia artificial. ".repeat(20).trim();
+  for (const over of [{ source: "meetup-groups" }, { url: "https://www.meetup.com/g/events/1" }, { source: "eventbrite" }, { url: "https://www.ted.com/tedx/events/1" }, { source: "cibernarium" }]) {
+    assert.ok(limitsCopies(event(over)));
+    assert.equal(excerpt(long, event(over)), `${long.slice(0, 399)}…`);
+  }
+  assert.ok(!limitsCopies(event()) && !limitsCopies(event({ url: "https://notmeetup.com/1" })));
+});
+
+test("the index stores the extract, without contacts in any part of it", () => {
+  const text = `${"Taller de Python y datos con ejemplos reales. ".repeat(12)}Dudas en hola@example.org o en el 612 345 678. Trae tu portátil.`;
+  const stored = normalize({ source: "agendas", source_id: "1", title: "Taller de Python", start: "2027-01-18T18:00:00+01:00", url: "https://example.org/e/1", city: "Madrid", description: text });
+  assert.ok(stored.description.length > 500);
+  assert.doesNotMatch(stored.description, /@|612/);
+  assert.equal(reread(structuredClone(stored)).description, stored.description);
+});

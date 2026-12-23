@@ -146,6 +146,13 @@ test("developers.events", () => {
   assert.deepEqual([normalize(conf).type, normalize(conf).region, normalize(conf).keywords], ["conference", "CL", ["javascript"]]);
 });
 
+test("hackathonhub: the text is the description and the tags say the subject", () => {
+  const [raw] = hackathonhub("# Hub\n\n## Grok Build Hackathon\n\n- **Date:** 2027-02-20 — 2027-02-20\n- **Location:** Alicante, ES\n- **Format:** onsite\n- **Tags:** ai, developer-tools\n- **URL:** https://hackathonhub.eu/events/grok\n\nA four-hour event with two hours of hands-on hacking time. Curated on Hackathon Hub for European builders.\n");
+  const event = normalize(raw);
+  assert.equal(event.description, "A four-hour event with two hours of hands-on hacking time.");
+  assert.ok(event.topics.includes("ai") && !event.topics.includes("security"));
+});
+
 test("hackathonhub, saraos and hackbarna pages", () => {
   const hub = hackathonhub("# Hub\n\n## MERGE Hackathon Madrid\n\n- **Date:** 2026-11-27 — 2026-11-29\n- **Location:** Madrid, ES\n- **Format:** onsite\n- **URL:** https://hackathonhub.eu/events/merge\n\nBuild things.\n\n## Paris Hack\n\n- **Date:** 2026-11-27\n- **Location:** Paris, FR\n- **URL:** https://hackathonhub.eu/events/paris\n");
   assert.deepEqual(hub.map((e) => [e.title, e.start, e.end, e.city]), [["MERGE Hackathon Madrid", "2026-11-27", "2026-11-29", "Madrid"]]);
