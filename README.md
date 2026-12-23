@@ -80,7 +80,9 @@ title or the text names. The language an event is held in is a field of its own.
 
 An event stays when it is about digital technology or for the people who build it. It
 leaves when technology is only the means, the venue or a word in the organiser's name.
-In doubt it stays with `borderline: true` and comes after the others in search results.
+When the title says nothing, the organiser, the venue, the description and the list it
+comes from decide. In doubt it stays with `borderline: true` and comes after the others
+in search results.
 
 ### What the text states
 

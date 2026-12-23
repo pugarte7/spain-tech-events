@@ -40,7 +40,7 @@ import { geographicSummary } from "./coverage.mjs";
 
 export const VERSION = 3;
 /** Changes with the rules that read a text: what is kept from an index with other rules is read again. */
-const RULES = 2;
+const RULES = 3;
 /** Days an upcoming event stays after its source last listed it. */
 const GRACE_DAYS = 3, PARTIAL_DAYS = 7;
 const DESCRIPTION_MAX = 400;
@@ -91,7 +91,7 @@ export function normalize(raw, diagnostics) {
   // the organiser is the only mention of technology on the entire page.
   if (!raw.trusted && /^(?:cafe|coffee|afterwork|drinks)\b/.test(norm(title)) && !isTech(title + " " + description)) return null;
   const said = `${raw.organizer ?? ""}. ${description} ${raw.keywords ?? ""}`;
-  const verdict = relevance({ title, organizer: raw.organizer, description: `${description} ${raw.keywords ?? ""}` });
+  const verdict = relevance({ title, organizer: raw.organizer, venue: raw.venue, description: `${description} ${raw.keywords ?? ""}`, source: raw.source });
   if (verdict === "no") {
     if (diagnostics && typeof diagnostics === "object") diagnostics.off_topic = (diagnostics.off_topic ?? 0) + 1;
     return null;
