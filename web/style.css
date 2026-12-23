@@ -293,20 +293,19 @@ footer a { display:inline-flex; min-height:44px; align-items:center; text-decora
   .trail svg:nth-child(4) { left: 77%; top: 69% }
   .trail svg:nth-child(5) { left: 86% }
   .trail svg:nth-child(6) { left: 97% }
-  #examples,.updated,#faq details:nth-of-type(4),#faq details:nth-of-type(5),#faq details:nth-of-type(7) { display:none }
-  #setup {
-    padding-top:0;
-    padding-bottom:clamp(0px,20svh - 70px,100px);
-  }
-  #bit { width:clamp(135px,39vw,174px); max-width:none }
+  #examples,#faq details:nth-of-type(4),#faq details:nth-of-type(5),#faq details:nth-of-type(7) { display:none }
+  /* The free height goes above Bit, above the link and below the facts. */
+  #setup { flex:1; display:flex; flex-direction:column; margin-top:0; padding-block:0 }
+  .scene,.connect { margin-top:auto }
+  #bit { width:clamp(135px,23svh,50vw); max-width:none }
   #title {
     max-width:10.15em; font-size:clamp(28px,8.85vw,42px); line-height:1.13;
-    margin-top:clamp(14px,2.4svh,22px); text-wrap:wrap;
+    margin-top:clamp(14px,2.8svh,28px); text-wrap:wrap;
   }
   #country { width:100% }
   .lead { max-width:none; font-size:16px; line-height:1.5; margin-top:clamp(20px,4svh,36px) }
   #free { display:block }
-  .connect { width:min(100%,25rem); margin-top:clamp(14px,2.8svh,24px) }
+  .connect { width:min(100%,25rem); padding-top:clamp(14px,2.8svh,24px) }
   .command { padding:1px 1px 1px 12px; gap:6px }
   #address { flex:1; font:500 clamp(13px,3.8vw,16px)/1.4 var(--face); letter-spacing:-.01em }
   #copy {
@@ -318,7 +317,8 @@ footer a { display:inline-flex; min-height:44px; align-items:center; text-decora
   #copy .long,#copy .confirmation {
     position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
   }
-  .facts { margin-top:12px; font-size:14px }
+  .facts { margin-block:clamp(12px,6svh - 24px,32px) auto; font-size:14px; line-height:1.6 }
+  .updated { display:block; margin:0; padding:0; border:0; font-size:inherit }
   .support { padding-top:8px }
   #github {
     min-height:34px; font-size:13px; gap:6px; padding-inline:20px;
@@ -344,6 +344,8 @@ footer a { display:inline-flex; min-height:44px; align-items:center; text-decora
 }
 @media (max-width:640px) and (max-height:420px) {
   #setup { padding-bottom:0 }
+  .updated { display:none }
+  .connect { padding-top:6px }
   #bit { width:135px }
   #title,.lead,.connect { margin-top:6px }
   #title { font-size:clamp(26px,8svh,8.85vw) }

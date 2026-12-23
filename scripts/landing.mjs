@@ -15,9 +15,9 @@ function facts(events, communities, stamp) {
   const numbers = [count(events, ["evento", "eventos"], ["event", "events"]),
     count(communities, ["comunidad", "comunidades"], ["community", "communities"])].filter(Boolean);
   const date = new Date(stamp);
-  const format = lang => date.toLocaleDateString(lang, { dateStyle: "long", timeZone: "Europe/Madrid" });
+  const format = lang => date.toLocaleDateString(lang, { day: "numeric", month: "long", timeZone: "Europe/Madrid" });
   const updated = !stamp || !Number.isFinite(date.getTime()) ? "" :
-    `<time class="updated" datetime="${date.toISOString()}">${text("Datos del " + format("es-ES"), "Updated on " + format("en-GB"))}</time>`;
+    `<time class="updated" datetime="${date.toISOString()}">${text("Eventos actualizados el " + format("es-ES"), "Events updated on " + format("en-GB"))}</time>`;
   return `<div class="facts">${numbers.join(" " + text("y", "and") + " ")}${updated}</div>`;
 }
 
