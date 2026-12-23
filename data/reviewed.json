@@ -25,5 +25,32 @@
     "free": true,
     "keywords": "exposición divulgación tecnología electricidad",
     "description": "Exposición sobre los inventos de Nikola Tesla y sus aplicaciones. Acceso gratuito con reserva."
+  },
+  {
+    "source": "caixabankdualiza",
+    "url": "https://www.caixabankdualiza.es/hackathon-fp-up-iv-edicion/",
+    "verified": "2026-12-23",
+    "title": "Hackathon FP UP IV edición",
+    "organizer": "CaixaBank Dualiza y Fundación Empresa Familiar de Castilla y León",
+    "city": "Valladolid",
+    "venue": "Madison Arena",
+    "start": "2027-01-19",
+    "end": "2027-01-19",
+    "fallback_type": "hackathon",
+    "keywords": "hackathon, formación profesional, innovación"
+  },
+  {
+    "source": "cdstechchallenge",
+    "url": "https://cdstechchallenge.com/",
+    "verified": "2026-12-23",
+    "title": "HPE CDS Tech Challenge · Gran final",
+    "organizer": "CDS, a Hewlett Packard Enterprise company",
+    "city": "Las Rozas",
+    "start": "2027-04-17",
+    "end": "2027-04-18",
+    "registration": "restricted",
+    "fallback_type": "hackathon",
+    "keywords": "hackathon, datos, automatización, cloud",
+    "description": "Final presencial de los cinco mejores equipos de cada país participante. Las fases anteriores son en línea."
   }
 ]
