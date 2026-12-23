@@ -28,8 +28,10 @@ import { switchedOff } from "../api/_reading.js";
 import { withoutContacts } from "../lib/contacts.mjs";
 import { textOf } from "../lib/html.mjs";
 import { completeDeadlines } from "../lib/deadlines.mjs";
+import { completeFromPages } from "../lib/eventpages.mjs";
+import { DETAIL_FIELDS, addDetails, cleanText, detailsOf } from "../api/_details.js";
 import { inSpain } from "../lib/coverage.mjs";
-import { REGIONS, canonicalCity, clockIn, dayOf, isTech, keywordsOf, knownScale, localIso, norm, offTopic, regionIn, regionNamed, regionOf, sizeOf, topicsOf, typeOf } from "../lib/classify.mjs";
+import { REGIONS, canonicalCity, clockIn, dayOf, isTech, keywordsOf, knownScale, localIso, mainTopics, norm, offTopic, regionIn, regionNamed, regionOf, relevance, sizeOf, topicsOf, typeOf } from "../lib/classify.mjs";
 import { directoryRows, linkCommunities, platformCommunities, publicCommunities, publicUrl, socialsOf } from "../lib/socials.mjs";
 import { SOURCES } from "../lib/sources/index.mjs";
 import { conferenceRegion } from "../lib/sources/confsites.mjs";
@@ -37,6 +39,8 @@ import { distanceKm, municipality } from "../api/_municipalities.js";
 import { geographicSummary } from "./coverage.mjs";
 
 export const VERSION = 3;
+/** Changes with the rules that read a text: what is kept from an index with other rules is read again. */
+const RULES = 2;
 /** Days an upcoming event stays after its source last listed it. */
 const GRACE_DAYS = 3, PARTIAL_DAYS = 7;
 const DESCRIPTION_MAX = 400;
@@ -76,16 +80,22 @@ export function normalize(raw, diagnostics) {
   let end = dateTime(raw.end, raw.timezone);
   if (end && (dayOf(end) < date || (start.includes("T") && end.includes("T") && Date.parse(end) < Date.parse(start)))) end = null;
   if (raw.country && !inSpain(raw.country)) return null;
-  const description = withoutContacts(plain(raw.description));
+  const description = cleanText(withoutContacts(plain(raw.description)), title);
   const text = `${raw.title} ${raw.organizer ?? ""} ${description} ${raw.keywords ?? ""}`;
   // Only a hand-curated list of tech events is trusted whole. Anywhere else,
   // a tech community's own calendar included (it also carries its dinners and
   // its causes), the title or organiser has to say tech, or the description
   // touch two topics: one stray "startup" in a blurb is not enough.
-  if (!raw.trusted && !(isTech(`${raw.title} ${raw.organizer ?? ""}`) || (isTech(text) && topicsOf(text).length >= 2))) return null;
+  if (!raw.trusted && !(isTech(`${raw.title} ${raw.organizer ?? ""}`) || (isTech(text) && mainTopics(text) >= 2))) return null;
   // A social invitation from a tech group can repeat weekly even when
   // the organiser is the only mention of technology on the entire page.
   if (!raw.trusted && /^(?:cafe|coffee|afterwork|drinks)\b/.test(norm(title)) && !isTech(title + " " + description)) return null;
+  const said = `${raw.organizer ?? ""}. ${description} ${raw.keywords ?? ""}`;
+  const verdict = relevance({ title, organizer: raw.organizer, description: `${description} ${raw.keywords ?? ""}` });
+  if (verdict === "no") {
+    if (diagnostics && typeof diagnostics === "object") diagnostics.off_topic = (diagnostics.off_topic ?? 0) + 1;
+    return null;
+  }
   const place = canonicalCity(raw.city);
   const region = regionOf(place, raw.region_hint) ?? municipality(place)?.region ?? regionIn(raw.place_text) ?? regionIn(raw.address);
   // Some organisers announce only a region or island. Keep that information
@@ -98,13 +108,15 @@ export function normalize(raw, diagnostics) {
   const price = raw.price_min >= 0 ? number(raw.price_min) : null;
   const cfp_start = dateTime(raw.cfp_start, raw.timezone);
   const sourceId = raw.source_id == null || raw.source_id === "" ? `${start}:${linkKey(url)}` : raw.source_id;
-  const type = typeOf(title, raw.fallback_type ?? "event");
+  // A training centre gives classes, whatever its source calls the ones it cannot tell apart.
+  const type = typeOf(title, TRAINERS.has(raw.source) && raw.fallback_type === "talk" ? "workshop" : raw.fallback_type ?? "event", description);
+  const training = isTraining({ ...raw, title, type });
   // Sources give the same instant in UTC, in Madrid or in the organiser's own zone.
   const clock = (iso) => clockIn(iso, region === "CN" ? "Atlantic/Canary" : "Europe/Madrid");
-  return {
+  const event = {
     id: createHash("sha1").update(`${raw.source}:${sourceId}`).digest("hex").slice(0, 10),
-    title, type, ...(isTraining({ ...raw, title, type }) && { training: true }),
-    topics: topicsOf(text), keywords: keywordsOf(raw.title, `${description} ${raw.keywords ?? ""}`),
+    title, type, ...(training && { training: true }), ...(verdict === "borderline" && { borderline: true }),
+    topics: topicsOf(title, said), keywords: keywordsOf(title, said),
     date, start: clock(start), end: clock(end),
     city, ...(cities.length ? { cities } : {}), region, region_name: REGIONS[region] ?? null,
     ...(raw.regions?.length > 1 && { regions:raw.regions }),
@@ -123,6 +135,25 @@ export function normalize(raw, diagnostics) {
     community: null, community_id: null, socials: socialsOf(Object.values(raw.socials ?? {})),
     source: raw.source, also: [], first_seen: null,
   };
+  addDetails(event, detailsOf({ title, description, date, end, online: event.online, training }));
+  return resize(event);
+}
+
+/** The size of an event follows the people its data give. */
+function resize(event) {
+  const people = Math.max(event.attendees ?? 0, event.capacity ?? 0) || null;
+  if (people) [event.size, event.size_basis] = [sizeOf(people), "source"];
+  return event;
+}
+
+/** An event kept from an index that older rules read, read again from what is stored of it. */
+export function reread(event) {
+  const description = cleanText(event.description, event.title), said = `${event.organizer ?? ""}. ${description}`;
+  event.description = clip(description);
+  event.topics = topicsOf(event.title, said);
+  event.keywords = keywordsOf(event.title, said);
+  if (relevance({ ...event, description }) === "borderline") event.borderline = true; else delete event.borderline;
+  return resize(addDetails(event, detailsOf({ ...event, description })));
 }
 
 /** Ignore tracking, but keep IDs such as /location-detail/?id=...&city=Valencia. */
@@ -310,6 +341,8 @@ function mergeCall(first, event) {
 // Fill absent fields only. A free offer must not acquire a price from a different listing.
 const FILL = ["description", "organizer", "venue", "address", "lat", "lon", "end", "free", "price_min", "currency", "attendees",
   "capacity", "registration", "approval", "spots_left", "account_required", "city", "region", "region_name", "training"];
+// Read from a text. Whatever was goes with its words, in `evidence`.
+const SAID = DETAIL_FIELDS.filter((field) => !FILL.includes(field));
 
 /** One record per event: same link or sign-up link, or the same day and city under one title.
  * The first seen wins (callers pass sources in precedence order) and takes
@@ -365,18 +398,20 @@ export function dedupe(events, carried = new Set()) {
     if (!first.start.includes("T") && event.start.includes("T") && event.date === first.date) first.start = event.start;
     if (first.end === first.date && first.start.includes("T")) first.end = null;
     mergeCall(first, event);
-    for (const field of FILL) {
+    const words = (field) => event.evidence?.[field] && { evidence: { ...first.evidence, [field]: event.evidence[field] } };
+    for (const field of [...FILL, ...SAID]) {
       if (first[field] != null || event[field] == null) continue;
       if (field === "end" && ((event.end === first.date && first.start.includes("T")) || dayOf(event.end) < first.date)) continue;
       if (first.free && (field === "price_min" || field === "currency")) continue;
-      first[field] = event[field];
+      Object.assign(first, { [field]: event[field] }, words(field));
     }
+    // One listing that shows it is about technology is enough.
+    if (!event.borderline) delete first.borderline;
     for (const field of ["topics", "keywords"]) first[field] = [...new Set([...first[field], ...event[field]])];
     if (event.socials) first.socials = { ...event.socials, ...first.socials };
     if (first.type === "event" && event.type !== "event") first.type = event.type;
-    const people = Math.max(first.attendees ?? 0, first.capacity ?? 0) || null;
-    if (people) [first.size, first.size_basis] = [sizeOf(people), "source"];
-    else if (!first.size && event.size) [first.size, first.size_basis] = [event.size, event.size_basis];
+    resize(first);
+    if (!first.size && event.size) [first.size, first.size_basis] = [event.size, event.size_basis];
   }
   return out;
 }
@@ -516,8 +551,9 @@ async function readSource(name, source, http, now, today, previous, all) {
   }
 }
 
-/** `directory` may be injected for tests. All consumers use one snapshot. */
-export async function build({ only = null, keepOthers = false, now = new Date(), previous = null,
+/** `directory` may be injected for tests. All consumers use one snapshot.
+ * `readPages` asks the pages of events whose listing says nothing: only the daily run does. */
+export async function build({ only = null, keepOthers = false, readPages = false, now = new Date(), previous = null,
   http = client({ closed: closedHosts(previous?.refusals) }), sources = SOURCES, directory } = {}) {
   const today = dayOf(now.toISOString());
   const names = Object.keys(sources).filter((name) => !only || only.includes(name));
@@ -567,6 +603,7 @@ export async function build({ only = null, keepOthers = false, now = new Date(),
     event.region = regionOf(event.city) ?? event.region;
     event.region_name = REGIONS[event.region] ?? null;
     if (isTraining(event)) event.training = true;
+    if (previous?.rules !== RULES) reread(event);
   }
   const fresh = results.flatMap((result) => result.events);
   const platforms = platformCommunities(fresh);
@@ -574,6 +611,8 @@ export async function build({ only = null, keepOthers = false, now = new Date(),
     .sort((a, b) => a.date.localeCompare(b.date) || Date.parse(a.start) - Date.parse(b.start));
   restoreIdentity(events, previousEvents, today, report);
   await completeDeadlines(events, shared);
+  const pages = await completeFromPages(events, shared, { previous: previousEvents, today, clip, ...(!readPages && { aDay: 0 }) });
+  events.forEach(resize);
 
   let published, directoryError;
   try {
@@ -586,9 +625,9 @@ export async function build({ only = null, keepOthers = false, now = new Date(),
   const communities = linkCommunities(events, published, platforms, previous?.communities);
   const refusals = remember(previous?.refusals, http, today);
   return {
-    version: VERSION, generated_at: now.toISOString(), notices: "https://github.com/pugarte7/spain-tech-events/blob/main/data/NOTICES.md", count: events.length,
+    version: VERSION, rules: RULES, generated_at: now.toISOString(), notices: "https://github.com/pugarte7/spain-tech-events/blob/main/data/NOTICES.md", count: events.length,
     // The same total in its two halves, for whoever shows it as a figure.
-    counts: { events: events.filter((e) => !e.training).length, training: events.filter((e) => e.training).length }, sources: report,
+    counts: { events: events.filter((e) => !e.training).length, training: events.filter((e) => e.training).length }, sources: report, ...(readPages && { pages }),
     directory: { count: communities.length, ...(directoryError ? { stale: true, error: directoryError } : {}) },
     ...(Object.keys(refusals).length ? { refusals } : {}), communities, events,
   };
@@ -629,7 +668,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const only = arg("--only")?.split(",");
   const keepOthers = resolve(out) === resolve("data/events.json");
   const previous = await previousIndex(out);
-  const index = await build({ only, keepOthers, previous });
+  const index = await build({ only, keepOthers, previous, readPages: true });
   console.table(index.sources);
   console.log("Community directory", index.directory);
   if (process.env.GITHUB_STEP_SUMMARY) writeSummary(index);

@@ -143,7 +143,7 @@ test("CNTG: courses still to start and talks, with the subject of their group", 
     ["Estrategia y Gobernanza en Ciberseguridad", "2027-01-14T16:30", null, true, null, "Ciberseguridad"]]);
   // Bookkeeping stays out also while it is still to come.
   assert.ok(!cntg.programme(sample("cntg.html"), "2026-11-01").some(e => /Contabilidad/.test(e.title)));
-  assert.deepEqual(found.map(e => normalize(e)).map(e => [e.region, e.type]), [["GA", "workshop"], ["GA", "workshop"], ["GA", "talk"], ["GA", "talk"]]);
+  assert.deepEqual(found.map(e => normalize(e)).map(e => [e.region, e.type]), [["GA", "workshop"], ["GA", "workshop"], ["GA", "workshop"], ["GA", "workshop"]], "a training centre gives classes");
   assert.throws(() => cntg.programme("<html>", today), /Missing CNTG calendar/);
 });
 

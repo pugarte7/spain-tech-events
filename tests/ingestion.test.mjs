@@ -159,7 +159,7 @@ test("current and legacy directory locations, stable IDs, no contacts, inactive 
   const groups = publicCommunities(rows);
   assert.equal(groups.length, 2);
   assert.deepEqual([groups[1].cities, groups[1].regions], [["Valencia", "Granollers"], ["VC", "CT"]]);
-  assert.deepEqual(groups[0].topics, ["cloud", "languages"]);
+  assert.deepEqual(groups[0].topics, ["cloud", "languages", "programming"]);
   assert.doesNotMatch(JSON.stringify(groups), /secret|obsolete|person|foo\.example/);
   assert.equal(groups[0].id, publicCommunities(directoryRows([{ ...community, id: 999, communityUrl: "https://www.meetup.com/madrid-jug" }]))[0].id);
 });

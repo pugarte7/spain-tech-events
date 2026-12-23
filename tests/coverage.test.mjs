@@ -26,8 +26,8 @@ test("the same city is searchable across provider spellings without guessing unk
 test("regional cybersecurity vocabulary and specialist events survive the tech filter", () => {
   for (const label of ["Ciberseguretat sense filtres", "Ciberseguridade", "Zibersegurtasuna", "¿Y si mañana te hackean?"])
     assert.deepEqual(topicsOf(label), ["security"]);
-  assert.deepEqual(topicsOf("Shopify Partner Meetup Tenerife"), ["web"]);
-  assert.deepEqual(topicsOf("A privacy gateway for EVM permissioned networks"), ["blockchain"]);
+  assert.deepEqual(topicsOf("Shopify Partner Meetup Tenerife"), ["web", "marketing"]);
+  assert.deepEqual(topicsOf("A privacy gateway for EVM permissioned networks"), ["security", "blockchain"]);
   for (const label of ["ISTQB® Foundation Training Course", "Codemotion Madrid 2027", "Re:Location IT Summit"])
     assert.ok(isTech(label), label);
   assert.equal(isTech("Conferencia de la diosa"), false);
