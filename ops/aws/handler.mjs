@@ -1,5 +1,5 @@
 // The site's functions on AWS Lambda: one function behind CloudFront (edge.tf)
-// answers /mcp, /api/stars and every address the bucket has no file for. Each
+// answers /mcp, /api/events, /api/stars and every address the bucket has no file for. Each
 // file in api/ exports { fetch(request) } and returns a Response; this turns the
 // function URL's event into that Request and the Response back.
 //
@@ -8,6 +8,7 @@
 // the distribution.
 import { timingSafeEqual } from "node:crypto";
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
+import events from "../../api/events.js";
 import mcp from "../../api/mcp.js";
 import stars from "../../api/stars.js";
 
@@ -15,6 +16,7 @@ const text = (status, body) => new Response(body, { status, headers: { "Content-
 
 function route(request, path) {
   if (/^\/(?:mcp\/?|api\/mcp)$/.test(path)) return mcp.fetch(request);
+  if (path === "/api/events") return events.fetch(request);
   if (path === "/api/stars") return stars.fetch(request);
   return text(404, "Not found\n");
 }
@@ -44,7 +46,8 @@ export async function handler(event) {
   // CloudFront names itself when the client sent no User-Agent.
   if (headers.get("user-agent") === "Amazon CloudFront") headers.delete("user-agent");
   // The MCP reads its index from the name it was asked by.
-  const host = String(sent["x-ste-host"] ?? "");
+  const [host, stream] = String(sent["x-ste-host"] ?? "").split(" ");
+  if (stream === "stream") headers.set("accept", "text/event-stream");
   const url = new URL(`https://${HOST.test(host) ? host : process.env.SITE_HOST}${event.rawPath || "/"}`);
   url.search = event.rawQueryString ?? "";
   const body = method === "GET" || method === "HEAD" || event.body === undefined ? undefined

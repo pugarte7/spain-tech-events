@@ -10,11 +10,11 @@ const HOST = "spaintechevents.com";
 const code = readFileSync("ops/aws/viewer-request.js", "utf8").replace("${site_host}", HOST);
 const viewer = new Function(`${code}; return handler;`)();
 
-function ask(address, host = HOST) {
+function ask(address, host = HOST, accept) {
   const url = new URL(address, `https://${host}`);
   const querystring = Object.fromEntries([...url.searchParams].map(([key, value]) => [key, { value }]));
   return viewer({ request: { method: "GET", uri: url.pathname, querystring,
-    headers: { host: { value: host }, "x-ste-host": { value: "forged" } } } });
+    headers: { host: { value: host }, "x-ste-host": { value: "forged" }, ...(accept && { accept: { value: accept } }) } } });
 }
 
 test("the edge sends www to the bare name, refuses probes and names index.html", () => {
@@ -25,6 +25,8 @@ test("the edge sends www to the bare name, refuses probes and names index.html",
     ["/api/v1/events.json", "/api/v1/events.json"], ["/.well-known/skills/index.json", "/.well-known/skills/index.json"]])
     assert.equal(ask(address).uri, uri, address);
   assert.equal(ask("/mcp").headers["x-ste-host"].value, HOST);
+  assert.equal(ask("/mcp", HOST, "text/html, */*").headers["x-ste-host"].value, HOST);
+  assert.equal(ask("/mcp", HOST, "text/event-stream").headers["x-ste-host"].value, `${HOST} stream`);
 });
 
 const call = (path, { method = "GET", body, headers = {} } = {}) => handler({ rawPath: path, rawQueryString: "", body,
@@ -37,9 +39,11 @@ test("the function answers only the distribution, on its own addresses", async (
   process.env.ORIGIN_SECRET = "s3cret";
   assert.equal((await call("/mcp", { headers: { "x-origin-secret": "guess!" } })).statusCode, 403);
   for (const path of ["/mcp", "/mcp/", "/api/mcp"]) {
-    const reply = await call(path);
-    assert.deepEqual([reply.statusCode, reply.headers.allow], [405, "POST, OPTIONS"], path);
-    assert.equal(reply.headers["cache-control"], "public, max-age=0, must-revalidate");
+    const stream = await call(path, { headers: { "x-ste-host": `${HOST} stream` } });
+    assert.deepEqual([stream.statusCode, stream.headers.allow, stream.headers["cache-control"]], [405, "POST, OPTIONS", "no-store"], path);
+    const opened = await call(path);
+    assert.deepEqual([opened.statusCode, opened.headers["cache-control"]], [200, "private, no-store"], path);
+    assert.match(opened.headers["content-type"], /^text\/html/);
   }
   assert.equal((await call("/mcp", { method: "OPTIONS" })).statusCode, 204);
   for (const path of ["/", "/missing", "/api/other"]) assert.equal((await call(path)).statusCode, 404, path);

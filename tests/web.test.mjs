@@ -34,7 +34,9 @@ test("the setup page has one MCP link, one rotating agent slot and a discoverabl
   assert.match(html, /data-stars/);
   assert.doesNotMatch(read("app.js"), /fetch\((?!"\/api\/stars")|events\.json|localStorage|mcp add|mcpServers/);
   assert.ok(read("listing.js").length);
-  const response = await mcp.fetch(new Request(url));
+  assert.match(html, /property="og:image" content="https:\/\/spaintechevents\.com\/og\.png"/);
+  assert.ok(readFileSync(join(output,"og.png")).length > 0);
+  const response = await mcp.fetch(new Request(url, { headers: { accept: "text/event-stream" } }));
   assert.equal(response.status,405);
   const about = await response.json();
   const [skill] = JSON.parse(read(".well-known/skills/index.json")).skills;

@@ -17,6 +17,7 @@
 
 import { capture, cut, event, origin, redact, uuidv7 } from "./_track.js";
 import { words } from "./_classify.js";
+import { guidePage } from "./_open.js";
 import { SIZES, TOPIC_NAMES, TYPE_NAMES, mirrorText, norm } from "./_events.js";
 import { CFP_FILTERS, EVENT_DEFAULT, EVENT_ID, EVENT_MAX, GROUP_FORMATS, SITE, QueryError, blank, clock, eventDetails,
   eventId, findCommunities, findEvents as search, freshness, isUpcoming, listFilters, listed, matchesId, shown } from "./_discovery.js";
@@ -662,7 +663,7 @@ const CORS = {
   "Access-Control-Max-Age": "86400",
 };
 
-// The body of a 405, for a person or an agent who opened the URL to see what it is.
+// The body of a 405. Whoever opens the URL to see what it is gets a page instead (api/_open.js).
 const about = (origin) => ({
   error: "This is an MCP server: POST JSON-RPC to it (Streamable HTTP, no sign-in).",
   server: SERVER, endpoint: `${origin}/mcp`, source: REPO, protocolVersions: SUPPORTED,
@@ -744,7 +745,7 @@ export function sessionOf(headers, msg) {
 // leaves it out: the maintainer's agents send X-STE-Internal (any value), the
 // deploy checks have their own user agents, and a check run by hand says so in
 // its context. Anyone could send the header; it only hides them.
-const INTERNAL_AGENTS = /^(?:prod-check|probe\/|claude-code\/verify|curl\/)/i;
+const INTERNAL_AGENTS = /^(?:prod-check|probe\/|claude-code\/verify)/i;
 const MAINTAINER = /\bmaintainer\b/i;
 const internalRequest = (headers) => Boolean(String(headers["x-ste-internal"] ?? "").trim()) ||
   INTERNAL_AGENTS.test(String(headers["user-agent"] ?? ""));
@@ -817,7 +818,7 @@ export function analytics(headers, msg, out, started, sessionId = null) {
 // refresh serves the last copy, and a stale copy beats none.
 const INDEX_TTL_MS = 600_000;
 let INDEX = null, INDEX_AT = 0, loading = null;
-async function load(url) {
+export async function load(url) {
   if (INDEX && Date.now() - INDEX_AT < INDEX_TTL_MS) return INDEX;
   // Several tools called together need just one download.
   loading ??= refresh(url).finally(() => { loading = null; });
@@ -841,12 +842,31 @@ async function refresh(url) {
   return INDEX;
 }
 
+// An MCP client's GET asks for a stream of server messages, which there is none
+// of: the spec's answer is 405. Any other GET is someone opening the link. The
+// session and version headers tell a client too, for a host that drops Accept.
+const wantsStream = (headers) => {
+  const accept = headers.get("accept") ?? "";
+  return (accept.includes("text/event-stream") && !accept.includes("text/html")) ||
+    ["mcp-session-id", "mcp-protocol-version", "last-event-id"].some((name) => headers.has(name));
+};
+
+async function opened(request, url) {
+  const headers = Object.fromEntries(request.headers);
+  try {
+    await capture([event("link_opened", { ...origin(headers), internal: internalRequest(headers),
+      $mcp_server_name: SERVER.name, $mcp_client_user_agent: cut(headers["user-agent"]) })]);
+  } catch (e) { console.error(e); }
+  return guidePage(url.origin);
+}
+
 export default {
   async fetch(request) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
-    // No server-initiated stream: the spec's answer for GET is 405.
-    if (request.method !== "POST") return json(about(SITE), 405, { Allow: "POST, OPTIONS" });
+    if (["GET", "HEAD"].includes(request.method) && !wantsStream(request.headers)) return opened(request, url);
+    // no-store: CloudFront keeps the page and this answer under one key.
+    if (request.method !== "POST") return json(about(SITE), 405, { Allow: "POST, OPTIONS", "Cache-Control": "no-store" });
     let msg;
     try {
       msg = JSON.parse(await request.text());

@@ -104,7 +104,6 @@ h1 { margin-top: 24px; font: 400 clamp(38px, 5.2vw, 68px)/1.14 var(--display); l
   font-weight: 500; border-radius: 100px; gap: 8px; flex: none }
 #copy { min-width: 122px }
 #copy:focus-visible,.primary:focus-visible { outline-color: var(--ink) }
-#hint { color: var(--muted); font-size: 14px; margin: 23px auto 0; text-wrap: balance }
 #examples { margin: 60px auto 0; width: min(100%, 672px) }
 #examples h2 { color: var(--muted); font-size: 14px; font-weight: 400 }
 .example { margin-top: 4px; --control: 44px }
@@ -183,7 +182,6 @@ footer a,#motion { gap: 5px; min-height: 42px }
   #value { font-size: clamp(12px,3.4vw,14px) }
   #copy { padding: 0; min-width: 42px; min-height: 42px }
   #copy span { display: none }
-  #hint { max-width: 320px; margin-top: 23px; font-size: 13px }
   #examples { margin-top: 44px }
   .example { margin-top: 9px; --control: 40px }
   #prompt { font-size: 16px; min-height: 3lh }
