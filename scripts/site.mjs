@@ -1,9 +1,11 @@
-// The landing page only explains how to connect. The server reads its own
-// snapshot when a tool is called, including links to individual results.
+// Bake a few expiring examples into the landing page. The full index stays
+// on the server until an agent requests it.
 import { cpSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { githubStars } from "../api/stars.js";
+import { llms, sitemap } from "./discovery.mjs";
+import { landing, english } from "./landing.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const dest = process.argv[2] ?? join(root, "_site/public");
@@ -11,14 +13,14 @@ const data = join(root, "data/events.json");
 const index = JSON.parse(readFileSync(data, "utf8"));
 if (!index.events?.length) throw new Error("Missing event data");
 cpSync(join(root, "web"), dest, { recursive: true });
-// Render the count even without JS on hosted deployments. Local builds stay offline.
-if (process.env.HOSTED === "1") {
-  const stars = await githubStars();
-  if (stars !== null) {
-    const home = join(dest, "index.html");
-    writeFileSync(home, readFileSync(home, "utf8").replace("data-stars hidden>", `data-stars>${stars}`));
-  }
-}
+const stars = process.env.HOSTED === "1" ? await githubStars() : null;
+const home = join(dest, "index.html");
+const html = landing(readFileSync(home, "utf8"), index, { stars });
+writeFileSync(home, html);
+mkdirSync(join(dest, "en"), { recursive: true });
+writeFileSync(join(dest, "en/index.html"), english(html));
+writeFileSync(join(dest, "sitemap.xml"), sitemap(index));
+writeFileSync(join(dest, "llms.txt"), llms(index));
 mkdirSync(join(dest, "api/v1"), { recursive: true });
 copyFileSync(data, join(dest, "api/v1/events.json"));
 const skills = join(dest, ".well-known/skills");

@@ -4,17 +4,23 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { endDay, findEvents, validDay } from "../api/_discovery.js";
+import { endDay, findEvents, SITE, validDay } from "../api/_discovery.js";
+import { llms, sitemap } from "../scripts/discovery.mjs";
+import { english, landing } from "../scripts/landing.mjs";
 import { invite, shift } from "../web/calendar.js";
 import { lookup } from "../web/listing.js";
 import mcp, { respond } from "../api/mcp.js";
 import stars, { githubStars } from "../api/stars.js";
 
-test("the setup page has one MCP link, one rotating agent slot and a discoverable skill", async (t) => {
+function build(t) {
   const output = mkdtempSync(join(tmpdir(), "ste-build-"));
   t.after(() => rmSync(output, { recursive: true, force: true }));
   execFileSync(process.execPath, ["scripts/site.mjs", output]);
-  const read = (file) => readFileSync(join(output, file), "utf8");
+  return { output, read: file => readFileSync(join(output, file), "utf8") };
+}
+
+test("the setup page has one MCP link, one rotating agent slot and a discoverable skill", async (t) => {
+  const { output, read } = build(t);
   assert.equal(read("api/v1/events.json"), readFileSync("data/events.json", "utf8"));
   assert.deepEqual(readdirSync(join(output,"api")), ["v1"]);
   assert.ok(!readdirSync(output).includes("shared"));
@@ -29,7 +35,22 @@ test("the setup page has one MCP link, one rotating agent slot and a discoverabl
   for (const [,file] of html.matchAll(/(?:src|href)="\/(agents\/[^"]+|fonts\/[^"]+)"/g))
     assert.ok(readFileSync(join(output,file)).length > 0, file);
   assert.match(html, /id="github" href="https:\/\/github\.com\/pugarte7\/spain-tech-events"/);
-  assert.match(html, /id="motion"/);
+  assert.doesNotMatch(html, /id="(motion|again)"|data-entry/);
+  assert.ok(read("wave.js").length);
+  const en = read("en/index.html");
+  assert.match(en, /<html lang="en">/);
+  assert.match(en, /property="og:title" content="Find tech events in Spain"/);
+  assert.match(en, /<a lang="en" hreflang="en" aria-current="true"/);
+  assert.match(en, /<span id="subject">tech events<\/span>/);
+  assert.match(en, /<span class="sr">your agent<\/span>/);
+  assert.doesNotMatch(en, / data-en=|Preguntas frecuentes/);
+  for (const page of [html, en]) {
+    const footer = page.split("<footer>")[1];
+    assert.match(footer, /href="https:\/\/saraoia.com\/">Sarao \(CC BY 4.0\)<\/a>/);
+    assert.match(footer, /href="https:\/\/digest.hackbarna.com\/">HackBarna Digest<\/a>/);
+    assert.match(footer, /spain-tech-events#sources"/);
+    assert.equal(page.split(url).length, 2);
+  }
   assert.doesNotMatch(html, /<article|id="(agenda|filters|results)"|type="search"/);
   assert.match(html, /data-stars/);
   assert.doesNotMatch(read("app.js"), /fetch\((?!"\/api\/stars")|events\.json|localStorage|mcp add|mcpServers/);
@@ -47,6 +68,128 @@ test("the setup page has one MCP link, one rotating agent slot and a discoverabl
   assert.ok(md.includes(skill.description));
   assert.ok(clients.every(name => md.includes(name)));
   assert.deepEqual([...new Set(md.match(/https:\/\/[^\s"`]+/g))],[url]);
+});
+
+const template = '<!-- facts --><!-- examples --><span data-stars hidden></span>';
+const event = { type: "meetup", city: "Bilbao", start: "2027-01-03T19:00:00+01:00",
+  title: "Meetup", url: "https://example.com/meetup" };
+const now = Date.parse("2027-01-03T17:00:00Z");
+const visibleText = html => html.replace(/<[^>]+>/g, "");
+
+test("crawlers can reach both canonical homepages and their language alternatives", (t) => {
+  const { read } = build(t);
+  const index = JSON.parse(read("api/v1/events.json"));
+  const urls = { es: SITE + "/", en: SITE + "/en/" };
+  assert.deepEqual(read("robots.txt").trim().split(/\n+/), ["User-agent: *", "Allow: /", "Sitemap: " + SITE + "/sitemap.xml"]);
+  const xml = read("sitemap.xml");
+  assert.match(xml, /xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9"/);
+  assert.match(xml, /xmlns:xhtml="http:\/\/www.w3.org\/1999\/xhtml"/);
+  const entries = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(m => m[1]);
+  assert.deepEqual(entries.map(s => s.match(/<loc>(.*?)<\/loc>/)[1]), Object.values(urls));
+  for (const [lang, url] of Object.entries(urls)) {
+    const entry = entries.find(s => s.includes(`<loc>${url}</loc>`));
+    assert.ok(entry.includes(`<lastmod>${index.generated_at.slice(0, 10)}</lastmod>`));
+    const html = read(lang === "es" ? "index.html" : "en/index.html");
+    const head = html.split("</head>")[0];
+    assert.ok(head.includes(`<link rel="canonical" href="${url}">`));
+    const description = head.match(/<meta name="description" content="([^"]+)"/)[1];
+    assert.match(description, lang === "es" ? /España/ : /Spain/);
+    for (const [code, href] of Object.entries(urls)) {
+      const alternate = `rel="alternate" hreflang="${code}" href="${href}"`;
+      assert.ok(entry.includes("<xhtml:link " + alternate));
+      assert.ok(head.includes("<link " + alternate));
+    }
+    const site = JSON.parse(head.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(site["@context"], "https://schema.org");
+    assert.equal(site["@type"], "WebSite");
+    assert.equal(site.name, "Spain Tech Events");
+    assert.equal(site.url, urls.es);
+    assert.deepEqual(site.inLanguage, ["es", "en"]);
+    assert.doesNotMatch(html, /"@type"\s*:\s*"Event"/);
+  }
+  const guide = read("llms.txt");
+  assert.match(guide, /^# Spain Tech Events\n/);
+  assert.ok(guide.includes(SITE + "/mcp"));
+  assert.doesNotMatch(guide, /connector|mcp add|mcpServers/i);
+  assert.ok(guide.includes(`${index.events.filter(e => !e.training).length} events and ${index.communities.length} communities`));
+});
+
+test("the sources answer links the six credits and full notices in both languages", () => {
+  const es = readFileSync("web/index.html", "utf8");
+  const credits = [
+    "Parte de los eventos viene de Sarao, HackBarna Digest, eventos.wiki y techconf.es (CC BY 4.0), developers.events (CC BY-NC 4.0) y confs.tech (MIT).",
+    "Some of the events come from Sarao, HackBarna Digest, eventos.wiki and techconf.es (CC BY 4.0), developers.events (CC BY-NC 4.0) and confs.tech (MIT).",
+  ];
+  for (const [i, html] of [es, english(es)].entries()) {
+    const source = html.match(/<summary[^>]*>(?:¿De dónde salen los eventos\?|Where do the listings come from\?)<\/summary>([\s\S]*?)<\/details>/)[1];
+    assert.ok(visibleText(source).replace(/\s+/g, " ").includes(credits[i]));
+    for (const domain of ["saraoia.com", "digest.hackbarna.com", "eventos.wiki", "techconf.es", "developers.events", "confs.tech"])
+      assert.ok(source.includes(`href="https://${domain}/"`), domain);
+    assert.match(source, /spain-tech-events#sources"/);
+    assert.match(source, /spain-tech-events\/blob\/main\/data\/NOTICES\.md"/);
+  }
+  assert.ok(readFileSync("data/NOTICES.md").length);
+});
+
+test("site discovery follows the index date and separates courses in both index formats", () => {
+  const index = { generated_at: "2027-01-03T19:00:00Z", events: [event, { ...event, training: true }], communities: [{}] };
+  assert.equal(sitemap(index).match(/<lastmod>2027-01-03<\/lastmod>/g).length, 2);
+  assert.match(llms(index), /1 event and 1 community/);
+  index.count = 2;
+  index.counts = { events: 0, training: 2 };
+  assert.match(llms(index), /0 events and 1 community/);
+  assert.match(visibleText(landing(template, index, { now })), /^0 eventos y 1 comunidad/);
+});
+
+test("the homepage counts the snapshot, omitting only flagged courses from the total", () => {
+  const data = { events: [event, { ...event, title: "Curso" }], communities: [{}] };
+  const before = landing(template, data, { now, stars: 9 });
+  assert.match(visibleText(before), /^2 eventos y 1 comunidad/);
+  assert.match(visibleText(english(before)), /^2 events and 1 community/);
+  assert.match(before, /data-stars hidden/);
+  data.events[1].training = true;
+  const after = landing(template, data, { now, stars: 10 });
+  assert.match(visibleText(after), /^1 evento y 1 comunidad/);
+  assert.match(visibleText(english(after)), /^1 event and 1 community/);
+  assert.match(english(after), /data-stars="10">10</);
+  assert.equal(visibleText(landing(template, { events: [], communities: [] }, { now })), "0 eventos y 0 comunidades");
+});
+
+test("samples are inert, unique, escaped, future events with a public link", () => {
+  const omitted = [
+    { start: "2027-01-03T18:00+01:00" }, { start: "2026-10-28" }, { start: "2027-02-29" },
+    { training: true }, { title: "Curso de datos" }, { url: "https://example.com/curso/web" },
+    { type: "course", free: true }, { url: "javascript:alert(1)" }, { online: true },
+    { registration: "closed" }, { spots_left: 0 }, { via: "offline" }, { last_seen: "2027-01-02" },
+  ].map(fields => ({ ...event, ...fields }));
+  const index = { events: omitted, generated_at: "2027-01-03T12:00Z", sources: { offline: { stale: true } } };
+  assert.doesNotMatch(landing(template, index, { now }), /class="exchange"/);
+  index.events.push({ ...event, free: true, title: "AI & <web>", city: 'A "B" <C>',
+    register_url: "https://example.org/signup?a=1&b=2" });
+  const html = landing(template, index, { now });
+  for (const page of [html, english(html)]) {
+    assert.equal(page.match(/class="exchange"/g).length, 1);
+    assert.ok(page.includes(`data-until="${Date.parse(event.start)}" inert`));
+    assert.match(page, /AI &#38; &#60;web&#62;/);
+    assert.match(page, /A &#34;B&#34; &#60;C&#62;/);
+    assert.match(page, /href="https:\/\/example.org\/signup\?a=1&#38;b=2"/);
+    assert.match(page, /19:00/);
+  }
+  assert.doesNotMatch(landing(template, index, { now: Date.parse(event.start) }), /class="exchange"/);
+});
+
+test("date-only samples expire at midnight in the venue's time zone", () => {
+  for (const [region, start, utc] of [
+    ["MD", "2027-01-07", "2027-01-06T23:00Z"], ["MD", "2027-07-07", "2027-07-06T22:00Z"],
+    ["CN", "2027-01-07", "2027-01-07T00:00Z"], ["CN", "2027-07-07", "2027-07-06T23:00Z"],
+  ]) {
+    const index = { events: [{ ...event, region, start }] };
+    const expires = Date.parse(utc);
+    const before = landing(template, index, { now: expires - 1 });
+    assert.ok(before.includes(`data-until="${expires}"`));
+    assert.doesNotMatch(before, /a las/);
+    assert.doesNotMatch(landing(template, index, { now: expires }), /class="exchange"/);
+  }
 });
 
 test("the FAQ contains native disclosures with Spanish and English questions and answers", () => {

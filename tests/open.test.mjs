@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import events from "../api/events.js";
 import mcp from "../api/mcp.js";
+import { llms } from "../scripts/discovery.mjs";
 
 const SITE = "https://spaintechevents.com";
 const day = (offset) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
@@ -52,7 +53,23 @@ test("a search with nothing or with a wrong place still answers 200 and says why
   for (const [path, words] of [["/api/events?lugar=narnia", /no es válida/], ["/api/events?q=zzzz", /No hay (?:eventos|ningún evento)/]]) {
     const [response, html] = await open(events, path);
     assert.equal(response.status, 200, path);
+    assert.equal(response.headers.get("x-robots-tag"), "noindex");
     assert.match(html, words, path);
+  }
+});
+
+test("the page-only examples in llms.txt are real searches excluded from indexing", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => Response.json(index));
+  const urls = [...llms(index).matchAll(/\]\((https:[^)]*\/api\/events\?[^)]+)\)/g)].map(m => new URL(m[1]));
+  assert.deepEqual(urls.map(url => Object.fromEntries(url.searchParams)), [
+    { q: "ia", lugar: "madrid" }, { lugar: "online", gratis: "si" }, { tipo: "hackathon" },
+  ]);
+  for (const url of urls) {
+    assert.equal(url.origin, SITE);
+    const [page, html] = await open(events, url.pathname + url.search);
+    assert.equal(page.status, 200);
+    assert.equal(page.headers.get("x-robots-tag"), "noindex");
+    assert.doesNotMatch(html, /búsqueda no es válida|no se pueden leer/);
   }
 });
 
