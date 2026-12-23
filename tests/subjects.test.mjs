@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { keywordsOf, relevance, topicsOf, typeOf, TOPIC_NAMES } from "../lib/classify.mjs";
 import { tools } from "../api/mcp.js";
 import { normalize } from "../scripts/events.mjs";
+import { completeFromPages } from "../lib/eventpages.mjs";
 
 test("the twelve topics people already filter by keep their names, and the new ones are filters too", () => {
   assert.deepEqual(TOPIC_NAMES.slice(0, 12), ["ai", "data", "web", "mobile", "cloud", "security", "blockchain", "product", "startups", "gamedev", "languages", "hardware"]);
@@ -68,4 +69,24 @@ test("the crawl passes the list, the host and the venue to the rule", () => {
   const doubt = (over) => normalize({ url: "https://x.test/a", start: "2027-06-07", city: "Sevilla", trusted: true, ...over })?.borderline ?? false;
   assert.deepEqual([doubt({ source: "research", title: "EMMSAD 2027" }), doubt({ source: "gancio", title: "Noche abierta", venue: "Hacklab Logout" }), doubt({ source: "congresses", title: "Tourism Innovation Summit 2027" })], [false, false, true]);
   assert.equal(normalize({ url: "https://x.test/b", start: "2027-06-07", source: "eventbrite", title: "The Spark Salon for New Adults", description: "The art of conversation." }), null);
+});
+
+test("games that need no computer leave, even from a hacklab", () => {
+  const at = { organizer: "Hacklab La Raiz", venue: "Hacklab", description: "Juegos de mesa, retro, arcade y billar en el hacklab." };
+  for (const title of ["GAME NIGHT", "Noche de juegos", "Torneo de ajedrez", "Tarde de juegos de mesa"]) assert.equal(relevance({ ...at, title }), "no", title);
+  for (const title of ["Craft Night", "Noche abierta", "Programa un motor de ajedrez en Python", "Juegos de mesa con inteligencia artificial"]) assert.equal(relevance({ ...at, title }), "yes", title);
+  assert.equal(normalize({ ...at, title: "GAME NIGHT", url: "https://x.test/g", start: "2027-01-22", city: "Madrid", source: "meetup" }), null);
+  assert.equal(relevance({ title: "Encuentro mensual", organizer: "Community Builders", description: "Al acabar habrá juegos de mesa." }), "yes", "only the title decides");
+});
+
+test("the age of digitalisation is a way to begin, not a subject", async () => {
+  const opening = "En la era de la digitalización, la IA y ChatGPT se han vuelto indispensables.";
+  assert.deepEqual(keywordsOf("Aprende a manejar la IA", opening), ["ai", "chatgpt"]);
+  assert.ok(!keywordsOf("AI course", "In the age of digital transformation, everything changes.").includes("digital-transformation"));
+  for (const text of ["Retos reales de digitalización de la industria", "Ayudas para la transformación digital de la pyme"]) assert.ok(keywordsOf("Jornada", text).includes("digital-transformation"), text);
+  // What yesterday's index read from the page stays, except that word.
+  const url = "https://x.test/curso", event = { id: "a", title: "Aprende a manejar la IA", url, date: "2027-01-20", description: null, topics: ["ai"], keywords: ["ai"] };
+  await completeFromPages([event], { text: () => assert.fail("no page is asked for") }, { today: "2026-12-24", clip: (text) => text,
+    previous: [{ ...event, page_read: "2026-12-23", description: opening, description_source: "page", keywords: ["ai", "chatgpt", "gemini", "digital-transformation"] }] });
+  assert.deepEqual(event.keywords, ["ai", "chatgpt", "gemini"]);
 });

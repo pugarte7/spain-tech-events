@@ -40,7 +40,7 @@ import { geographicSummary } from "./coverage.mjs";
 
 export const VERSION = 3;
 /** Changes with the rules that read a text: what is kept from an index with other rules is read again. */
-const RULES = 3;
+const RULES = 4;
 /** Days an upcoming event stays after its source last listed it. */
 const GRACE_DAYS = 3, PARTIAL_DAYS = 7;
 const DESCRIPTION_MAX = 400;

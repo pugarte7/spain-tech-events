@@ -3,9 +3,9 @@
 // data/events.json, and api/mcp.js, which filters on them. Files
 // starting with _ in api/ answer no address.
 import { CITIES, PLACES, REGION_NAMES, plainWords, regionsOf } from "./_classify.js";
-import { TOPIC_NAMES, isTech, keywordsOf, mainTopics, offTopic, relevance, topicsOf } from "./_subjects.js";
+import { TOPIC_NAMES, asidesOf, isTech, keywordsOf, mainTopics, offTopic, relevance, topicsOf } from "./_subjects.js";
 
-export { TOPIC_NAMES, isTech, keywordsOf, mainTopics, offTopic, relevance, topicsOf };
+export { TOPIC_NAMES, asidesOf, isTech, keywordsOf, mainTopics, offTopic, relevance, topicsOf };
 export const norm = (s) => String(s ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
 // --- Kind ----------------------------------------------------------------------------
