@@ -4,15 +4,23 @@ Spain Tech Events is an MCP server for finding tech events, communities and open
 calls for speakers in Spain. Your agent can check registration details and take
 you to the organiser's page. The server requires no account or API key.
 
-Paste `https://spaintechevents.com/mcp` into your agent's chat and ask. Nobody has
-to add a connector. Opened as a page, the link tells any agent how to use it, and
-`/api/events?q=ia&lugar=madrid` gives a search as text to one that only opens pages.
-An agent that takes MCP servers can add it over Streamable HTTP.
-The [agent skill](skills/spain-tech-events/SKILL.md) covers Instinct, Claude Code,
-Codex, Cursor, Hermes, Grok Build and Muse. Agents can discover it through
-[`.well-known/skills/index.json`](https://spaintechevents.com/.well-known/skills/index.json)
-or the `skill` link in the server's answer to a stream request. Clients with a CLI can use
-the corresponding command.
+Paste `https://spaintechevents.com/mcp` into your agent's chat and ask. There is
+nothing to install and no connector to add. Opened as a page, the link tells any agent
+how to search, and `/api/events?q=ia&lugar=madrid` gives a search as text.
+
+The events come in the way each chat can show them:
+
+- Chats that draw MCP Apps and have the server open `find_events` as cards.
+- Any other chat gets a short numbered text with a link to the same events as cards
+  on the site, such as `/tarjetas/?q=ia&lugar=madrid`.
+
+`api/_show.js` decides which, and an unknown client gets the text. `api/_events_app.html`
+is the one document behind both, the view in the chat and the page.
+
+An agent that takes MCP servers can also keep the tools for later conversations, over
+Streamable HTTP. The [agent skill](skills/spain-tech-events/SKILL.md) has the command
+for each client, and agents find it through
+[`.well-known/skills/index.json`](https://spaintechevents.com/.well-known/skills/index.json).
 
     codex mcp add spain-tech-events --url https://spaintechevents.com/mcp
     claude mcp add --transport http spain-tech-events https://spaintechevents.com/mcp
@@ -35,7 +43,8 @@ Use Node.js 22 or later. The web app, crawlers, MCP server and tests have no npm
 The [connection page](http://127.0.0.1:4189/) always copies the public URL.
 For local development the HTTP endpoint is `http://127.0.0.1:4189/mcp`.
 Restart the preview after a refresh to clear the
-server's in-memory cache. Change the port with `PORT`. To connect a local Codex client, run
+server's in-memory cache. Change the port with `PORT`, and use `HOST=0.0.0.0` to open it from a
+phone on the same network. To connect a local Codex client, run
 
     codex mcp add spain-tech-events-local --url http://127.0.0.1:4189/mcp
 
@@ -212,11 +221,7 @@ To enable X, log in once with a dedicated account using `python scripts/x-fetch.
 and put the resulting `data/x-state.json` in the repo's `X_STORAGE_STATE` secret for the
 daily run. When that secret is missing the X source is simply skipped.
 
-## Shared with spanish-top-tech-companies
-
-`api/_classify.js` (place names and the keyword vocabulary) and `api/_track.js` (PostHog
-events) are copied from that repository. Change them there first. The protocol handling,
-the analytics and the sign-up procedure in `api/mcp.js` follow its server.
+## Analytics
 
 Setting `POSTHOG_PROJECT_TOKEN` on the function enables analytics for MCP handshakes, tool
 lists and tool calls. The events include filters and event ids. The local preview

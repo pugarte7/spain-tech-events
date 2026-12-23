@@ -1,0 +1,196 @@
+/* The card at its real size. --tight goes from 0 to 1 when a long event needs the room (fit in card.js). */
+.card {
+  --side:24px;
+  --tight:0;
+  --body:calc(16px - 1px * var(--tight));
+  --small:calc(14px - 1px * var(--tight));
+  --line:calc(22px - 3px * var(--tight));
+  --button:calc(76px - 12px * var(--tight));
+  width:100%;
+  height:var(--high);
+  display:flex;
+  flex-direction:column;
+  border:3px solid var(--ink);
+  border-radius:28px;
+  background:white;
+  overflow:hidden;
+  color:var(--ink);
+  text-align:left;
+  isolation:isolate;
+}
+.card header {
+  flex:none;
+  padding:var(--side) var(--side) calc(9px - var(--tight) * 5px);
+  background:var(--color);
+  border-bottom:3px solid;
+}
+.kind { display:flex; align-items:center; gap:14px; }
+.kind h2 { flex:1; min-width:0; }
+.joined { white-space:nowrap; }
+.pixel, .scene, .art { display:block; shape-rendering:crispEdges; }
+.pixel { width:100%; height:46px; overflow:visible; }
+:is(.meetup,.workshop,.talk,.tedx,.event,.course) .pixel { height:49px; }
+.competition .pixel { height:42px; margin-top:10px; }
+.scene { flex:none; width:52px; height:52px; }
+:is(.meetup,.workshop,.talk,.tedx,.event,.course) .scene { width:56px; height:56px; }
+.card h3 {
+  margin:calc(14px - 5px * var(--tight)) 0 calc(4px - 3px * var(--tight));
+  font:400 calc(var(--title) - 2px * var(--tight))/1.12 Fraunces,Georgia,serif;
+  letter-spacing:-.02em;
+  text-wrap:pretty;
+}
+.by, .web { display:flex; align-items:center; gap:12px; }
+.by { justify-content:space-between; font-size:var(--small); line-height:1.26; }
+.by p { overflow-wrap:anywhere; text-wrap:pretty; }
+.web {
+  gap:7px;
+  min-height:44px;
+  font-size:15px;
+  font-weight:700;
+  text-decoration:underline;
+  text-underline-offset:3px;
+  text-decoration-thickness:1px;
+}
+.link { width:14px; height:14px; }
+.body {
+  flex:1;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  padding:0 var(--side) var(--side);
+}
+.body::before { content:""; }
+.body > * { flex:none; }
+.date { display:flex; align-items:center; gap:16px; }
+.sheet {
+  flex:none;
+  min-width:66px;
+  border:2px solid;
+  border-radius:12px;
+  text-align:center;
+  white-space:nowrap;
+  overflow:hidden;
+}
+.sheet b {
+  display:block;
+  padding:3px 7px;
+  background:var(--color);
+  border-bottom:2px solid;
+  font-size:13px;
+  font-weight:700;
+  line-height:17px;
+}
+.sheet span {
+  display:block;
+  padding:calc(3px - 2px * var(--tight)) 10px 0;
+  font:400 31px/34px Fraunces,Georgia,serif;
+  letter-spacing:-.025em;
+}
+.sheet.range { min-width:94px; }
+.sheet.range span { font-size:24px; padding-inline:12px; }
+.sheet small {
+  display:block;
+  padding:0 6px calc(6px - var(--tight) * 3px);
+  color:var(--soft);
+  font-size:13px;
+  line-height:17px;
+}
+.where { min-width:0; font-size:var(--body); line-height:1.28; }
+.city, .hour strong { font-weight:700; }
+.length, .address { color:var(--soft); font-size:var(--small); line-height:1.3; }
+.length { white-space:nowrap; }
+.address { overflow-wrap:anywhere; text-wrap:pretty; }
+.where p + p { margin-top:2px; }
+.lines { position:relative; font-size:var(--body); line-height:var(--line); overflow-wrap:anywhere; }
+.more {
+  display:inline;
+  font-weight:700;
+  text-decoration:underline;
+  text-underline-offset:3px;
+  text-decoration-thickness:1px;
+  white-space:nowrap;
+}
+.more::after { content:""; position:absolute; inset:0; }
+.credit { margin-top:6px; color:var(--soft); font-size:13px; line-height:17px; }
+.facts {
+  display:flex;
+  justify-content:space-between;
+  column-gap:6px;
+  align-items:stretch;
+  border-top:1px solid var(--hairline);
+  padding-top:calc(15px - 5px * var(--tight));
+}
+.facts div { display:flex; flex-direction:column-reverse; justify-content:flex-end; gap:2px; min-width:min-content; }
+.facts:has(div:nth-child(2))::before, .facts:has(div:nth-child(3))::after {
+  content:"";
+  order:1;
+  flex:none;
+  width:1px;
+  background:var(--hairline);
+}
+.facts div:nth-child(2) { order:2; }
+.facts:has(div:nth-child(3))::after { order:3; }
+.facts div:nth-child(3) { order:4; }
+.facts dd { font-weight:700; font-size:var(--body); line-height:1.2; text-wrap:balance; }
+.facts dt { color:var(--soft); font-size:13px; line-height:17px; }
+.brief .date { gap:20px; }
+.brief .sheet { min-width:86px; }
+.brief .sheet span { font-size:36px; line-height:42px; }
+.brief .sheet.range span { font-size:28px; }
+.brief .city { font-size:20px; }
+.brief .address { font-size:16px; }
+.brief .facts { padding-block:20px; border-bottom:1px solid var(--hairline); }
+.brief .facts dd { font-size:17px; }
+.choices { display:flex; justify-content:center; gap:40px; }
+.choices button {
+  -webkit-tap-highlight-color:transparent;
+  display:grid;
+  place-items:center;
+  width:var(--button);
+  height:var(--button);
+  border:3px solid var(--ink);
+  border-radius:50%;
+  background:white;
+  transition:transform 160ms cubic-bezier(.23,1,.32,1);
+}
+.choices .keep { background:var(--blue); }
+.choices .cross { width:29px; }
+.choices .heart { width:36px; }
+.choices button:active { transform:scale(.97); transition-duration:100ms; background:var(--paper); }
+.choices .keep:active { background:#00bce9; }
+.reading { flex:1; display:flex; flex-direction:column; min-height:0; padding:var(--side); }
+.whole {
+  flex:1;
+  overflow:auto;
+  font-size:16px;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+  user-select:text;
+  -webkit-user-select:text;
+}
+.back {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:10px;
+  font-weight:650;
+  min-height:48px;
+  margin-top:16px;
+  border:2px solid;
+  border-radius:24px;
+}
+@media (max-width:360px) {
+  .card { --body:15px; }
+  .date, .brief .date { gap:12px; }
+  .facts dd, .brief .facts dd { font-size:14px; }
+  .facts { column-gap:4px; }
+  .kind { gap:9px; }
+  .scene { width:45px; height:48px; }
+  .pixel { height:42px; }
+}
+@media (hover:hover) {
+  .web:hover, .more:hover { text-decoration-thickness:2px; }
+  .choices button:hover:not(:active) { transform:translateY(-2px); }
+  .back:hover { background:var(--paper); }
+}

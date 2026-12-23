@@ -1,0 +1,118 @@
+// The cards: who sees them, what the others get, and the page and the view that draw them.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { APP_URI } from "../api/_events_app.js";
+import { cardsLink, showsCards } from "../api/_show.js";
+import eventsApi from "../api/events.js";
+import server, { handle, sessionOf } from "../api/mcp.js";
+
+const env = { now: new Date("2027-04-03T10:00:00Z") };
+const UI = "io.modelcontextprotocol/ui", MIME = "text/html;profile=mcp-app", CARDS = "spaintechevents.com/cards";
+const event = (n, details = {}) => ({ id: `ab${String(n).padStart(8, "0")}`, title: `Noche de Python ${n}`, date: `2027-04-${10 + n}`,
+  start: `2027-04-${10 + n}T18:00:00+02:00`, end: `2027-04-${10 + n}T20:00:00+02:00`, type: "meetup", topics: ["ai"], keywords: ["python"],
+  city: "Madrid", region: "MD", online: false, organizer: `Grupo ${n}`, venue: `Sala ${n}`, description: "Charla de Python", source: "luma",
+  url: `https://example.com/${n}`, ...details });
+const index = { generated_at: "2027-04-03T04:00:00Z", sources: {}, communities: [],
+  events: Array.from({ length: 7 }, (_, i) => event(i + 1, i ? {} : { free: true, register_url: "https://example.com/1/form", source: "sarao" })) };
+const call = async (args, more = {}, meta) => (await handle(index, { jsonrpc: "2.0", id: 1, method: "tools/call",
+  params: { name: "find_events", arguments: args, _meta: meta } }, { ...env, ...more })).result;
+
+test("only the chats known to draw MCP Apps get cards", () => {
+  assert.ok(showsCards({ capabilities: { extensions: { [UI]: { mimeTypes: [MIME] } } } }));
+  for (const name of ["claude-ai", "openai-mcp"]) assert.ok(showsCards({ name }), name);
+  assert.ok(showsCards({ headers: { "user-agent": "openai-mcp/1.0.0" } }));
+  for (const name of [undefined, "", "claude-code", "codex-mcp-client", "openai-mcp (Codex)", "hermes", "whatsapp"])
+    assert.ok(!showsCards({ name }), String(name));
+  assert.ok(!showsCards({ capabilities: { extensions: { [UI]: { mimeTypes: ["text/html"] } } } }));
+});
+
+test("a chat with no cards gets a short text first, with the link to the cards", async () => {
+  const { structuredContent: out, _meta } = await call({ query: "python", city: "Madrid", series: "next", view: "summary" });
+  assert.deepEqual(Object.keys(out).slice(0, 2), ["show_as", "message"]);
+  assert.match(out.message, /^He encontrado 7 eventos\. .*https:\/\/spaintechevents\.com\/tarjetas\/\?q=python&ciudad=Madrid\n/);
+  assert.match(out.message, /1\. Noche de Python 1\ndomingo, 11 de abril, 18:00 a 20:00\. Sala 1, Madrid\. Gratis\nhttps:\/\/example\.com\/1\/form/);
+  assert.equal(out.message.match(/^\d\. /gm).length, 5);
+  assert.match(out.message, /Fuente: Sarao \(https:\/\/saraoia\.com\)/);
+  assert.equal(_meta?.[CARDS], undefined);
+  assert.doesNotMatch(out.show_as + out.message, /conector|connector|instal(?!led)/i);
+});
+
+test("a chat with cards gets the events and what the view needs, and no text to repeat", async () => {
+  for (const [more, meta] of [[{ cards: true }], [{}, { "io.modelcontextprotocol/clientInfo": { name: "claude-ai" } }],
+    [{}, { "io.modelcontextprotocol/clientCapabilities": { extensions: { [UI]: { mimeTypes: [MIME] } } } }]]) {
+    const { structuredContent: out, _meta } = await call({ query: "python", view: "summary" }, more, meta);
+    assert.equal(out.message, undefined);
+    assert.match(out.show_as, /cards/);
+    assert.equal(_meta[CARDS][out.events[0].id].venue, "Sala 1");
+  }
+  const none = await call({ query: "zzzz" });
+  assert.equal(none.structuredContent.show_as, undefined, "nothing to show");
+  // Nothing in Bilbao: the nearest ones are cards too, with the same facts, and the text says what they are.
+  const near = await call({ query: "python", city: "Bilbao", view: "summary" }, { cards: true });
+  const [first] = near.structuredContent.no_match.suggestions;
+  assert.equal(near._meta[CARDS][first.id].venue, "Sala 1");
+  const text = (await call({ query: "python", city: "Bilbao", view: "summary" })).structuredContent.message;
+  assert.match(text, /^No hay ningún evento que cumpla todo\. Estos son los más parecidos:\n\n1\. Noche de Python 1/);
+});
+
+test("the link to the cards says the whole search, or carries these very events", () => {
+  const link = (args) => cardsLink("https://x.test", args, index.events.slice(0, 2));
+  assert.deepEqual(link({ query: "ia", region: "Madrid", from: "2027-04-01", to: "2027-04-30", type: "hackathon", free: "true", limit: "5" }),
+    { url: "https://x.test/tarjetas/?q=ia&lugar=Madrid&desde=2027-04-01&hasta=2027-04-30&tipo=hackathon&gratis=si", all: true });
+  for (const args of [{ city: "Bilbao", radius_km: "20" }, { cfp: "open" }, { free: "false" }, { online: "true", city: "Bilbao" }]) {
+    const { url, all } = link(args);
+    assert.ok(!all, JSON.stringify(args));
+    assert.equal(Buffer.from(url.split("#")[1], "base64url").toString("hex"), "ab00000001ab00000002");
+  }
+});
+
+test("the view is one document with nothing to fetch, in both protocol eras", async () => {
+  const ask = async (method, params) => (await handle(index, { jsonrpc: "2.0", id: 1, method, params }, env));
+  const { tools } = (await ask("tools/list")).result;
+  assert.deepEqual(tools.filter((t) => t._meta?.ui).map((t) => [t.name, t._meta.ui.resourceUri]), [["find_events", APP_URI]]);
+  const [listed] = (await ask("resources/list")).result.resources;
+  assert.deepEqual([listed.uri, listed.mimeType], [APP_URI, MIME]);
+  const [view] = (await ask("resources/read", { uri: APP_URI })).result.contents;
+  assert.equal(view.mimeType, MIME);
+  assert.doesNotMatch(view.text, /<(?:script|link|img)[^>]+(?:src|href)="(?!data:)/);
+  assert.doesNotMatch(view.text, /__[A-Z_]+__/);
+  assert.equal((await ask("resources/read", { uri: "ui://events/other.html" })).error.code, -32002);
+  assert.deepEqual((await ask("initialize", { protocolVersion: "2025-11-25" })).result.capabilities.resources, { listChanged: false, subscribe: false });
+});
+
+test("the session remembers only that the chat draws cards", async (t) => {
+  const hello = (clientInfo, capabilities = {}) => ({ method: "initialize", params: { clientInfo, capabilities } });
+  const drawn = sessionOf({}, hello({ name: "claude-ai" })), plain = sessionOf({}, hello({ name: "hermes" }));
+  assert.equal(drawn.header, `${drawn.id}-cards`);
+  assert.equal(plain.header, plain.id);
+  assert.deepEqual(sessionOf({ "mcp-session-id": drawn.header }, {}), { id: drawn.id, minted: false, cards: true });
+  assert.deepEqual(sessionOf({ "mcp-session-id": plain.header }, {}), { id: plain.id, minted: false, cards: false });
+  t.mock.method(globalThis, "fetch", async () => Response.json(index));
+  const post = (headers) => server.fetch(new Request("https://spaintechevents.com/mcp", { method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }));
+  assert.equal((await post({ "mcp-session-id": drawn.header })).status, 200);
+});
+
+test("the page of the cards searches in its own words and reads the events of a link", async (t) => {
+  const soon = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+  const now = { ...index, events: index.events.map((e) => ({ ...e, date: soon, start: `${soon}T18:00:00+02:00`, end: undefined })) };
+  t.mock.method(globalThis, "fetch", async () => Response.json(now));
+  const get = async (query) => {
+    const response = await eventsApi.fetch(new Request(`https://spaintechevents.com/api/events?${query}`));
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
+    return response.json();
+  };
+  const found = (await get("q=python&lugar=madrid&formato=json")).structuredContent;
+  assert.deepEqual([found.total, found.message, found.events[0].venue], [7, undefined, "Sala 1"]);
+  const chosen = (await get("ids=ab00000003,ab00000001,zz&formato=json")).structuredContent;
+  assert.deepEqual(chosen.events.map((e) => e.id).sort(), ["ab00000001", "ab00000003"]);
+});
+
+test("the deployed function carries every file the view reads", () => {
+  const app = readFileSync("api/_events_app.js", "utf8"), deploy = readFileSync("scripts/deploy_aws.sh", "utf8");
+  const [, packed] = /zip -qr "\$zip" (.+)/.exec(deploy);
+  for (const [, path] of app.matchAll(/"\.\.\/(web\/[^"$]+)/g))
+    assert.ok(packed.split(" ").some((p) => path.startsWith(p)), path);
+});

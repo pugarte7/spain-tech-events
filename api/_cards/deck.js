@@ -1,0 +1,332 @@
+// The deck: which event is on top, what was chosen, the gesture and the list of the end.
+const $ = (selector, from = document) => from.querySelector(selector);
+const root = document.documentElement, deck = $("#deck"), list = $("#list"), notice = $("#notice"), near = $("#near");
+const undoButton = $("#undo"), savedButton = $("#saved");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const ID = /^[0-9a-f]{10}$/;
+
+// `events` is what the search found so far. `yes` and `no` hold ids, and `moves` is the way back.
+let events = [], known = new Map(), yes = new Set(), no = new Set(), moves = [];
+let result = null, asked = {}, context = {}, listing = false, handed = "", busy = false, started = false;
+// What surrounds the cards. A chat sets its own in chat.js, and the web page in web/cards.js.
+let host = {
+  open: null,         // (url) => Promise, or null when links work by themselves
+  hand: null,         // (events) => Promise<"sent" | "copied" | "manual">
+  more: null,         // () => Promise<tool result>
+  save() {},
+  message: () => "",
+};
+const chosen = () => [...yes].map((id) => known.get(id)).filter(Boolean);
+const remaining = () => events.filter((e) => !yes.has(e.id) && !no.has(e.id));
+
+/** A tool result becomes the deck. `add` keeps what was there, for the next page of a search. */
+function present(answer, add = false) {
+  const out = answer?.isError ? null : answer?.structuredContent, extra = answer?._meta?.["spaintechevents.com/cards"] ?? {};
+  const closest = !out?.events?.length && out?.no_match?.suggestions;
+  const found = (closest || out?.events || []).filter((e) => ID.test(e.id)).map((e) => ({ ...extra[e.id], ...e, register_url: safe(e.register_url ?? extra[e.id]?.register_url) ?? safe(e.url) }));
+  if (!add) { stop(); clear(); events = []; no.clear(); moves = []; listing = false; handed = ""; coming = null; }
+  for (const e of found) if (!events.some((x) => x.id === e.id)) { events.push(e); known.set(e.id, e); }
+  result = out ? { ...out, near: Boolean(closest) } : { failed: true };
+  if (!add) for (const id of yes) if (!known.has(id)) yes.delete(id);
+  if (!add) render();
+}
+
+// The next page of the search comes before the last cards are gone.
+let coming = null, late = false;
+function ahead(left) {
+  if (left > 4 || coming || !result?.next_offset || !host.more) return;
+  const mine = coming = host.more().then((page) => {
+    if (coming !== mine) return; // another search has started
+    if (page?.isError || !page?.structuredContent) throw new Error("no page");
+    present(page, true);
+  }).catch(() => { if (coming === mine) result.next_offset = undefined; })
+    .finally(() => { if (coming === mine) { coming = null; late = Boolean(gesture); if (!gesture && !listing) render(); } });
+}
+
+// --- The cards in the page --------------------------------------------------------------
+
+const cards = new Map();
+function cardOf(e) {
+  if (!cards.has(e.id)) {
+    deck.insertAdjacentHTML("beforeend", cardHtml(e));
+    const el = deck.lastElementChild;
+    el.inert = true;
+    cards.set(e.id, el);
+    fit(el, e);
+  }
+  return cards.get(e.id);
+}
+function clear() { cards.clear(); deck.replaceChildren(); }
+const onTop = () => (listing ? null : cards.get(remaining()[0]?.id));
+
+// One more card than the two in sight is ready, so that a fast hand never waits for it.
+let preparing;
+function prepare(left) {
+  clearTimeout(preparing);
+  preparing = setTimeout(() => {
+    if (left[2]) cardOf(left[2]);
+    const wanted = new Set([...left.slice(0, 3).map((e) => e.id), moves.at(-1)?.id]);
+    for (const [id, el] of cards) if (!wanted.has(id) && !el.classList.contains("leaving")) { cards.delete(id); el.remove(); }
+  }, 240);
+}
+
+function render(focus = "") {
+  late = false;
+  es = !(context.locale || navigator.language || "es").toLowerCase().startsWith("en");
+  root.lang = t("es", "en");
+  root.classList.toggle("dark", context.theme === "dark");
+  $("h1").textContent = title();
+  if (!started) return;
+  const left = remaining(), ended = Boolean(result) && !left.length && !coming, covered = listing || !left.length;
+  near.hidden = !result?.near || covered;
+  near.textContent = near.hidden ? "" : t("Ninguno cumple todo lo que buscas. Estos son los más parecidos.", "None matches everything you asked for. These are the closest.");
+  undoButton.innerHTML = art("undo") + t("Deshacer", "Undo");
+  undoButton.disabled = !moves.length;
+  savedButton.innerHTML = `${art("heart")}${t("Guardados", "Saved")} (${yes.size})`;
+  savedButton.setAttribute("aria-expanded", String(covered));
+  savedButton.hidden = !left.length;
+  $(".controls").hidden = !events.length;
+  list.hidden = !covered;
+  deck.classList.toggle("covered", covered);
+  const [e, next] = covered ? [] : left;
+  if (e) { cardOf(e); if (next) cardOf(next); }
+  for (const [id, el] of cards) {
+    el.inert = id !== e?.id;
+    el.classList.toggle("top", id === e?.id);
+    el.classList.toggle("next", id === next?.id);
+  }
+  deck.style.height = e ? cards.get(e.id).offsetHeight + "px" : "";
+  if (covered) {
+    list.innerHTML = !result || (!left.length && coming) ? `<p class="empty">${t("Buscando eventos…", "Finding events…")}</p>` : events.length ? savedHtml(ended) : nothing();
+    if (events.length && result) $("h2", list)?.focus({ preventScroll: true });
+  } else {
+    list.replaceChildren();
+    if (focus) cards.get(e.id).querySelector(focus)?.focus({ preventScroll: true });
+    prepare(left);
+  }
+  ahead(left.length);
+}
+
+/** What the search was, for whoever hears the page instead of seeing it. */
+function title() {
+  const where = asked.city || asked.province || asked.region, online = /^(true|1|yes|si|sí)$/i.test(asked.online ?? "");
+  return t("Eventos", "Events") + (asked.query ? t(" de ", " about ") + asked.query : "") + (online ? " online" : where ? t(" en ", " in ") + upper(String(where)) : t(" en España", " in Spain"));
+}
+const nothing = () => (result.failed
+  ? `<h2 tabindex="-1">${t("No se han podido cargar los eventos", "The events could not be loaded")}</h2><p class="empty">${t("Inténtalo otra vez en un momento.", "Try again in a moment.")}</p>`
+  : `<h2 tabindex="-1">${t("No hay eventos con esa búsqueda", "No events match that search")}</h2><p class="empty">${t("Prueba con otro tema u otra ciudad.", "Try another subject or city.")}</p>`);
+
+function savedHtml(ended) {
+  const saved = chosen(), items = saved.map((e) => {
+    const where = e.online ? "Online" : place(e).city, date = text([where, when(e)].filter(Boolean).join(" · ")).replace(/\d\d:\d\d (?:a|to) \d\d:\d\d/, '<span class="clock">$&</span>');
+    const know = warning(e), inside = `${text(titleOf(e))}${e.register_url ? ` ${art("link")}` : ""}<span class="when">${date}</span>${know ? `<span class="warning">${esc(know)}</span>` : ""}`;
+    return `<li>${e.register_url ? `<a ${link(e)}>${inside}</a>` : `<span>${inside}</span>`}${creditOf(e)}</li>`;
+  }).join("");
+  const none = `<p class="empty">${art("heart")}${ended ? t("No has guardado ningún evento.", "You have not saved any event.") : t("Los eventos que marques con el corazón aparecerán aquí.", "The events you mark with the heart will appear here.")}</p>`;
+  return `<h2 tabindex="-1">${t("Guardados", "Saved")} (${saved.length})</h2>
+    ${items ? `<ol>${items}</ol>` : none}
+    <div class="actions">${saved.length && host.hand ? handHtml(saved) : ""}
+      <button class="button" type="button" data-do="${ended ? "again" : "deck"}">${ended ? t("Empezar de nuevo", "Start again") : t("Seguir viendo eventos", "Keep looking")}</button></div>`;
+}
+// The agent signs the person up. Where the message cannot be sent, it is copied and the person pastes it.
+function handHtml(saved) {
+  if (handed === "sent") return `<p class="done" role="status">${t("Tu agente ya tiene la lista. Sigue en el chat.", "Your agent has the list. Carry on in the chat.")}</p>`;
+  const note = handed === "copied" ? `<p class="done" role="status">${t("Copiado. Pégalo en el chat con tu agente y te apuntará.", "Copied. Paste it into the chat with your agent and it will sign you up.")}</p>`
+    : handed === "manual" ? `<p class="done" role="status">${t("Copia este texto y pégalo en el chat con tu agente.", "Copy this text and paste it into the chat with your agent.")}</p><textarea readonly aria-label="${t("Mensaje para tu agente", "Message for your agent")}">${esc(host.message(saved))}</textarea>`
+    : `<p>${t("Tu agente rellena cada inscripción y no envía nada hasta que digas que sí.", "Your agent fills in each sign-up and sends nothing until you say yes.")}</p>`;
+  const label = saved.length === 1 ? t("Apúntame a este", "Sign me up for this one") : t(`Apúntame a estos ${saved.length}`, `Sign me up for these ${saved.length}`);
+  return `${note}<button class="button main" type="button" data-do="hand" ${busy ? "disabled" : ""}>${label}</button>`;
+}
+
+// --- Choosing --------------------------------------------------------------------------------
+
+const moved = (dx) => `translate3d(${dx}px,0,0)`;
+function settle(el) {
+  el.getAnimations().forEach((a) => a.cancel());
+  el.classList.remove("leaving", "drag");
+  el.style.removeProperty("transform");
+}
+function choose(kept, dx = 0, focus = "", keyboard = false) {
+  const el = onTop(), [e] = remaining();
+  if (!el || el.querySelector(".reading")) return;
+  settle(el);
+  moves.push({ id: e.id, kept });
+  (kept ? yes : no).add(e.id);
+  handed = "";
+  host.save();
+  const calm = reduced.matches || keyboard;
+  if (!calm) {
+    el.classList.add("leaving");
+    el.animate([{ transform: moved(dx), opacity: 1 }, { transform: moved((kept ? 1 : -1) * (el.offsetWidth + 32)), opacity: 0 }],
+      { duration: 185, easing: "cubic-bezier(.32,.72,0,1)" }).onfinish = () => el.classList.remove("leaving");
+  }
+  render(focus); // the next card takes the finger from this moment
+  combo.play(moves.length, { kept, calm });
+  const [now] = remaining();
+  notice.textContent = `${kept ? t("Guardado", "Saved") : t("Descartado", "Passed")}. ${now ? titleOf(now) : t("Fin de los eventos.", "No more events.")}`;
+}
+/** Whatever was moving or open goes back to its place. */
+function stop() {
+  gesture = null;
+  combo.stop();
+  for (const el of cards.values()) { closeText(el); settle(el); }
+}
+function undo() {
+  const move = moves.pop();
+  if (!move) return;
+  stop();
+  (move.kept ? yes : no).delete(move.id);
+  handed = "";
+  listing = false;
+  host.save();
+  render();
+  notice.textContent = titleOf(known.get(move.id));
+}
+function toggleList() {
+  if (!remaining().length) return;
+  stop();
+  listing = !listing;
+  render();
+}
+function again() {
+  stop();
+  for (const e of events) { yes.delete(e.id); no.delete(e.id); }
+  moves = [];
+  handed = "";
+  host.save();
+  render();
+}
+async function hand() {
+  busy = true;
+  render();
+  handed = await host.hand(chosen()).catch(() => "manual");
+  busy = false;
+  render();
+  $("textarea", list)?.select();
+}
+
+// --- The gesture --------------------------------------------------------------------------------
+
+// The card is the finger: 1:1, with no easing. Past a quarter of its width, or flicked, it goes.
+// Touch events and not pointer events: inside a chat's frame on iOS the last touchend can come
+// with no points, so the finger is known by its identifier and the last move counts.
+const FAR = .25, FLICK = .48, CUT = 12; // of the width, px/ms, px
+let gesture = null, noClickUntil = 0;
+function grab(event, point, id) {
+  const el = onTop();
+  if (gesture || !el || !event.target.closest(".top") || event.target.closest("a, .choices, .reading")) return;
+  noClickUntil = 0;
+  const from = el.getBoundingClientRect().left - deck.getBoundingClientRect().left; // caught on its way back
+  settle(el);
+  el.style.transform = moved(from);
+  gesture = { el, id, sideways: false, from, x: point.clientX, y: point.clientY, dx: from, dy: 0, track: [{ x: point.clientX, t: event.timeStamp }] };
+}
+function drag(event, point) {
+  const g = gesture;
+  if (!g) return;
+  const dx = point.clientX - g.x, across = Math.abs(dx);
+  g.dy = Math.abs(point.clientY - g.y);
+  if (!g.sideways) {
+    if (Math.max(across, g.dy) < 6) {
+      // iOS listens best to the first moves: a clear one keeps the page from scrolling.
+      if (across >= 4 && across > 1.5 * g.dy && event.cancelable) event.preventDefault();
+      return;
+    }
+    if (g.dy >= across) return release(event, "back"); // the page scrolls
+    g.sideways = true;
+    g.el.classList.add("drag");
+    if (event.type === "pointermove") deck.setPointerCapture(g.id);
+  }
+  if (event.cancelable) event.preventDefault();
+  g.dx = g.from + dx;
+  g.el.style.transform = moved(g.dx);
+  g.track.push({ x: point.clientX, t: event.timeStamp });
+  while (g.track.length > 2 && event.timeStamp - g.track[0].t > 95) g.track.shift();
+}
+/** `how`: "up", the finger let go; "cut", the app around the page took the touch; "back", neither. */
+function release(event, how = "up") {
+  const g = gesture;
+  if (!g) return;
+  gesture = null;
+  if (g.sideways) noClickUntil = performance.now() + 320;
+  const first = g.track[0], last = g.track.at(-1), far = Math.abs(g.dx), side = Math.sign(g.dx);
+  const speed = side * (last.x - first.x) / Math.max(12, event.timeStamp - first.t);
+  const goes = how === "up" ? far >= g.el.offsetWidth * FAR || (far >= 18 && speed > FLICK && event.timeStamp - last.t < 90)
+    // Nobody let go and no more of this touch will come: a clear sideways move was a swipe.
+    : how === "cut" && far >= CUT && far > 1.2 * g.dy && speed >= 0;
+  settle(g.el);
+  if (g.sideways && goes) return choose(g.dx > 0, g.dx);
+  if (far && !reduced.matches) g.el.animate([{ transform: moved(g.dx) }, { transform: moved(0) }], { duration: 235, easing: "cubic-bezier(.22,1.32,.42,1)" });
+  if (late) render(); // more events came while the finger was down
+}
+
+const touch = (points) => [...points].find((point) => point.identifier === gesture?.id);
+deck.addEventListener("touchstart", (event) => {
+  if (event.touches.length !== 1) return release(event, "back");
+  grab(event, event.touches[0], event.touches[0].identifier);
+}, { passive: true });
+deck.addEventListener("touchmove", (event) => { const point = touch(event.touches); if (point) drag(event, point); }, { passive: false });
+deck.addEventListener("touchend", (event) => { if (gesture && !touch(event.touches)) release(event); });
+deck.addEventListener("touchcancel", (event) => release(event, "cut"));
+const mouse = (event) => event.pointerType !== "touch" && event.pointerId === gesture?.id;
+deck.addEventListener("pointerdown", (event) => { if (event.pointerType !== "touch" && event.button === 0) grab(event, event, event.pointerId); });
+addEventListener("pointermove", (event) => { if (mouse(event)) drag(event, event); });
+addEventListener("pointerup", (event) => { if (mouse(event)) release(event); });
+addEventListener("pointercancel", (event) => { if (mouse(event)) release(event, "back"); });
+
+deck.addEventListener("click", (event) => {
+  const el = onTop();
+  if (!el) return;
+  if (event.target.closest(".more")) { if (performance.now() > noClickUntil) openText(el, remaining()[0]); }
+  else if (event.target.closest(".back")) closeText(el);
+  else if (event.target.closest(".choices button")) {
+    const kept = Boolean(event.target.closest(".keep")), keyboard = !event.detail;
+    choose(kept, 0, keyboard ? (kept ? ".keep" : ".pass") : "", keyboard);
+  }
+});
+document.addEventListener("click", (event) => {
+  const anchor = event.target.closest("a[href]");
+  if (!anchor || !host.open) return;
+  event.preventDefault();
+  host.open(anchor.href).catch(() => { notice.textContent = t("El chat no ha podido abrir el enlace.", "The chat could not open the link."); });
+});
+undoButton.addEventListener("click", undo);
+savedButton.addEventListener("click", toggleList);
+list.addEventListener("click", (event) => ({ deck: toggleList, again, hand })[event.target.closest("[data-do]")?.dataset.do]?.());
+addEventListener("keydown", (event) => {
+  if (event.altKey || event.metaKey || event.ctrlKey || event.repeat || gesture || event.target.closest?.("input, textarea")) return;
+  if (event.key === "Escape") { if (listing) toggleList(); else closeText(onTop()); }
+  if (!listing && ["ArrowRight", "ArrowLeft"].includes(event.key)) {
+    event.preventDefault();
+    choose(event.key === "ArrowRight", 0, "", true);
+  }
+});
+
+// --- Size ------------------------------------------------------------------------------------------
+
+let wide = 0, high = 640;
+function refit() {
+  stop();
+  for (const [id, el] of cards) fit(el, known.get(id));
+  render();
+}
+/** The room a chat gives, if it says so. Under 520 px the card would lose its text, so the frame scrolls. */
+function setHigh(most) {
+  const next = most > 0 ? Math.max(520, Math.min(640, most - 24 - 52)) : 640;
+  if (next === high) return;
+  high = next;
+  root.style.setProperty("--high", high + "px");
+  if (started) refit();
+}
+addEventListener("resize", () => {
+  if (!started || wide === deck.offsetWidth) return;
+  wide = deck.offsetWidth;
+  refit();
+});
+reduced.addEventListener("change", combo.stop);
+// The text is measured, so it waits for its fonts.
+Promise.allSettled(['400 24px Fraunces', '400 16px "DM Sans"', '700 16px "DM Sans"'].map((font) => document.fonts.load(font))).then(() => {
+  started = true;
+  wide = deck.offsetWidth;
+  render();
+});

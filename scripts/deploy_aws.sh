@@ -40,7 +40,7 @@ aws cloudfront wait invalidation-completed --distribution-id "$AWS_DISTRIBUTION"
 # imports it from. package.json says they are modules.
 zip="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/ste-function.zip"
 rm -f "$zip"
-zip -qr "$zip" api data/municipalities.json ops/aws/handler.mjs package.json
+zip -qr "$zip" api web/fonts data/municipalities.json ops/aws/handler.mjs package.json
 aws lambda update-function-code --function-name ste-web --zip-file "fileb://$zip" --query CodeSha256 --output text > /dev/null
 aws lambda wait function-updated-v2 --function-name ste-web
 echo "Deployed: site uploaded, edge invalidated, function updated."

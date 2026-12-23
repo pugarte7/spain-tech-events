@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spain Tech Events</title>
+<style>
+/* __DISPLAY_LICENSE__ */
+@font-face { font-family:Fraunces; font-weight:400; src:url(data:font/woff2;base64,__DISPLAY_FONT__) format("woff2"); }
+/* __TEXT_LICENSE__ */
+@font-face { font-family:"DM Sans"; font-weight:100 1000; src:url(data:font/woff2;base64,__TEXT_FONT__) format("woff2"); }
+__STYLES__
+</style>
+</head>
+<body>
+<main>
+  <h1 class="sr">Spain Tech Events</h1>
+  <section class="view">
+    <p id="near" class="near" hidden></p>
+    <div class="stack">
+      <div id="deck"></div>
+      <section id="list"></section>
+      <div id="combo" aria-hidden="true"></div>
+    </div>
+    <div class="controls" hidden>
+      <button id="undo" type="button" disabled></button>
+      <button id="saved" type="button" aria-controls="list" aria-expanded="false"></button>
+    </div>
+    <p id="notice" class="sr" role="status"></p>
+  </section>
+</main>
+<script>
+"use strict";
+__SCRIPTS__
+</script>
+</body>
+</html>

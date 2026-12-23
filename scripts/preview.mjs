@@ -37,6 +37,7 @@ const server = createServer(async (req, res) => {
     res.end();
   }
 });
-server.listen(Number(process.env.PORT ?? 4189), "127.0.0.1", () => {
+// HOST=0.0.0.0 lets a phone on the same network open it.
+server.listen(Number(process.env.PORT ?? 4189), process.env.HOST ?? "127.0.0.1", () => {
   console.log("http://127.0.0.1:" + server.address().port + "/");
 });

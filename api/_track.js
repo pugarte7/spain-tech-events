@@ -1,4 +1,3 @@
-// Vendored from spanish-top-tech-companies (api/_track.js); only the token differs.
 // Server-side events for PostHog: what no browser sends, the agents calling /mcp.
 // A file whose name starts with "_" answers no address: it is only imported.
 //

@@ -1,6 +1,5 @@
-// Vendored from spanish-top-tech-companies (api/_classify.js): place names, the
-// keyword vocabulary and how a text is read for them. Change it there first;
-// what is specific to events lives in api/_events.js.
+// Place names, the keyword vocabulary and how a text is read for them. What is
+// specific to events lives in api/_events.js.
 //
 // What a job posting is: its likely roles, the level its title names, the years
 // of experience its text asks for, the Spanish regions its location names and

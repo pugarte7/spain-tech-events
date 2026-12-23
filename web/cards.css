@@ -1,0 +1,10 @@
+/* What /tarjetas/ adds to the view of the chats (api/_events_app.html): the search, under the cards. */
+main { padding:max(12px,env(safe-area-inset-top)) env(safe-area-inset-right) max(28px,env(safe-area-inset-bottom)) env(safe-area-inset-left); }
+#search { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; width:min(358px,100% - 32px); margin:22px auto 0; padding-top:22px; border-top:1px solid var(--hairline); }
+#search label { display:grid; gap:4px; color:var(--soft); font-size:14px; }
+/* 16px: under it iOS zooms the page when the field takes the focus. */
+#search input { width:100%; min-width:0; height:46px; padding:0 14px; appearance:none; border:2px solid var(--ink); border-radius:23px; color:var(--ink); background:white; font:400 16px/1.2 "DM Sans",system-ui,sans-serif; text-overflow:ellipsis; }
+#search input::-webkit-search-cancel-button { display:none; }
+#search .button { grid-column:1/-1; }
+.home { display:block; width:fit-content; margin:20px auto 0; padding:12px; color:var(--soft); font-size:15px; }
+@media (min-width:800px) { main { padding-block:clamp(16px,3.8vh,44px) 40px; } }

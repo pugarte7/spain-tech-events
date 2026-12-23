@@ -3,6 +3,8 @@
 import { cpSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { cardsPage } from "../api/_events_app.js";
+import { CARDS_PATH } from "../api/_show.js";
 import { githubStars } from "../api/stars.js";
 import { landing, english } from "./landing.mjs";
 
@@ -18,6 +20,8 @@ const html = landing(readFileSync(home, "utf8"), index, { stars });
 writeFileSync(home, html);
 mkdirSync(join(dest, "en"), { recursive: true });
 writeFileSync(join(dest, "en/index.html"), english(html));
+mkdirSync(join(dest, CARDS_PATH), { recursive: true });
+writeFileSync(join(dest, CARDS_PATH, "index.html"), cardsPage());
 mkdirSync(join(dest, "api/v1"), { recursive: true });
 copyFileSync(data, join(dest, "api/v1/events.json"));
 const skills = join(dest, ".well-known/skills");

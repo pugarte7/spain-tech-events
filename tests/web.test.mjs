@@ -62,7 +62,9 @@ test("the setup page has one MCP link, one rotating agent slot and a discoverabl
   assert.equal(md,readFileSync("skills/spain-tech-events/SKILL.md","utf8"));
   assert.ok(md.includes(skill.description));
   assert.ok(clients.every(name => md.includes(name)));
-  assert.deepEqual([...new Set(md.match(/https:\/\/[^\s"`]+/g))],[url]);
+  const urls = [...new Set(md.match(/https:\/\/[^\s"`]+/g))];
+  assert.ok(urls.includes(url) && urls.every((u) => new URL(u).origin === new URL(url).origin));
+  assert.ok(md.indexOf("/api/events?q=") < md.indexOf("mcp add"), "searching comes before installing");
 });
 
 const template = '<!-- facts --><!-- examples --><span data-stars hidden></span>';
@@ -127,6 +129,7 @@ test("the FAQ contains native disclosures with Spanish and English questions and
   const faq = html.match(/<section id="faq"[^>]*>([\s\S]+?)<\/section>/)[1];
   const details = [...faq.matchAll(/<details>([\s\S]+?)<\/details>/g)];
   assert.equal(details.length,7);
+  assert.match(faq, /href="\/\.well-known\/skills\/spain-tech-events\/SKILL\.md"/, "how to install it, for whoever asks");
   for (const [,item] of details) {
     assert.match(item, /<summary data-en="[^"]+">[^<]+<\/summary>/);
     assert.match(item, /<p(?:>| )(?:<span )?data-en="[^"]+">[^<]+/);
