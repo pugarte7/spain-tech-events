@@ -1,0 +1,142 @@
+{
+ "venues": [
+  {
+   "id": "wfcs",
+   "name": "IEEE WFCS",
+   "full_name": "IEEE International Conference on Factory Communication Systems",
+   "type": "conference",
+   "next": {
+    "abstract": null,
+    "submission": "2027-01-11",
+    "submission_closes_utc": "2027-01-12T11:59Z",
+    "notification": "2027-02-22",
+    "submission_month": null,
+    "estimated": false,
+    "tentative": false
+   },
+   "conference": {
+    "start": "2027-04-20",
+    "end": "2027-04-23",
+    "location": "Bilbao, Spain",
+    "month": null,
+    "estimated": false
+   },
+   "website": "https://wfcs2027.ieee-ies.org/"
+  },
+  {
+   "id": "asta",
+   "name": "ASTA",
+   "full_name": "Workshop on Agentic AI in Software Testing and Automation",
+   "type": "workshop",
+   "next": {
+    "abstract": null,
+    "submission": "2027-02-04",
+    "submission_closes_utc": "2027-02-05T11:59Z",
+    "notification": "2027-03-04",
+    "submission_month": null,
+    "estimated": false,
+    "tentative": false
+   },
+   "conference": {
+    "start": "2027-05-17",
+    "end": "2027-05-21",
+    "location": "San Sebastian, Spain (IEEE ICST 2027)",
+    "month": null,
+    "estimated": false
+   },
+   "website": "https://conf.researchr.org/home/icst-2027/asta-2027"
+  },
+  {
+   "id": "simcot",
+   "name": "SimCoT",
+   "full_name": "Special Session on Simulation of Distributed Systems across the Cloud-to-Thing Continuum (PDP 2027)",
+   "type": "workshop",
+   "next": {
+    "abstract": null,
+    "submission": "2027-11-16",
+    "submission_closes_utc": "2027-11-17T11:59Z",
+    "notification": "2027-12-14",
+    "submission_month": null,
+    "estimated": true,
+    "tentative": false
+   },
+   "conference": {
+    "start": "2027-03-17",
+    "end": "2027-03-19",
+    "location": "Barcelona, Spain (with PDP 2027)",
+    "month": null,
+    "estimated": false
+   },
+   "website": "https://iotcloud.sed.inf.szte.hu/simcot/"
+  },
+  {
+   "id": "iccbdc",
+   "name": "ICCBDC",
+   "full_name": "International Conference on Cloud and Big Data Computing",
+   "type": "conference",
+   "next": {
+    "abstract": null,
+    "submission": "2027-02-15",
+    "submission_closes_utc": "2027-02-16T11:59Z",
+    "notification": "2027-03-15",
+    "submission_month": null,
+    "estimated": false,
+    "tentative": false
+   },
+   "conference": {
+    "start": "2027-06-24",
+    "end": "2027-06-26",
+    "location": "University of Alcala, Madrid, Spain",
+    "month": null,
+    "estimated": false
+   },
+   "website": "https://www.iccbdc.org/"
+  },
+  {
+   "id": "icimp",
+   "name": "ICIMP",
+   "full_name": "IARIA International Conference on Internet Monitoring and Protection",
+   "type": "conference",
+   "next": {
+    "abstract": null,
+    "submission": "2027-12-04",
+    "submission_closes_utc": "2027-12-05T11:59Z",
+    "notification": "2028-01-03",
+    "submission_month": null,
+    "estimated": true,
+    "tentative": false
+   },
+   "conference": {
+    "start": "2027-03-07",
+    "end": "2027-03-11",
+    "location": "Barcelona, Spain",
+    "month": null,
+    "estimated": false
+   },
+   "website": "https://www.iaria.org/conferences2026/ICIMP26.html"
+  },
+  {
+   "id": "vldb",
+   "name": "VLDB",
+   "full_name": "International Conference on Very Large Data Bases",
+   "type": "conference",
+   "next": {
+    "abstract": "2026-12-25",
+    "submission": "2027-01-01",
+    "submission_closes_utc": "2027-01-02T01:00Z",
+    "notification": "2027-02-01",
+    "submission_month": null,
+    "estimated": false,
+    "tentative": false
+   },
+   "conference": {
+    "start": "2027-08-23",
+    "end": "2027-08-27",
+    "location": "Athens, Greece",
+    "month": null,
+    "estimated": false
+   },
+   "website": "https://vldb.org/2027/"
+  }
+ ]
+}

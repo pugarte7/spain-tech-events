@@ -164,6 +164,9 @@ determines which one provides the primary link.
 | Hackathon Hub | `llms-full.txt`, events in Spain |
 | WordCamp Central | Spanish WordCamps and expected attendance from its public API |
 | Conference sites | the home page of each active conference in Community Builders' directory and of a hand-kept list of university hackathons, read for its next date |
+| Congresses | the own sites of 28 congresses that no directory lists, each read for its next date and place, and the [TechMeetups](https://techmeetups.com/) job fairs |
+| Trade fair venues | the public calendars of [Fira de Barcelona](https://www.firabarcelona.com/), [BEC](https://bilbaoexhibitioncentre.com/evento/calendario-de-eventos/), [IFEMA](https://www.ifema.es/calendario/tecnologia), [FYCMA](https://fycma.com/) and [Palacio de Congresos de Valencia](https://www.palcongres-vlc.com/), kept when the title names technology |
+| Research conferences | editions held in Spain from three open lists: [ccfddl](https://github.com/ccfddl/ccf-deadlines) (MIT), [venue-radar](https://github.com/gon-uri/venue-radar) (MIT) and [conference-radar](https://conference-radar.github.io/) |
 | developers.events | its open list of developer conferences, with calls for papers |
 | confs.tech | its open data on GitHub, with calls for papers |
 | dev.events | the Spain page (JSON-LD) |

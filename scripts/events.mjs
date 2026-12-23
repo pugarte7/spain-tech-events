@@ -180,7 +180,7 @@ const COMMON = new Set(["meetup", "charla", "charlas", "taller", "talleres", "ev
   "hackathon", "hackaton", "summit", "congreso", "congress", "jornadas", "conf", "day", "days", "tech", "europe", "spain", "espana",
   "global", "world", "international", "open", "edition", "networking", "session", "sesion", "the", "and", "con", "para", "for", "with",
   "del", "los", "las", "una", "how", "como"]);
-const DIRECTORIES = new Set(["developers.events", "confs.tech", "dev.events", "eventos.wiki", "hackathonhub", "mlh", "wordcamp", "conference-sites", "confwatch", "techconf"]);
+const DIRECTORIES = new Set(["developers.events", "confs.tech", "dev.events", "eventos.wiki", "hackathonhub", "mlh", "wordcamp", "conference-sites", "confwatch", "techconf", "congresses", "venues", "research"]);
 const compactTitle = (title) => norm(title).replace(/artificial intelligence/g, "ai").replace(/machine learning/g, "ml").replace(/[^a-z0-9+#]/g, "");
 const minute = (iso) => Math.floor(Date.parse(iso) / 60_000);
 const slot = (e) => e.start.includes("T") ? minute(e.start) : e.date;

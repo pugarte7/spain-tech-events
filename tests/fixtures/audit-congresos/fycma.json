@@ -1,0 +1,28 @@
+{
+ "events": [
+  {
+   "id": 744633,
+   "title": "H&#038;T, Salón de Innovación en Hostelería",
+   "start_date": "2027-02-08 00:00:00",
+   "end_date": "2027-02-10 23:59:59",
+   "website": "www.salonhyt.com",
+   "url": "https://fycma.com/evento/ht-salon-de-innovacion-en-hosteleria-2027/"
+  },
+  {
+   "id": 744653,
+   "title": "Foro Transfiere",
+   "start_date": "2027-03-10 00:00:00",
+   "end_date": "2027-03-12 23:59:59",
+   "website": "www.forotransfiere.com",
+   "url": "https://fycma.com/evento/foro-transfiere-2027/"
+  },
+  {
+   "id": 758718,
+   "title": "AOTEC27",
+   "start_date": "2027-04-29 00:00:00",
+   "end_date": "2027-04-30 23:59:59",
+   "website": "https://feria.aotec.es/",
+   "url": "https://fycma.com/evento/aotec27-fycma/"
+  }
+ ]
+}
