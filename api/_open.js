@@ -201,7 +201,8 @@ function entry(event) {
   const join = event.register_url ?? event.url;
   return `<li><strong>${esc(event.title)}</strong><br>
 ${esc([when(event), where, price(event), STATUS[event.registration], elsewhere(event)].filter(Boolean).join(". "))}<br>
-${event.organizer ? `Organiza ${esc(event.organizer)}<br>\n` : ""}Apuntarse: ${link(join)}${event.url && event.url !== join ? `<br>\nFicha: ${link(event.url)}` : ""}</li>`;
+${event.organizer ? `Organiza ${esc(event.organizer)}<br>\n` : ""}Apuntarse: ${link(join)}${event.url && event.url !== join ? `<br>\nFicha: ${link(event.url)}` : ""}${
+    event.credits ? `<br>\nFuente: ${event.credits.map((c) => `${esc(c.name)}, ${link(c.url)}`).join("; ")}` : ""}</li>`;
 }
 
 export function eventsPage(origin, search, { events = [], total = 0, first = 1, note, next, asOf, courses }) {

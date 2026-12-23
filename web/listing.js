@@ -85,4 +85,9 @@ export async function listing(container, query, t) {
     links.append(ics);
   }
   container.append(links);
+  if (record.credits) {
+    const credit = node("p", t("Fuente: ","Source: "));
+    record.credits.forEach((list, i) => credit.append(i ? ", " : "", link(list.name, list.url)));
+    container.append(credit);
+  }
 }

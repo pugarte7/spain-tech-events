@@ -1,5 +1,6 @@
 // Search on the public index, shared by the HTTP and stdio MCP servers.
 // Evaluate dates when the person asks, even on a delayed or cached index.
+import { creditsOf } from "./_credits.js";
 import { KEYWORD_FORMS, KEYWORD_WORDS, QUERY_KEYWORD, plainWords, words } from "./_classify.js";
 import { REGIONS, SIZES, TOPIC_NAMES, TYPE_NAMES, canonicalCity as cityName, dayOf, norm, regionNamed, regionOf } from "./_events.js";
 import { distanceKm, municipality, municipalitiesNamed, provinceOf } from "./_municipalities.js";
@@ -149,7 +150,7 @@ function staleListing(index, e) {
 }
 export function eventDetails(index, e, time = clock()) {
   return shown({ ...e, web_url: eventUrl(e.id), community_url: e.community_id ? communityUrl(e.community_id) : null,
-    registration: registrationOf(e), cfp_status: cfpStatus(e, time), source_stale: staleListing(index, e) });
+    registration: registrationOf(e), cfp_status: cfpStatus(e, time), credits: creditsOf(e), source_stale: staleListing(index, e) });
 }
 
 export function freshness(index, time = clock()) {
@@ -373,10 +374,10 @@ export function findEvents(index, args = {}, env = {}) {
     const item = eventDetails(index,e,time);
     if (!summary) return {...item, ...explain(e)};
     const { id, title, type, training, date, start, end, city, cities, region, regions, online, organizer, community_id, free,
-      price_min, currency, registration, spots_left, url, register_url, cfp_status, cfp_url, cfp_end, source, source_stale } = item;
+      price_min, currency, registration, spots_left, url, register_url, cfp_status, cfp_url, cfp_end, source, credits, source_stale } = item;
     return shown({id, title, type, training, date, start, end, city, cities, region, regions, online, organizer, community_id, free,
       price_min, currency, registration, spots_left, url, ...(register_url !== url && {register_url}),
-      cfp_status, cfp_url, cfp_end, source, source_stale, ...explain(e)});
+      cfp_status, cfp_url, cfp_end, source, credits, source_stale, ...explain(e)});
   };
   for (const name of ["from", "to", "new_since"])
     if (!blank(args[name]) && !validDay(args[name])) throw new QueryError(name + " must be a calendar date in YYYY-MM-DD");
@@ -442,7 +443,7 @@ export function findCommunities(index, args = {}, env = {}) {
     const group = byGroup.get(c.id), e = group?.next;
     return { ...shown(c), ...explain(c), web_url: communityUrl(c.id), upcoming_count: group?.count ?? 0,
       next_event: e ? shown({ id: e.id, title: e.title, date: e.date, start: e.start, city: e.city, cities: e.cities, online: e.online,
-        source: e.source, url: e.url, register_url: e.register_url, web_url: eventUrl(e.id),
+        source: e.source, credits: creditsOf(e), url: e.url, register_url: e.register_url, web_url: eventUrl(e.id),
         source_stale: staleListing(index, e) }) : null };
   }, env.all, area);
   if (index.directory?.stale) {
