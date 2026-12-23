@@ -2,9 +2,10 @@
 // price and size. Shared by scripts/events.mjs, which stores these in
 // data/events.json, and api/mcp.js, which filters on them. Files
 // starting with _ in api/ answer no address.
-import { CITIES, PLACES, REGION_NAMES, keywordsOf, plainWords, regionsOf } from "./_classify.js";
+import { CITIES, PLACES, REGION_NAMES, plainWords, regionsOf } from "./_classify.js";
+import { TOPIC_NAMES, isTech, keywordsOf, mainTopics, offTopic, relevance, topicsOf } from "./_subjects.js";
 
-export { keywordsOf };
+export { TOPIC_NAMES, isTech, keywordsOf, mainTopics, offTopic, relevance, topicsOf };
 export const norm = (s) => String(s ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
 // --- Kind ----------------------------------------------------------------------------
@@ -15,61 +16,45 @@ const HACKATHON = /hackath?on|hackaton|\bhack ?(day|night|week|fest)|datathon|id
 const TYPES = [
   ["tedx", TEDX],
   ["hackathon", HACKATHON],
-  ["competition", /\bolimpiad[ae]s? (?:de )?informatic|\bfirst lego league\b/],
-  ["conference", /summit|conference|congreso|congress|\bconf\b|[a-z]conf\b|[a-z]con\b(?=( europe| 20\d\d|\.tech|$))|\bcon\b(?=( 20\d\d|$))|devfest|kubecon|jornadas?|symposium|simposio|forum\b|foro\b|demo day|\bdays?\b europe|devopsdays|saturday|bootcamp (\w+ ){0,4}20\d\d|\bexpo\b|tech show|\bfest\b|codemotion|[a-z]camp\b|spring i\/o/],
-  ["workshop", /workshop|taller|bootcamp|masterclass|hands[- ]on|\bcurso\b|\bcourse\b|training|formacion|\blab\b|office hours|open day|\bkata\b|coding dojo|codelab|study group/],
-  ["talk", /charla|\btalks?\b|webinar|ponencia|fireside|\bpanel\b|mesa redonda|keynote|presentacion|ama\b|lightning/],
-  ["networking", /networking|afterwork|after work|drinks|\bbeers?\b|cervezas|\bsocial\b|\bpub\b|cafe|coffee|breakfast|desayuno|cena|dinner|mixer|brunch/],
+  ["competition", /\bolimpiad[ae]s? (?:de )?informatic|\bfirst lego league\b|\bskill contest\b/],
+  // A scientific "International Workshop on…" is a congress, and an online "Jornada" is a webinar.
+  ["conference", /\b(?:international|ifac|ieee|acm)\b[^·|]*\bworkshop\b|· workshop on\b/],
+  ["talk", /\bjornada online\b|\bwebinar\b/],
+  ["conference", /summit|conference|congreso|congress|\bconf\b|[a-z]conf\b|[a-z]con\b(?=( europe| 20\d\d|\.tech|$))|\bcon\b(?=( 20\d\d|$))|devfest|kubecon|jornad[ae]s?|xornadas?|symposium|simposio|forum\b|foro\b|\bferia\b|demo day|\bdays?\b europe|devopsdays|saturday|bootcamp (\w+ ){0,4}20\d\d|\bexpo\b|tech show|\bfest\b|codemotion|[a-z]camp\b|spring i\/o/],
+  ["workshop", /workshop|taller|bootcamp|masterclass|hands[- ]on|\bcursos?\b|\bcurs\b|\bcourse\b|training|formacion|formativa|\blab\b|office hours|open day|\bkata\b|coding dojo|codelab|study group|(?:winter|summer) school/],
+  ["meetup", /\b(?:weekly|monthly|semanal|mensual)\b.*\btalks\b/],
+  ["talk", /charla|\btalks?\b|ponencia|fireside|fireplace chat|\bpodcast\b|\bpanel\b|mesa redonda|coloquio|tertulia|tertulies amb|keynote|presentaci(?:on|o)\b|\bama\b|ask (?:us|me) anything|lightning/],
+  ["networking", /networking|afterwork|after work|drinks|\bbeers?\b|cervezas|birras|\bcanas\b|\bsocial\b|\bpub\b|cafe|coffee|breakfast|desayuno|\bcena\b|dinner|mixer|brunch|christmas|navidad|\bxmas\b|verbena|in the park/],
   ["meetup", /meet ?up|quedada|encuentro|community|comunidad|user group|\bgdg\b/],
 ];
-export const TYPE_NAMES = [...TYPES.map(([name]) => name), "event"];
-export function typeOf(text, fallback = "event") {
-  const t = norm(text);
+export const TYPE_NAMES = [...new Set(TYPES.map(([name]) => name)), "event"];
+// What a description says of the format, for a title that says none or only "meetup".
+const JUST_PEOPLE = /quedada informal|(?:relaxed|casual|friendly) (?:evening|meetup|gathering|get-?together|conversation|chat)|over (?:a )?(?:coffee|beers?|drinks)|coffee (?:or|and) (?:a )?(?:beer|chat)|informal (?:gathering|meetup)|(?:cafe|cerveza|copas|canas)[^.]{0,30} para (?:hablar|charlar|conocer)|para (?:conocerse|conocernos|conectar)|social gathering|sin (?:charlas|ponencias)|no (?:talks|presentations|slides)|meet (?:like-?minded|other (?:women|people|founders|builders))|(?:network|connect) with/;
+const ONE_TALK = /^(?:charla|conferencia|debate|coloquio|masterclass|webinar|mesa redonda)\b|\b(?:una|la) (?:charla|conferencia|ponencia|mesa redonda|presentacion)\b|\b(?:this is a|join us for a) (?:talk|presentation|discussion)\b|\bin this (?:talk|webinar|episode)\b/;
+const HANDS_ON = /\btaller practico\b|\bun taller\b|\bhands-on\b|\b(?:in this|online|practical) workshop\b|\bintensive\b[^.]{0,30}\bcourse\b|\baprende a (?:construir|crear|usar|montar|programar)\b/;
+// "TLP Tenerife 2027": a name and its year, and nothing else, is an edition of something yearly.
+const EDITION = /^[^:|?¿,]{3,45} 20[2-9]\d$/;
+
+/** The kind of an event: what its title says, then its source, then its description. */
+export function typeOf(title, fallback = "event", description = "") {
   // A hackathon directory knows the format even if the title says "Workshop".
   if (fallback === "hackathon" || fallback === "tedx" || fallback === "competition") return fallback;
-  return TYPES.find(([, re]) => re.test(t))?.[0] ?? fallback;
+  const t = norm(title), said = TYPES.find(([, re]) => re.test(t))?.[0];
+  const text = norm(description);
+  if (said === "meetup") return fallback === "conference" ? fallback : JUST_PEOPLE.test(text) && !ONE_TALK.test(text) ? "networking" : said;
+  if (said) return said;
+  if (fallback !== "event" && fallback !== "meetup") return fallback;
+  if (EDITION.test(t)) return "conference";
+  if (HANDS_ON.test(text)) return "workshop";
+  if (ONE_TALK.test(text)) return "talk";
+  return fallback === "event" && /\?/.test(t) ? "talk" : fallback;
 }
 
-// --- Topics --------------------------------------------------------------------------
-
-// Coarse subjects, for browsing; the fine vocabulary is _classify.js KEYWORDS.
-const TOPICS = {
-  ai: /\b(ai|ia|llms?|genai|gen ai|machine learning|ml|deep learning|agents?|agentes?|claude|openai|chatgpt|gpt|gemini|copilot|rag|mcp|inteligencia artificial|intel.ligencia artificial|adimen artifizial\w*|artificial intelligence|mlops|nlp|computer vision|vibe ?coding)\b/,
-  data: /\b(data|datos|analytics|big data|sql|dbt|databricks|snowflake|spark|kafka|power bi|business intelligence|tableau|data ?science|data engineering|postgres(ql)?)\b/,
-  web: /\b(javascript|typescript|react|vue|angular|svelte|node(js)?|frontend|front-end|css|html|web ?dev|next\.?js|wordpress|drupal|shopify|woocommerce|php|laravel|symfony|django|rails)\b/,
-  mobile: /\b(android|ios|swift|kotlin|flutter|react native|mobile)\b/,
-  cloud: /\b(cloud|aws|azure|gcp|google cloud|kubernetes|k8s|docker|devops|sre|platform engineering|serverless|terraform|observability|cloud ?native|infra(structure)?)\b/,
-  security: /\b(security|seguridad|ciber ?seguridade?|ciberseguretat|zibersegurtasuna?|cyber ?security|ciberataques?|hacking|hackea(n|r|do|da)?|pentest(ing)?|owasp|infosec|ctf|red team)\b/,
-  blockchain: /\b(blockchain|crypto|cripto|web3|ethereum|evm|bitcoin|solana|defi|nft)\b/,
-  product: /\b(product management|product manager|product (leaders?|people|ops)|producto digital|ux|ui|design system|diseno de producto|product design|agile|scrum|kanban|no-?code|low-?code|power platform|salesforce|atlassian|jira)\b/,
-  startups: /\b(startups?|founders?|emprend\w+|venture|vc|inversores?|investors?|pitch|demo day|saas|fundrais\w+)\b/,
-  gamedev: /\b(game ?dev|game (creators|developers|designers?)|videojuegos?|unity|unreal|godot|game jam|gaming)\b/,
-  // .NET, C# and C++ start or end on a symbol, where \b does not hold.
-  languages: /\b(python|java|golang|rust|scala|elixir|dotnet\w*|ruby|clojure|haskell|kotlin|spring)\b|(^|[^a-z0-9])(\.net|c#|c\+\+)(?![a-z0-9])/,
-  hardware: /\b(iot|hardware|robotic[as]?|arduino|raspberry|semiconductor\w*|chips?|embedded|quantum|cuantic\w+|drone?s?|3d printing|impresion 3d|space ?tech|aerospace)\b/,
-};
-export const TOPIC_NAMES = Object.keys(TOPICS);
-export function topicsOf(text) {
-  const t = norm(text);
-  return TOPIC_NAMES.filter((name) => TOPICS[name].test(t));
-}
-
-const GENERIC_TECH = /\b(tech|tecnolog\w+|software|developers?|desarrollador\w*|programa(cion?|dor\w*)|coding|codigo|\bcode\b|engineer\w*|ingenier\w+ (de )?(software|datos)|open ?source|hackers?|devs?|api|geeks?|informatic\w+|github|gitlab|codex|finops|devfest|codemotion|it summit|cyber(?!punk)\w*|[a-z]*jug|pydata|linux|(fin|ed|health|deep|legal|prop|climate|clean|gov|insur|reg)tech|techies|xr|realidad (virtual|aumentada)|a11y|accesibilidad web|qa|testing|istqb|e-?commerce|opentelemetry|gophers?|go (ug|user group|meetup)|nis2|make(r)?spaces?)\b/;
-const NOT_TECH = /\b(dj|tardeo|seguridad y expediente de producto|materials? sciences? and engineering|the unity reunion|tech house|techno|speed dating|(?:coffee|heartbeat) run|run club|pitch your friend|inversores sma|drinks club|running club|social run|run club|property deal network|spy soiree|experiencia culinaria|cuffing|yoga|tantra|wine|vino|hojas? de calculo|kids|ninos|ninas|philosophy|filosofia|emotional intelligence|language exchange|intercambio de idiomas)\b/;
 /** A Luma rich-text document as plain text. */
 export function mirrorText(node) {
   if (!node || typeof node !== "object") return "";
   const inner = (node.content ?? []).map(mirrorText).join("");
   return node.type === "text" ? node.text ?? "" : /paragraph|heading|list_item|bullet_list/.test(node.type ?? "") ? `${inner}\n` : inner;
-}
-
-/** A title that is never a tech event, whatever else it says. */
-export const offTopic = (title) => NOT_TECH.test(norm(title));
-
-export function isTech(text) {
-  const t = norm(text).replace(/\bj['’]ai\b/g, "");
-  if (NOT_TECH.test(t)) return false;
-  return GENERIC_TECH.test(t) || TEDX.test(t) || HACKATHON.test(t) || TOPIC_NAMES.some((name) => TOPICS[name].test(t));
 }
 
 // --- Places --------------------------------------------------------------------------

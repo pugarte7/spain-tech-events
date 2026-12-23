@@ -35,7 +35,7 @@ test("classify", () => {
   assert.equal(typeOf("Cena con founders"), "networking", "the Spanish word 'con' is not a conference");
   assert.equal(typeOf("Charla con Juan"), "talk");
   assert.deepEqual(topicsOf("Agentes de IA en AWS"), ["ai", "cloud"]);
-  assert.deepEqual(keywordsOf("Agentes de IA con Python y Kubernetes", "FastAPI and Terraform"), ["python", "fastapi", "kubernetes", "terraform", "ai"]);
+  assert.deepEqual(keywordsOf("Agentes de IA con Python y Kubernetes", "FastAPI and Terraform"), ["python", "fastapi", "kubernetes", "terraform", "ai", "ai-agents"]);
   assert.ok(isTech("Lightning Talks: Java 27"));
   assert.ok(!isTech("TUESDAY I TECH HOUSE DJ SET"));
   assert.deepEqual([regionOf("Móstoles"), regionOf(null, "Catalunya"), regionOf("Seville"), regionOf("Bizkaia"), regionOf("Murcia")],
@@ -191,7 +191,7 @@ test("a conference's own page gives its next edition, or nothing when it is uncl
   assert.deepEqual([lechazo.title, lechazo.start, lechazo.city, normalize(lechazo).type, normalize(lechazo).region], ["LechazoConf 2027", "2027-05-29", "Valladolid", "conference", "CL"]);
   const [camp] = wordcamp([{ id: 7, title: { rendered: "WordCamp Europe 2027" }, URL: "https://europe.wordcamp.org/2027/", Location: "Málaga, Spain",
     "Start Date (YYYY-mm-dd)": "1811376000", "End Date (YYYY-mm-dd)": "1811548800", "Number of Anticipated Attendees": "3000" }, { id: 8, Location: "Porto, Portugal", "Start Date (YYYY-mm-dd)": "1" }]);
-  assert.deepEqual([camp.start, camp.end, camp.city, normalize(camp).size, normalize(camp).keywords], ["2027-05-27", "2027-05-29", "Málaga", "xl", ["php"]]);
+  assert.deepEqual([camp.start, camp.end, camp.city, normalize(camp).size, normalize(camp).keywords], ["2027-05-27", "2027-05-29", "Málaga", "xl", ["php", "wordpress"]]);
 });
 
 const raw = (over = {}) => ({ source: "luma", source_id: "1", title: "Kubernetes Night", url: "https://luma.com/k8s", start: "2026-12-01T18:00:00.000Z",

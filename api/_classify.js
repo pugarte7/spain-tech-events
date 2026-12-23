@@ -6,11 +6,16 @@
 // of experience its text asks for, the Spanish regions its location names and
 // the skills, tools, industries and spoken languages its text names.
 //
+// The one addition here is at the end of KEYWORDS: the vocabulary of events
+// (_vocabulary.js), which joins the vendored one.
+//
 // Shared by scripts/jobs.mjs, which stores these in /api/v1/jobs.json when it
 // crawls (the description is read there and never stored), and api/mcp.js,
 // which filters on them and works them out itself, from the title and the
 // location, for a posting stored before they existed. Not a Vercel Function:
 // files starting with _ in api/ are not served.
+
+import { EVENT_KEYWORDS, MORE_CASED, MORE_FORMS, NOT_FORMS } from "./_vocabulary.js";
 
 export const norm = (text) => String(text ?? "").normalize("NFKD").replace(/[^\x00-\x7f]/g, "")
   .toLowerCase().replace(/-/g, " ").split(/\s+/).filter(Boolean).join(" ");
@@ -337,7 +342,7 @@ export const KEYWORDS = [
   ["elasticsearch", ["elasticsearch", "opensearch", "elastic search", "solr"]],
   ["snowflake", ["snowflake"]],
   ["databricks", ["databricks", "delta lake"]],
-  ["spark", ["apache spark", "pyspark", "spark sql", "spark streaming"], { query: ["spark"], cased: /\bSpark\b/ }],
+  ["spark", ["apache spark", "pyspark", "spark sql", "spark streaming"], { query: ["spark"], cased: /\bSpark(?= (?:SQL|Streaming|ML|on|con|with|y|and|en)\b|[,/)])/ }],
   ["hadoop", ["hadoop", "hive"]],
   ["airflow", ["airflow", "dagster", "prefect"]],
   ["dbt", ["dbt"]],
@@ -459,13 +464,18 @@ export const KEYWORDS = [
   ["italian", ["italian", "italiano"]],
   ["portuguese", ["portuguese", "portugues"]],
   ["dutch", ["dutch", "neerlandes"]],
-];
+].map(([id, forms, x]) => [id, [...forms.filter((form) => !NOT_FORMS[id]?.includes(form)), ...(MORE_FORMS[id] ?? [])],
+  { ...x, ...(MORE_CASED[id] && { cased: MORE_CASED[id] }) }]).concat(EVENT_KEYWORDS);
 
 const formsOf = ([, forms, x]) => [...forms, ...(x?.query ?? [])];
 const MAX_FORM_WORDS = Math.max(...KEYWORDS.flatMap((k) => formsOf(k).map((f) => f.split(" ").length)));
 const ORDER_OF = new Map(KEYWORDS.map(([id], i) => [id, i]));
 // A description form, and its plural, to the id it names.
-const FORM_ID = new Map(KEYWORDS.flatMap(([id, forms]) => forms.flatMap((f) => [[f, id], [`${f}s`, id], [`${f}es`, id]])));
+// One form can name two ids: a backstage talk is devops and platform-engineering.
+const FORM_ID = new Map();
+for (const [id, forms] of KEYWORDS) for (const f of forms) for (const form of [f, `${f}s`, `${f}es`]) {
+  if (!FORM_ID.get(form)?.includes(id)) FORM_ID.set(form, [...(FORM_ID.get(form) ?? []), id]);
+}
 // A query word or phrase to the id it names: the forms and the looser query forms.
 export const QUERY_KEYWORD = new Map(KEYWORDS.flatMap((k) => formsOf(k).flatMap((f) => [[f, k[0]], [`${f}s`, k[0]]])));
 // Every way a keyword is written: what a query term naming it may also match in a title.
@@ -481,8 +491,7 @@ export function keywordsOf(title, description = "") {
       let phrase = "";
       for (let n = 0; n < MAX_FORM_WORDS && i + n < tokens.length; n++) {
         phrase = n ? `${phrase} ${tokens[i + n]}` : tokens[i];
-        const id = FORM_ID.get(phrase);
-        if (id) found.add(id);
+        for (const id of FORM_ID.get(phrase) ?? []) found.add(id);
       }
     }
     const cased = String(text ?? "").normalize("NFKD").replace(/[^\x00-\x7f]/g, "");
