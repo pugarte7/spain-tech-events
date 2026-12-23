@@ -12,12 +12,15 @@ const norm = (s) => String(s ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").re
 // of an event from one that its text mentions.
 export const SPOKEN = new Set(["english", "spanish", "catalan", "french", "german", "italian", "portuguese", "dutch"]);
 // Words that name a technology and do not talk about it: French "j'ai", a foundation, a
-// networking franchise, a trade fair next door, a course that asks for no coding.
-const ASIDE = /\bj'ai\b|linux foundation|bni quantum|lego® serious play®?|lego serious play|satisfiability testing|(?:@|during|durante|semana del|alongside(?: [\p{L}]+){0,4} @?) ?(?:the |el |la semana del )?(?:mwc|mobile world congress)|\b(?:sin|sense|without|no)\s+(?:[\p{L}']+\s+){0,4}(?:programar|programaci[oó]n?|programming|coding|c[oó]digo|codi|code)(?!\p{L})/giu;
+// networking franchise, a trade fair next door, a course that asks for no coding, and
+// "in the age of digitalisation", which opens a text about anything.
+const ASIDE = /\bj'ai\b|\b(?:era de la |age of )(?:transformaci[oó]n? digital|digitalizaci[oó]n|digitalitzaci[oó]|digital transformation|digitali[sz]ation)(?!\p{L})|linux foundation|bni quantum|lego® serious play®?|lego serious play|satisfiability testing|(?:@|during|durante|semana del|alongside(?: [\p{L}]+){0,4} @?) ?(?:the |el |la semana del )?(?:mwc|mobile world congress)|\b(?:sin|sense|without|no)\s+(?:[\p{L}']+\s+){0,4}(?:programar|programaci[oó]n?|programming|coding|c[oó]digo|codi|code)(?!\p{L})/giu;
 // "Vibe coding" is one name: it does not make an evening of founders a programming event.
 const heard = (s) => String(s ?? "").replace(/[’´`]/g, "'").replace(ASIDE, " ").replace(/\bvibe[ -]cod(?=ing|e\b)/gi, "vibecod");
 /** The keyword ids a title and a text name. */
 export const keywordsOf = (title, text = "") => idsOf(heard(title), heard(text)).filter((id) => !SPOKEN.has(id));
+/** The ids a text has only in words that do not talk about them. */
+export const asidesOf = (text) => { const meant = new Set(idsOf(heard(text))); return idsOf(text).filter((id) => !meant.has(id)); };
 
 // --- Topics --------------------------------------------------------------------------
 
@@ -113,8 +116,11 @@ const NOT_TECH = new RegExp("\\b(" + [
   // Office software, other trades and thought
   "hojas? de calculo", "seguridad y expediente de producto", "materials? sciences? and engineering", "kids", "ninos", "ninas", "philosophy", "filosofia", "emotional intelligence", "renta (?:cripto|20\\d\\d)", "declaracion de la renta",
 ].join("|") + ")\\b");
-/** A title that is never a tech event, whatever else it says. */
-export const offTopic = (title) => NOT_TECH.test(norm(title));
+// Games that need no computer: a hacklab that hosts them does not make them tech,
+// a title that names a technology does.
+const PLAY = /\b(?:game nights?|(?:noches?|tardes?|nits?|torneos?) de (?:juegos|jocs)|(?:juegos?|jocs?) de (?:mesa|taula|rol|cartas)|board ?games?|billar|futbolin|ajedrez|escacs|chess)\b/;
+/** A title that is never a tech event, whoever hosts it. */
+export const offTopic = (title) => NOT_TECH.test(norm(title)) || (PLAY.test(norm(title)) && !sure(topicsOf(title)) && !namesTech(title));
 
 const TEDX = /\btedx[a-z0-9]*\b|\bted x\b/;
 const HACKATHON = /hackath?on|hackaton|\bhack ?(day|night|week|fest)|datathon|ideathon|vibeathon|buildathon|game ?jam|\bmalagajam\b|\bctf\b|\bhack(upc|udc|eps|asturias|uc3m|on|bcn)\b/;
@@ -150,7 +156,7 @@ const WORKSHOPS = /\b(hack ?labs?|hackerspaces?|maker ?spaces?|fab ?labs?)\b/;
 /** "yes", "borderline" or "no" for a title, its organiser, venue and description, and the list it comes from. */
 export function relevance({ title, organizer = "", venue = "", description = "", source = "" }) {
   const t = norm(title);
-  if (NOT_TECH.test(t)) return "no";
+  if (offTopic(title)) return "no";
   if (FROM_OUTSIDE.test(t)) return "borderline";
   const named = topicsOf(title);
   if (sure(named) || namesTech(title) || TECH_LISTS.has(source)) return "yes";
