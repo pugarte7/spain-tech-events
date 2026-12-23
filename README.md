@@ -133,18 +133,23 @@ determines which one provides the primary link.
 | Luma | tech searches around 55 cities, extra AI searches in the original ten, Madrid and Barcelona feeds and selected detail pages |
 | Luma calendars | the whole calendar of each community the directory links on Luma |
 | Luma cities | local listings without a technology tag, filtered by title or public calendar |
+| Luma calendars, more | 110 public calendars of tech communities with events in Spain that the directory does not list |
 | Meetup | public GraphQL technology search around the same 55 cities when available |
 | Meetup groups | group pages from Community Builders (CC0), recurring groups and earlier listings, independent of global search |
 | Meetup cities | technology listings in 55 search areas and a rotating sample of up to 100 newly found public groups |
-| Bevy | Google Developer Groups, CNCF, Atlassian, Salesforce, MuleSoft and other vendor community sites |
+| Meetup groups, more | the events pages of 206 active Spanish groups that the directory does not list, half of them each day |
+| Bevy | Google Developer Groups, Atlassian, Salesforce, MuleSoft, Databricks, Adobe, Startup Grind and other vendor community sites, from their chapter lists, event sitemaps and event pages |
+| Vendor agendas | [Odoo](https://www.odoo.com/event), [Global AI Community](https://globalai.community/), [Open Community Groups](https://ocgroups.dev/) (CNCF and Linux Foundation), [AI Tinkerers](https://aitinkerers.org/), [Runroom](https://www.runroom.com/eventos) and [Itnig](https://itnig.net/events) |
+| IEEE | meetings of the Spanish sections, chapters and student branches, from the public [vTools](https://events.vtools.ieee.org/) API |
+| Gancio | tech events in nine open [Gancio](https://gancio.org/) agendas, hacklabs included |
 | Exponential Fellowship | its events page, each event resolved on Luma |
-| Saraos | the events page of every community its home page links |
+| Saraos | the events page of every community that its home page or Community Builders' directory links |
 | Eventbrite | core searches daily and additional cities and keywords on a four-day cycle, first pages before second pages |
 | Global Game Jam | [Spain jam directory](https://globalgamejam.org/jam-sites/2027?country=ES), then each local venue, date and sign-up page |
 | Student competitions | [FIRST LEGO League](https://firstlegoleague.soy/), programming olympiads and [Ciberliga qualifying windows](https://web.guardiacivil.es/es/destacados/national-cyberleague/fase-clasificatoria/index.html) |
 | Regional workshops | [CyL Digital](https://www.cyldigital.es/formacion), [CeMIT](https://cemit.xunta.gal/es/formacion/formacion-presencial) and [Acelera pyme](https://www.acelerapyme.gob.es/agenda) |
 | Public training centres | dated courses of up to a month and talks at [CNTG](https://cntg.xunta.gal/es/actividades/programacion-actual), [Cibernàrium](https://cibernarium.barcelonactiva.cat/), [KZgunea](https://www.kzgunea.eus/), [SPRI](https://www.spri.eus/) and [PalmaActiva](https://palmaactiva.empleactiva.com/), without office software or self-paced courses |
-| Regional agendas | tech events in the public calendars of 45 science parks, chambers of commerce, clusters and professional associations |
+| Regional agendas | tech events in the public calendars of 46 science parks, chambers of commerce, clusters and professional associations |
 | Trade associations | [AFE](https://www.afe.es/), [Red Seguridad](https://www.redseguridad.com/agenda) and [ISMS Forum](https://ismsforum.com/eventos/) |
 | Organisers | [ONE](https://one.gob.es/es/eventos), [DIM-EDU](https://peremarques.net/innovacioneventos.htm) and dated first-party conference pages |
 | Universities | tech events in the public calendars of 38 [Symposium](https://symposium.events/) portals, and the computing courses of [UNED](https://extension.uned.es/) centres |
@@ -173,6 +178,7 @@ determines which one provides the primary link.
 | confs.tech | its open data on GitHub, with calls for papers |
 | dev.events | the Spain page (JSON-LD) |
 | Telegram | public previews of community channels and announcements with a future event date |
+| Telegram, more | five public channels that the directory does not list |
 | X (Twitter) | public announcement posts read by an optional dedicated account using `scripts/x-fetch.py` |
 
 To add a source, register a module in `lib/sources/index.mjs`. Its `crawl(http, now, previous)`
