@@ -26,7 +26,7 @@ const server = createServer(async (req, res) => {
       res.writeHead(response.status, Object.fromEntries(response.headers));
       return res.end(Buffer.from(await response.arrayBuffer()));
     }
-    const path = resolve(root, pathname === "/" ? "index.html" : "." + decodeURIComponent(pathname));
+    const path = resolve(root, "." + decodeURIComponent(pathname) + (pathname.endsWith("/") ? "index.html" : ""));
     const mime = types[extname(path)];
     if (!mime || !path.startsWith(root + sep)) return res.writeHead(404).end();
     const data = await readFile(path);

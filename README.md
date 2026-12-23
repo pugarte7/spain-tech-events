@@ -39,16 +39,19 @@ server's in-memory cache. Change the port with `PORT`. To connect a local Codex 
 
     codex mcp add spain-tech-events-local --url http://127.0.0.1:4189/mcp
 
-The connection page works without downloading the index. Switch languages with
-`?lang=en`. When an agent shares a `web_url`, the page retrieves just that result
+The connection page works without downloading the index. English is available at
+`/en/` and older `?lang=en` links still work. When an agent shares a `web_url`, the page retrieves just that result
 through MCP. Event summaries link to the publisher, registration and an iCalendar file.
 The landing page hosts Fraunces and DM Sans locally under the OFL in `web/fonts/`.
 The subtitle rotates through the agent logos, including [Muse from Meta](https://apps.apple.com/us/app/muse-from-meta/id6760173601).
-The sample prompt changes every seven seconds. The MCP link stays the same.
-Both animations respect reduced motion settings and share a pause button.
+Each build counts events separately from courses flagged with `training: true`.
+Visitors can cycle through sample questions about upcoming events. Each example
+expires when the event starts, or at local midnight for dates without a time.
+Animations respect reduced motion settings. Loops stop when the illustration
+leaves the viewport or the tab is hidden.
 The [FAQ](https://spaintechevents.com/#faq) also works without JavaScript.
-Hosted builds include the GitHub star count when
-available. Visible tabs refresh it through the cached `/api/stars` endpoint.
+Hosted builds show the GitHub star count from ten stars onwards. Visible tabs
+refresh it through the cached `/api/stars` endpoint.
 
 `.github/workflows/daily.yml` crawls every morning and commits `data/events.json`. The same
 workflow publishes that index and each push to `main` to AWS (`ops/aws`): the file at

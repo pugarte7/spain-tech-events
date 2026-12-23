@@ -1,48 +1,70 @@
-// The connection page needs neither the daily index nor a working MCP session.
-const $ = (id) => document.getElementById(id);
+// The landing page never downloads the index. Only shared listings call MCP.
+const $ = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
-const en = query.get("lang") === "en";
+const en = document.documentElement.lang === "en" || query.get("lang") === "en";
 const t = (es, english) => en ? english : es;
-const PROMPT_INTERVAL = 7000;
-document.documentElement.lang = t("es", "en");
+const home = t("/", "/en/");
+const language = document.querySelector(".language");
+const bit = $("bit");
+const another = $("another");
+const mobile = matchMedia("(max-width:640px)");
+let lastTopic, miniature, resetBubble;
 
-const language = $("language");
-language.textContent = t("English", "Español");
-language.lang = t("en", "es");
-const alternate = new URL(location.href);
-if (en) alternate.searchParams.delete("lang");
-else alternate.searchParams.set("lang", "en");
-language.href = alternate;
-language.hidden = false;
-$("tools").textContent = t("Herramientas", "Tools");
-$("brand").href = t("/", "/?lang=en");
-$("star-label").textContent = t("Danos una estrella en ", "Star us on ");
-updateStars();
+document.addEventListener("keydown", () => document.documentElement.removeAttribute("data-pointer"), true);
+document.addEventListener("pointerdown", () => document.documentElement.setAttribute("data-pointer", ""), true);
+
+// Older shared URLs use ?lang=en. The language switch links directly to the
+// two static pages and carries the current event or community across.
+if (en && document.documentElement.lang !== "en") {
+  document.documentElement.lang = "en";
+  for (const el of document.querySelectorAll("[data-en]")) {
+    if (el.tagName === "META") el.content = el.dataset.en;
+    else el.textContent = el.dataset.en;
+  }
+  language.setAttribute("aria-label", "Language");
+  $("brand").href = home;
+  $("examples").setAttribute("aria-label", "Sample conversation");
+  $("agents").querySelector('[alt="Muse"]').title = "Muse from Meta";
+}
+for (const link of language.querySelectorAll("a")) {
+  const alternate = new URL(link.href);
+  for (const name of ["event", "community"]) {
+    if (query.has(name)) alternate.searchParams.set(name, query.get(name));
+  }
+  alternate.hash = location.hash;
+  link.href = alternate;
+  if (link.lang === document.documentElement.lang) link.setAttribute("aria-current", "true");
+  else link.removeAttribute("aria-current");
+}
 
 if (query.has("event") || query.has("community")) {
-  $("setup").hidden = true;
+  $("cover").hidden = true;
   $("faq").hidden = true;
   $("listing").hidden = false;
-  $("home").href = t("/", "/?lang=en");
+  $("home").href = home;
   $("result").textContent = t("Consultando el MCP…", "Checking the MCP server…");
   const { listing } = await import("./listing.js");
   await listing($("result"), query, t);
 } else {
-  setup();
+  setupCopy();
+  setupExamples();
+  animate();
+  updateStars();
+  describeQuestions();
 }
 
 function updateStars() {
   const count = document.querySelector("[data-stars]");
-  const label = t("Danos una estrella en GitHub", "Star us on GitHub");
+  const label = $("github").querySelector(".platform").textContent;
+  const locale = t("es-ES", "en-GB");
   function show(n) {
     if (!Number.isSafeInteger(n) || n < 0) return;
-    count.textContent = n.toLocaleString(t("es-ES", "en-US"));
-    count.hidden = false;
-    const unit = n === 1 ? t("estrella", "star") : t("estrellas", "stars");
-    $("github").setAttribute("aria-label", label + ", " + count.textContent + " " + unit);
+    count.hidden = n < 10;
+    count.textContent = count.hidden ? "" : n.toLocaleString(locale, { notation: "compact", maximumFractionDigits: 0 });
+    const suffix = count.hidden ? "" : ", " + n.toLocaleString(locale) + t(" estrellas", " stars");
+    $("github").setAttribute("aria-label", label + suffix);
   }
-  $("github").setAttribute("aria-label", label);
-  if (!count.hidden) show(Number(count.textContent));
+  show(Number(count.dataset.stars));
   async function refresh() {
     if (document.hidden) return;
     try {
@@ -54,107 +76,114 @@ function updateStars() {
   setInterval(refresh, 60_000);
 }
 
-function setup() {
-  const prompts = t([
-    "Busca los próximos TEDx en Barcelona y comprueba si quedan plazas.",
-    "Busca tres hackathons en España y dime cómo inscribirme.",
-    "Encuentra comunidades de IA en Valencia y dime cuándo se reúnen.",
-    "¿Qué conferencias en España aún aceptan ponencias?",
-    "¿Qué eventos de tecnología hay a menos de 20 km de Bilbao?",
-  ], [
-    "Find upcoming TEDx events in Barcelona and check availability.",
-    "Find three hackathons in Spain and tell me how to sign up.",
-    "Find AI communities in Valencia and tell me when they meet.",
-    "Which conferences in Spain are still accepting talk proposals?",
-    "What tech events are within 20 km of Bilbao?",
-  ]);
-
-  if (en) {
-    $("action").textContent = "Find";
-    $("subject").textContent = "tech events";
-    $("in").textContent = "in";
-    $("spain").textContent = "Spain";
-    $("intro").textContent = "Paste the link into your agent";
-    $("suffix").textContent = "and ask.";
-    $("free").textContent = "Free, no sign-up.";
-    $("agents").querySelector('[alt="Muse"]').title = "Muse from Meta";
-    for (const el of $("faq").querySelectorAll("[data-en]")) el.textContent = el.dataset.en;
-  }
-  describeQuestions();
-  const copy = $("copy"), prompt = $("prompt");
-  const idle = t("Copiar", "Copy");
-  const reset = (button) => {
-    clearTimeout(button.timer);
-    button.querySelector("use").setAttribute("href", "#copy-icon");
-    if (button === copy) copy.querySelector("span").textContent = idle;
-    $("message").textContent = "";
-  };
-  async function copyText(button, target) {
-    const value = target.textContent;
+function setupCopy() {
+  const copy = $("copy"), address = $("address"), message = $("message");
+  let attempt = 0, reset;
+  copy.disabled = false;
+  copy.onclick = async () => {
+    const current = ++attempt;
+    clearTimeout(reset);
+    message.classList.add("sr");
+    message.textContent = "";
     try {
-      await navigator.clipboard.writeText(value);
-      if (target.textContent !== value) return;
-      reset(button);
-      button.querySelector("use").setAttribute("href", "#check-icon");
-      const done = t("Copiado", "Copied");
-      if (button === copy) copy.querySelector("span").textContent = done;
-      $("message").textContent = done;
-      celebrate();
-      button.timer = setTimeout(() => reset(button), 1800);
+      await navigator.clipboard.writeText(address.textContent);
+      if (current !== attempt) return;
+      copy.setAttribute("data-ok", "");
+      message.textContent = t("Enlace copiado. Pégalo en tu chat.", "Link copied. Paste it in your chat.");
+      react();
     } catch {
-      const selection = window.getSelection();
-      selection.selectAllChildren(target);
-      $("message").textContent = t("Texto seleccionado. Usa la opción de copiar.", "Text selected. Use your device’s copy command.");
-      $("message").classList.add("visible");
-      setTimeout(() => $("message").classList.remove("visible"), 4000);
+      if (current !== attempt) return;
+      copy.removeAttribute("data-ok");
+      window.getSelection()?.selectAllChildren(address);
+      message.textContent = t("Enlace seleccionado. Usa la opción de copiar de tu dispositivo.", "Link selected. Use your device’s copy command.");
+      message.classList.remove("sr");
     }
+    reset = setTimeout(() => {
+      copy.removeAttribute("data-ok");
+      message.classList.add("sr");
+      message.textContent = "";
+    }, copy.hasAttribute("data-ok") ? 2000 : 5500);
+  };
+  address.parentElement.onclick = event => {
+    if (!copy.contains(event.target) && window.getSelection()?.isCollapsed) copy.click();
+  };
+}
+
+function react(topic) {
+  function clear() {
+    bit.classList.remove("happy");
+    delete bit.dataset.reaction;
+    miniature?.remove();
+  }
+  clearTimeout(resetBubble);
+  clear();
+  if (topic) {
+    lastTopic = topic;
+    bit.dataset.reaction = topic;
+    // Keep the response visible if the person has scrolled past Bit.
+    if (!mobile.matches && bit.getBoundingClientRect().top < 0) {
+      if (!miniature) {
+        miniature = document.createElement("span");
+        miniature.className = "miniature";
+        miniature.setAttribute("aria-hidden", "true");
+        miniature.append(bit.querySelector("svg").cloneNode(true));
+      }
+      miniature.dataset.reaction = topic;
+      another.append(miniature);
+    }
+  } else {
+    bit.classList.add("happy");
+  }
+  resetBubble = setTimeout(clear, 1400);
+}
+
+// All examples start inert. Recheck on every request and on return from
+// suspension, including pages restored from the browser's back/forward cache.
+function setupExamples() {
+  const topics = [...bit.querySelectorAll(".symbol")].map(icon => icon.dataset.topic);
+  let entries = [...document.querySelectorAll(".exchange")];
+  let active, timer;
+
+  function updateBit() {
+    bit.disabled = !mobile.matches && entries.length < 2;
+    const label = mobile.matches ? t("Jugar con Bit", "Play with Bit") :
+      t("Cambiar la pregunta de ejemplo", "Show another sample prompt");
+    bit.setAttribute("aria-label", bit.disabled ? "Bit" : label);
   }
 
-  reset(copy);
-  copy.setAttribute("aria-label", t("Copiar enlace", "Copy link"));
-  copy.onclick = () => copyText(copy, $("value"));
-  copy.hidden = false;
-  $("value").parentElement.onclick = (event) => {
-    if (!copy.contains(event.target) && window.getSelection().isCollapsed) copy.click();
-  };
-
-  let current = 0, holdUntil = 0;
-  const hover = matchMedia("(hover: hover)");
-  $("examples").querySelector("h2").textContent = t("Pruébalo en tu chat", "Try asking your agent");
-  const question = prompt.querySelector("span");
-  question.textContent = prompts[current];
-  prompt.title = t("Copiar pregunta", "Copy prompt");
-  prompt.onclick = () => {
-    holdUntil = performance.now() + PROMPT_INTERVAL;
-    copyText(prompt, question);
-  };
-  $("next").title = t("Otra pregunta", "Another prompt");
-  $("next").setAttribute("aria-label", $("next").title);
-  function advance() {
-    reset(prompt);
-    current = (current + 1) % prompts.length;
-    question.textContent = prompts[current];
-    if ($("setup").classList.contains("moving")) {
-      question.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }],
-        { duration: 300, easing: "ease-out" });
+  function show(advance = false) {
+    clearTimeout(timer);
+    const now = Date.now();
+    entries = entries.filter(entry => {
+      if (Number(entry.dataset.until) > now) return true;
+      entry.remove();
+      return false;
+    });
+    $("examples").hidden = entries.length === 0;
+    another.hidden = another.disabled = entries.length < 2;
+    updateBit();
+    if (!entries.length) return;
+    const current = entries.indexOf(active);
+    const next = entries[current < 0 ? 0 : (current + Number(advance)) % entries.length];
+    if (next !== active) {
+      if (active) active.inert = true;
+      next.inert = false;
+      active = next;
     }
+    if (advance) react(active.dataset.topic);
+    const until = Math.min(...entries.map(entry => Number(entry.dataset.until)));
+    timer = setTimeout(show, Math.min(until - now, 86_400_000));
   }
-  $("next").onclick = () => {
-    advance();
-    holdUntil = performance.now() + PROMPT_INTERVAL;
-    // Announce explicit changes only. Automatic rotation stays silent.
-    $("message").textContent = question.textContent;
+
+  another.onclick = () => show(true);
+  bit.onclick = () => {
+    if (mobile.matches) react(topics[(topics.indexOf(lastTopic) + 1) % topics.length]);
+    else another.click();
   };
-  const celebrate = animate(() => {
-    const selection = window.getSelection();
-    if (performance.now() < holdUntil || (hover.matches && $("examples").matches(":hover")) ||
-        $("examples").querySelector(":focus-visible") || (!selection.isCollapsed && selection.containsNode(question, true))) return;
-    advance();
-  });
-  $("examples").hidden = false;
-  $("bit").setAttribute("aria-label", t("Cambiar la pregunta de ejemplo", "Show another sample prompt"));
-  $("bit").disabled = false;
-  $("bit").onclick = () => { $("next").click(); celebrate(); };
+  mobile.addEventListener("change", updateBit);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) show(); });
+  window.addEventListener("pageshow", () => show());
+  show();
 }
 
 // Build the FAQ metadata from the same openable questions in the active language.
@@ -169,11 +198,13 @@ function describeQuestions() {
   document.head.append(schema);
 }
 
-function animate(rotatePrompt) {
-  const bit = $("bit"), toggle = $("motion");
+function animate() {
+  const setup = $("setup");
   const logos = $("agents").children;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  let paused = reduce.matches, current = 0, rotation, examples, resetBubble;
+  const box = bit.getBoundingClientRect();
+  let visible = box.bottom > 0 && box.top < innerHeight;
+  let current = 0, rotation;
   function rotate() {
     const previous = logos[current];
     previous.removeAttribute("data-on");
@@ -183,26 +214,17 @@ function animate(rotatePrompt) {
     logos[current].setAttribute("data-on", "");
   }
   function update() {
-    clearInterval(rotation);
-    clearInterval(examples);
-    const playing = !paused && !document.hidden;
-    $("setup").classList.toggle("moving", playing);
-    if (playing) {
-      rotation = setInterval(rotate, 3500);
-      examples = setInterval(rotatePrompt, PROMPT_INTERVAL);
-    }
-    toggle.querySelector("span").textContent = paused ? t("Activar animaciones", "Play animations") :
-      t("Pausar animaciones", "Pause animations");
-    toggle.querySelector("path").setAttribute("d", paused ? "M6 4l13 8-13 8z" : "M8 5v14m8-14v14");
+    const playing = visible && !document.hidden && !reduce.matches;
+    if (playing === setup.classList.contains("moving")) return;
+    setup.classList.toggle("moving", playing);
+    if (playing) rotation = setInterval(rotate, 3500);
+    else clearInterval(rotation);
   }
-  toggle.hidden = false;
-  toggle.onclick = () => { paused = !paused; update(); };
-  reduce.addEventListener("change", () => { paused = reduce.matches; update(); });
-  document.addEventListener("visibilitychange",update);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    update();
+  }).observe(bit);
+  reduce.addEventListener("change", update);
+  document.addEventListener("visibilitychange", update);
   update();
-  return () => {
-    clearTimeout(resetBubble);
-    bit.classList.add("happy");
-    resetBubble = setTimeout(() => bit.classList.remove("happy"), 1400);
-  };
 }
