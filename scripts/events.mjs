@@ -475,7 +475,7 @@ async function stillThere(http, event) {
  * retains its own upcoming records (via can differ from the original source). */
 async function readSource(name, source, http, now, today, previous, all) {
   // What a source has learnt to leave out does not stay from an earlier day.
-  const prior = source.wanted ? all.filter(source.wanted) : all;
+  const prior = source.keepsEvent ? all.filter(source.keepsEvent) : all;
   const events = [], diagnostics = {};
   try {
     const result = await source.crawl(http, now, previous);
@@ -484,7 +484,7 @@ async function readSource(name, source, http, now, today, previous, all) {
     for (const raw of records) {
       try {
         const event = normalize(raw, diagnostics);
-        if (!event || !upcoming(event, today) || source.wanted?.(event) === false) continue;
+        if (!event || !upcoming(event, today) || source.keepsEvent?.(event) === false) continue;
         const seen = name === "reviewed" ? raw.verified : today;
         if (name === "reviewed" && (!dateTime(seen) || seen > today)) throw new Error("Invalid verification date");
         events.push({ ...event, via: name, last_seen: seen });
@@ -494,7 +494,7 @@ async function readSource(name, source, http, now, today, previous, all) {
     }
     if (diagnostics.invalid === records.length) throw new Error("No valid records");
     if (result.warning) diagnostics.warning = errorMessage(result.warning);
-    if (!events.length && prior.length >= 10) diagnostics.warning ??= "All upcoming listings disappeared";
+    if (!events.length && all.length >= 10) diagnostics.warning ??= "All upcoming listings disappeared";
     const since = daysBefore(today, diagnostics.warning || diagnostics.invalid ? PARTIAL_DAYS : GRACE_DAYS);
     const occurrence = (e) => slot(e) + "/" + linkKey(e.url);
     const got = new Set(events.flatMap((e) => [e.id, occurrence(e)]));

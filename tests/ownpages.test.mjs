@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { build, normalize } from "../scripts/events.mjs";
 import * as congresses from "../lib/sources/congresses.mjs";
 import * as eventbrite from "../lib/sources/eventbrite.mjs";
+import { SOURCES } from "../lib/sources/index.mjs";
 import * as ownpages from "../lib/sources/ownpages.mjs";
 
 const NOW = new Date("2026-12-23T09:00:00Z");
@@ -54,13 +55,14 @@ test("yearly congresses are read from their own sentence", () => {
 test("what is not a tech event leaves Eventbrite's list, also from an earlier day", async () => {
   const event = (title, id) => ({ title, url:`https://www.eventbrite.es/e/${id}` });
   for (const title of ["Tech and Business Networking | Elevating Your Potential - Sevilla", "The Spark Salon for New Adults (ages 15-21)", "Banca, Geopolítica e IA: Qué Mirar Antes de Invertir",
-    "Título oficial GRATUITO en Programación", "ISTQB® Foundation Training Course Madrid (in English, 3 days)"]) assert.equal(eventbrite.wanted(event(title, "x-1")), false, title);
-  for (const title of ["AI Filmmakers Meetup", "¿Y SI MAÑANA TE HACKEAN?", "Riesgos geopolíticos y ciberataques", "Inteligencia artificial de alto rendimiento en GPU"]) assert.ok(eventbrite.wanted(event(title, "x-2")), title);
-  assert.equal(eventbrite.wanted(event("Artificial Intelligence Networking", "networking-tickets-1975223987117")), false, "called off");
+    "Título oficial GRATUITO en Programación", "ISTQB® Foundation Training Course Madrid (in English, 3 days)"]) assert.equal(eventbrite.keepsEvent(event(title, "x-1")), false, title);
+  for (const title of ["AI Filmmakers Meetup", "¿Y SI MAÑANA TE HACKEAN?", "Riesgos geopolíticos y ciberataques", "Inteligencia artificial de alto rendimiento en GPU"]) assert.ok(eventbrite.keepsEvent(event(title, "x-2")), title);
+  assert.equal(eventbrite.keepsEvent(event("Artificial Intelligence Networking", "networking-tickets-1975223987117")), false, "called off");
   const kept = (title, id) => ({ ...normalize({ source:"eventbrite", source_id:id, ...event(title, `x-${id}`), start:"2027-02-01", city:"Madrid", trusted:true }), via:"eventbrite", last_seen:"2026-12-22" });
   const down = { ...eventbrite, crawl:async () => { throw new Error("405"); } };
   const index = await build({ sources:{ eventbrite:down }, directory:[], now:NOW, http:web({}), previous:{ events:[kept("AI Filmmakers Meetup", "11"), kept("The Spark Salon for New Adults", "12")] } });
   assert.deepEqual(index.events.map((e) => e.title), ["AI Filmmakers Meetup"]);
+  assert.deepEqual(Object.keys(SOURCES).filter((name) => SOURCES[name].keepsEvent), ["eventbrite"], "a source's own helpers are not this filter");
 });
 
 test("an open list may link to a site that is not read", async () => {
