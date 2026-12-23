@@ -141,6 +141,9 @@ test("local chapters and specialist calendars require Spanish venues or hosts", 
   const ics = "BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:1\nSUMMARY:Charla\nLOCATION:Oviedo\nDTSTART:20270101T190000Z\nEND:VEVENT\nEND:VCALENDAR";
   assert.equal(picahack(ics).length,1);
   assert.equal(picahack(ics.replace("Oviedo","Paris")).length,0);
+  const linked = month => picahack(ics.replace("LOCATION", `URL:https://www.picahack.org/talleres-${month}.html\nLOCATION`))[0].url;
+  assert.equal(linked("enero-2027"), "https://www.picahack.org/talleres-enero-2027.html");
+  assert.equal(linked("noviembre-2026"), "https://www.picahack.org/", "the programme of another month");
 });
 
 test("organiser sites check place, cancellation, dates, subject and regional announcements", () => {
