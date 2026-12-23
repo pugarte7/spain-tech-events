@@ -123,5 +123,8 @@ test("an unlisted event whose page is gone does not wait three days", async () =
   const run = async (source) => (await build({ sources: { a: source }, directory: [], now, http, previous: { events: ["gone", "off", "down", "fine"].map(old) } })).events.map((e) => e.title).sort();
   assert.deepEqual(await run({ crawl: async () => [] }), ["Python down", "Python fine"]);
   assert.deepEqual(await run({ complete: true, crawl: async () => [] }), [], "a complete agenda says it all");
-  assert.equal(SOURCES.sarao.complete, true);
+  for (const name of ["sarao", "developers.events", "confwatch", "eventos.wiki"]) assert.equal(SOURCES[name].complete, true, name);
+  const party = { ...old("party"), title: "Spy Soirée for Python founders" };
+  const kept = await build({ sources: { a: { crawl: async () => [] } }, directory: [], now, http, previous: { events: [party, old("fine")] } });
+  assert.deepEqual(kept.events.map((e) => e.title), ["Python fine"], "today's rules also apply to what is kept");
 });

@@ -29,7 +29,7 @@ import { withoutContacts } from "../lib/contacts.mjs";
 import { textOf } from "../lib/html.mjs";
 import { completeDeadlines } from "../lib/deadlines.mjs";
 import { inSpain } from "../lib/coverage.mjs";
-import { REGIONS, canonicalCity, clockIn, dayOf, isTech, keywordsOf, knownScale, localIso, norm, regionIn, regionNamed, regionOf, sizeOf, topicsOf, typeOf } from "../lib/classify.mjs";
+import { REGIONS, canonicalCity, clockIn, dayOf, isTech, keywordsOf, knownScale, localIso, norm, offTopic, regionIn, regionNamed, regionOf, sizeOf, topicsOf, typeOf } from "../lib/classify.mjs";
 import { directoryRows, linkCommunities, platformCommunities, publicCommunities, publicUrl, socialsOf } from "../lib/socials.mjs";
 import { SOURCES } from "../lib/sources/index.mjs";
 import { conferenceRegion } from "../lib/sources/confsites.mjs";
@@ -473,7 +473,9 @@ async function stillThere(http, event) {
 /** A crawler can return records or { records, warning } after a partial read.
  * Only observations from this run get today's last_seen. A failed crawler
  * retains its own upcoming records (via can differ from the original source). */
-async function readSource(name, source, http, now, today, previous, prior) {
+async function readSource(name, source, http, now, today, previous, all) {
+  // What a source has learnt to leave out does not stay from an earlier day.
+  const prior = source.wanted ? all.filter(source.wanted) : all;
   const events = [], diagnostics = {};
   try {
     const result = await source.crawl(http, now, previous);
@@ -482,7 +484,7 @@ async function readSource(name, source, http, now, today, previous, prior) {
     for (const raw of records) {
       try {
         const event = normalize(raw, diagnostics);
-        if (!event || !upcoming(event, today)) continue;
+        if (!event || !upcoming(event, today) || source.wanted?.(event) === false) continue;
         const seen = name === "reviewed" ? raw.verified : today;
         if (name === "reviewed" && (!dateTime(seen) || seen > today)) throw new Error("Invalid verification date");
         events.push({ ...event, via: name, last_seen: seen });
@@ -497,7 +499,7 @@ async function readSource(name, source, http, now, today, previous, prior) {
     const occurrence = (e) => slot(e) + "/" + linkKey(e.url);
     const got = new Set(events.flatMap((e) => [e.id, occurrence(e)]));
     const absent = source.complete && !diagnostics.warning && !diagnostics.invalid ? []
-      : prior.filter((e) => !got.has(e.id) && !got.has(occurrence(e)) && e.last_seen >= since);
+      : prior.filter((e) => !got.has(e.id) && !got.has(occurrence(e)) && e.last_seen >= since && !offTopic(e.title));
     const there = await Promise.all(absent.map((e) => stillThere(http, e)));
     const kept = absent.filter((_, i) => there[i]);
     const report = { read: records.length, events: events.length, ...diagnostics, ...(kept.length ? { kept: kept.length } : {}) };
@@ -514,8 +516,9 @@ export async function build({ only = null, keepOthers = false, now = new Date(),
   const today = dayOf(now.toISOString());
   const names = Object.keys(sources).filter((name) => !only || only.includes(name));
   if (only?.some((name) => !Object.hasOwn(sources, name))) throw new Error("Unknown source in --only");
-  // What came from a site that is no longer read leaves with it.
-  const read = (e) => { const { host } = new URL(e.url); return !UNREAD.has(host) && !switchedOff(host); };
+  // What came from a site that is no longer read leaves with it, unless it is
+  // an open list that announces it. "conference-sites" reads the sites itself.
+  const read = (e) => { const { host } = new URL(e.url); return (DIRECTORIES.has(e.source) && e.source !== "conference-sites") || (!UNREAD.has(host) && !switchedOff(host)); };
   const previousEvents = (previous?.events ?? []).filter((e) => upcoming(e, today) && read(e)).map((e) => ({ ...e, description: withoutContacts(e.description) }));
   let retained = previousEvents;
   if (previous?.version < 3) {

@@ -63,6 +63,9 @@ export function mirrorText(node) {
   return node.type === "text" ? node.text ?? "" : /paragraph|heading|list_item|bullet_list/.test(node.type ?? "") ? `${inner}\n` : inner;
 }
 
+/** A title that is never a tech event, whatever else it says. */
+export const offTopic = (title) => NOT_TECH.test(norm(title));
+
 export function isTech(text) {
   const t = norm(text).replace(/\bj['’]ai\b/g, "");
   if (NOT_TECH.test(t)) return false;
