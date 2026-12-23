@@ -15,7 +15,12 @@ The events come in the way each chat can show them:
   on the site, such as `/tarjetas/?q=ia&lugar=madrid`.
 
 `api/_show.js` decides which, and an unknown client gets the text. `api/_events_app.html`
-is the one document behind both, the view in the chat and the page.
+and the pieces in `api/_cards/` make the one document behind both, the view in the chat and
+the page. `combo.js` and `combo.css` hold the effect of each choice and nothing else, so
+another one can take their place.
+
+The person saves events with a swipe and asks the agent to sign them up. The view sends the
+chat only the ids. Nothing is submitted without an explicit yes.
 
 An agent that takes MCP servers can also keep the tools for later conversations, over
 Streamable HTTP. The [agent skill](skills/spain-tech-events/SKILL.md) has the command

@@ -89,8 +89,8 @@ const TEXT = {
     cards: "La misma búsqueda en tarjetas, para que la persona elija con el dedo y se quede con una lista:",
     soon: "Los próximos",
     sign: "Apuntarse",
-    signText: "Cada evento lleva el enlace de su inscripción. Se rellena con los datos que da la persona, y no se envía hasta que dice que sí. " +
-      "La plaza la confirma quien organiza.",
+    signText: "El agente puede apuntar a la persona a los eventos que elija. Abre el enlace de inscripción de cada uno, la rellena con los datos " +
+      "que le da y se la enseña entera. No se envía hasta que dice que sí. El pago, el captcha y el inicio de sesión los hace la persona.",
     more: "Preguntas frecuentes, de dónde salen los eventos y el código:",
   },
   en: {
@@ -107,8 +107,8 @@ const TEXT = {
     fieldsText: "Every field is optional, and none carries personal data:",
     cards: "The same search as cards, for the person to choose with a finger and keep a list:",
     sign: "Signing up",
-    signText: "Every event has its registration link. The form is filled in with what the person gives, and it is not sent until they say yes. " +
-      "The organiser confirms the place.",
+    signText: "The agent can sign the person up for the events they pick. It opens the registration link of each one, fills in the form with what " +
+      "they give and shows it to them complete. Nothing is sent until they say yes. The person does any payment, CAPTCHA or sign-in.",
     more: "Questions, where the events come from and the code:",
   },
 };
@@ -181,7 +181,7 @@ export function eventsPage(origin, search, { events = [], total = 0, first = 1, 
   const title = `Eventos tech${search.q ? ` de ${search.q}` : ""}${search.lugar ? `, ${search.lugar}` : " en España"}`;
   return page({ title, body: `<h1>${esc(title)}</h1>
 ${note ? `<p>${esc(note)}</p>` : ""}
-${events.length ? `<p>${amount} De los que se repiten sale la próxima fecha. El enlace de cada uno es el de su inscripción.</p>
+${events.length ? `<p>${amount} De los que se repiten sale la próxima fecha. El enlace de cada uno es el de su inscripción: el agente puede rellenarla, y se envía cuando la persona dice que sí.</p>
 <p>${next || first > 1 ? `Aquí van del ${first} al ${first + events.length - 1}. Los ${total}, en tarjetas para que la persona elija con el dedo` : "En tarjetas, para que la persona elija con el dedo"}: ${link(cards)}</p>
 <ol start="${first}">
 ${events.map(entry).join("\n")}

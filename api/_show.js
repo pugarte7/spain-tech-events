@@ -22,13 +22,13 @@ export function showsCards({ capabilities, name, headers = {} } = {}) {
     AGENTS.test(String(headers["user-agent"] ?? "").trim());
 }
 
-export const SHOW_CARDS = "The person sees these events as cards in the chat, and chooses there. There is no need to list them " +
-  "again: a sentence is enough. If the person says they see no cards, list them as text with their links.";
+export const SHOW_CARDS = "The person sees these events as cards in the chat, chooses there and can ask you from them for the " +
+  "sign-ups. There is no need to list them again: a sentence is enough. If the person says they see no cards, list them as text with their links.";
 export const SHOW_TEXT = "This chat shows text. `message` is a short numbered list ready to send, with each event's link, and it opens " +
   "with a link to the same events as cards on our site, where the person can choose with a finger and nothing is installed. " +
   "It is in Spanish: translate it if the person writes in another language, and keep names and links as they are. When the person " +
-  "answers with a number, it is the event with that position in `events`, counted from `offset`. The message has the first five and " +
-  "`events` has the rest.";
+  "answers with numbers, they are positions in `events`, counted from `offset`: offer to sign them up, with registration_guide. The " +
+  "message has the first five and `events` has the rest.";
 
 // --- The words of an event ----------------------------------------------------------
 
@@ -104,10 +104,10 @@ export function textMessage(events, { total, first = 1, link, near }) {
     e.register_url ?? e.url].join("\n"));
   const credits = [...new Map(shown.flatMap((e) => e.credits ?? []).map((c) => [c.name, `${c.name} (${c.url})`])).values()];
   if (near) return ["No hay ningún evento que cumpla todo. Estos son los más parecidos:", ...list, credit(credits),
-    "¿Te interesa alguno?"].filter(Boolean).join("\n\n");
+    "¿Te interesa alguno? Puedo ayudarte a apuntarte."].filter(Boolean).join("\n\n");
   const which = link.all || events.length === total ? "verlos" : `ver ${events.length}`;
   return [total > 1 ? `${count} Puedes ${which} en tarjetas y quedarte con los que te interesen: ${link.url}` : count,
     ...(total > shown.length ? [first === 1 ? `Los ${shown.length} primeros:` : `Del ${first} al ${last}:`] : []), ...list,
     credit(credits),
-    total === 1 ? "¿Te interesa?" : `Dime el número de los que te interesen.${last < total ? " Si quieres ver más, pídemelos." : ""}`].filter(Boolean).join("\n\n");
+    total === 1 ? "¿Te interesa? Puedo ayudarte a apuntarte." : `Dime los números de los que te interesen y te ayudo a apuntarte.${last < total ? " Si quieres ver más, pídemelos." : ""}`].filter(Boolean).join("\n\n");
 }
