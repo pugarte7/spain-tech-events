@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { findEvents } from "../api/_discovery.js";
 import { build, dedupe, normalize } from "../scripts/events.mjs";
 import { pages } from "../lib/pages.mjs";
-import { cityGroups } from "../lib/sources/meetupcities.mjs";
 import { parse as meetup } from "../lib/sources/meetup.mjs";
 import { crawl, searches } from "../lib/sources/eventbrite.mjs";
 import { sites, detail } from "../lib/sources/ggj.mjs";
@@ -15,16 +14,15 @@ import { structured, education } from "../lib/sources/organisers.mjs";
 
 const today = "2026-12-21", now = new Date(today), url = "https://example.org/meetup";
 
-test("public Meetup discovery excludes private and foreign groups and their events", () => {
+test("a Meetup page excludes private and foreign groups and their events", () => {
   const state = {};
   for (const [i,row] of [{country:"es"}, {country:"es",isPrivate:true}, {country:"pt"}].entries()) {
     state["Group:" + i] = {...row,link:"https://www.meetup.com/group-" + i};
     state["Event:" + i] = {id:i,group:{__ref:"Group:" + i},title:"Cloud meetup",dateTime:"2027-01-30",eventUrl:url};
   }
   const html = '<script id="__NEXT_DATA__">' + JSON.stringify({props:{pageProps:{__APOLLO_STATE__:state}}}) + '</script>';
-  assert.deepEqual(cityGroups(html),["group-0"]);
   assert.deepEqual(meetup(html).map(e => e.source_id),[0]);
-  assert.throws(() => cityGroups("<html>login required</html>"));
+  assert.throws(() => meetup("<html>login required</html>"));
 });
 
 test("general discovery keeps relevant events and filters social invitations with a tech group name", () => {

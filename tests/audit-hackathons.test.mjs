@@ -46,8 +46,7 @@ test("Symposium reads the town of an address, never the one in a university's na
 });
 
 test("Symposium survives a portal that fails and says which", async () => {
-  const http = { text:async (url, headers) => {
-    assert.equal(headers["user-agent"], "events-index-bot/1.0");
+  const http = { text:async (url) => {
     if (url.includes("eventos.uclm.es/ics")) return sample("symposium.ics").replace(/BEGIN:VEVENT(?:(?!END:VEVENT)[\s\S])*Gymkana[\s\S]*?END:VEVENT/, "");
     if (url === "https://eventos.uclm.es/157002") return sample("symposium-event.html");
     if (url.includes(".ics") && !url.includes("eventos.uma.es")) return "BEGIN:VCALENDAR\nEND:VCALENDAR";

@@ -144,12 +144,10 @@ determines which one provides the primary link.
 | Luma calendars | the whole calendar of each community the directory links on Luma |
 | Luma cities | local listings without a technology tag, filtered by title or public calendar |
 | Luma calendars, more | 110 public calendars of tech communities with events in Spain that the directory does not list |
-| Meetup | public GraphQL technology search around the same 55 cities when available |
-| Meetup groups | group pages from Community Builders (CC0), recurring groups and earlier listings, independent of global search |
-| Meetup cities | technology listings in 55 search areas and a rotating sample of up to 100 newly found public groups |
+| Meetup groups | group pages from Community Builders (CC0), recurring groups and earlier listings |
 | Meetup groups, more | the events pages of 206 active Spanish groups that the directory does not list, half of them each day |
 | Bevy | Google Developer Groups, Atlassian, Salesforce, MuleSoft, Databricks, Adobe, Startup Grind and other vendor community sites, from their chapter lists, event sitemaps and event pages |
-| Vendor agendas | [Odoo](https://www.odoo.com/event), [Global AI Community](https://globalai.community/), [Open Community Groups](https://ocgroups.dev/) (CNCF and Linux Foundation), [AI Tinkerers](https://aitinkerers.org/), [Runroom](https://www.runroom.com/eventos) and [Itnig](https://itnig.net/events) |
+| Vendor agendas | [Open Community Groups](https://ocgroups.dev/) (CNCF and Linux Foundation), [AI Tinkerers](https://aitinkerers.org/), [Runroom](https://www.runroom.com/eventos) and [Itnig](https://itnig.net/events) |
 | IEEE | meetings of the Spanish sections, chapters and student branches, from the public [vTools](https://events.vtools.ieee.org/) API |
 | Gancio | tech events in nine open [Gancio](https://gancio.org/) agendas, hacklabs included |
 | Exponential Fellowship | its events page, each event resolved on Luma |
@@ -174,18 +172,17 @@ determines which one provides the primary link.
 | Regional organisers | [ATANA](https://www.atana.org/), the [Extremadura programming olympiad](https://oiex.unex.es/) and the [COIT congress](https://www.coit.es/congreso-coit-murcia-2027) |
 | eventos.wiki | OpenTechEvents feed (CC BY 4.0) |
 | techconf | techconf.es OpenTechEvents feed (CC BY 4.0) |
-| HackBarna Digest | curated Barcelona events from its iCalendar feed |
+| HackBarna Digest | curated Barcelona events from its iCalendar feed (CC BY 4.0) |
 | Community Builders | OpenTechEvents feed of its own online meetups (CC0) |
 | MLH | paginated season listings |
-| Devpost | hackathon search, kept when the location names Spain |
 | Hackathon Hub | `llms-full.txt`, events in Spain |
 | WordCamp Central | Spanish WordCamps and expected attendance from its public API |
 | Conference sites | the home page of each active conference in Community Builders' directory and of a hand-kept list of university hackathons, read for its next date |
 | Congresses | the own sites of 28 congresses that no directory lists, each read for its next date and place, and the [TechMeetups](https://techmeetups.com/) job fairs |
-| Trade fair venues | the public calendars of [Fira de Barcelona](https://www.firabarcelona.com/), [BEC](https://bilbaoexhibitioncentre.com/evento/calendario-de-eventos/), [IFEMA](https://www.ifema.es/calendario/tecnologia), [FYCMA](https://fycma.com/) and [Palacio de Congresos de Valencia](https://www.palcongres-vlc.com/), kept when the title names technology |
+| Trade fair venues | the public calendars of [Fira de Barcelona](https://www.firabarcelona.com/), [BEC](https://bilbaoexhibitioncentre.com/evento/calendario-de-eventos/), [IFEMA](https://www.ifema.es/calendario/tecnologia) and [FYCMA](https://fycma.com/), kept when the title names technology |
 | Research conferences | editions held in Spain from three open lists: [ccfddl](https://github.com/ccfddl/ccf-deadlines) (MIT), [venue-radar](https://github.com/gon-uri/venue-radar) (MIT) and [conference-radar](https://conference-radar.github.io/) |
-| developers.events | its open list of developer conferences, with calls for papers |
-| confs.tech | its open data on GitHub, with calls for papers |
+| developers.events | its open list of developer conferences, with calls for papers (CC BY-NC 4.0) |
+| confs.tech | its open data on GitHub (MIT), with calls for papers |
 | dev.events | the Spain page (JSON-LD) |
 | Telegram | public previews of community channels and announcements with a future event date |
 | Telegram, more | five public channels that the directory does not list |
@@ -196,8 +193,21 @@ function returns records or an object containing `records` and a `warning` for p
 Use `trusted: true` for curated listings such as TEDx or university hackathons. General
 listings go through the technology filter in `api/_events.js`.
 
-Sarao, eventos.wiki and techconf.es publish under CC BY 4.0. The MCP asks agents to cite
-the publisher and its event page.
+Sarao, HackBarna Digest, eventos.wiki and techconf.es publish under CC BY 4.0, and
+developers.events under CC BY-NC 4.0, which does not allow commercial use. Each of their
+events carries `credits` with the name and the link to show next to it, in the MCP, in
+`/api/events` and on the website. The MIT notices of confs.tech, ccfddl and venue-radar are
+in [data/NOTICES.md](data/NOTICES.md).
+
+## Reading other sites
+
+Every request says `events-index-bot/1.0` and waits what each robots.txt asks for. A site
+that answers 401, 403 or 405 is not asked again in that run, and after seven days of it
+nobody asks until someone looks and writes the date in `lib/refusals.mjs`. That file also
+lists the sites that are never read because their terms or their robots.txt forbid it.
+
+To stop reading Eventbrite, Luma, TED, ISMS Forum or DIM-EDU, add its name to `OFF` in
+`api/_reading.js`. Its events leave in the next refresh, except those that another source lists.
 
 ## Operating the daily refresh
 

@@ -96,7 +96,8 @@ test("partial reads retain a week, failures retain upcoming events, fresh listin
     old(2, { last_seen: "2026-12-28" }), old(3, { last_seen: "2026-12-27" }), old(4, { via: "blocked", start: "2026-11-14" })] };
   const sources = { blocked: offline, listing: listing({ records: [row(6, { source: "meetup", url: row(1).url,
     registration: "closed" })], warning: "one city unavailable" }) };
-  const index = await build({ sources, previous, now, directory: [] });
+  const http = { text: async () => "<html></html>" };
+  const index = await build({ sources, previous, now, directory: [], http });
   assert.equal(index.sources.listing.warning, "one city unavailable");
   assert.deepEqual(index.events.map((e) => [e.title, e.first_seen, e.last_seen, e.registration, e.spots_left]), [
     ["Python meetup 6", "2026-11-11", "2027-01-04", "closed", null],

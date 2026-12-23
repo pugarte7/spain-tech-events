@@ -14,13 +14,17 @@
 // previous index (the --out file, or EVENTS_PREVIOUS_URL) are carried over
 // and the source is reported as stale. A source that answers does not always
 // list everything it has (Meetup's search returns a different sample each
-// time), so an event it gave within the last GRACE_DAYS stays too. A partial
-// response gets one week. first_seen is the day an event entered the index.
+// time), so an event it gave within the last GRACE_DAYS stays too, unless its
+// page is gone or the source always lists everything (`complete`). A partial
+// response gets one week. A site that refuses us for a week is no longer asked
+// until someone looks (lib/refusals.mjs). first_seen is the day an event entered the index.
 import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { client } from "../lib/http.mjs";
+import { client, jsonLd } from "../lib/http.mjs";
+import { UNREAD, closedHosts, remember } from "../lib/refusals.mjs";
+import { switchedOff } from "../api/_reading.js";
 import { withoutContacts } from "../lib/contacts.mjs";
 import { textOf } from "../lib/html.mjs";
 import { completeDeadlines } from "../lib/deadlines.mjs";
@@ -457,6 +461,15 @@ const DIRECTORY = "https://directory.communitybuilders.dev/data/communities.json
 const daysBefore = (today, days) => new Date(Date.parse(today) - days * 86_400_000).toISOString().slice(0, 10);
 const errorMessage = (error) => String(error?.message ?? error).slice(0, 240);
 
+/** Whether an event its source no longer lists still has a page that holds it. */
+async function stillThere(http, event) {
+  try {
+    return !jsonLd(await http.text(event.url)).some((item) => /EventCancelled/i.test(item.eventStatus));
+  } catch (error) {
+    return error.status !== 404 && error.status !== 410;
+  }
+}
+
 /** A crawler can return records or { records, warning } after a partial read.
  * Only observations from this run get today's last_seen. A failed crawler
  * retains its own upcoming records (via can differ from the original source). */
@@ -483,7 +496,10 @@ async function readSource(name, source, http, now, today, previous, prior) {
     const since = daysBefore(today, diagnostics.warning || diagnostics.invalid ? PARTIAL_DAYS : GRACE_DAYS);
     const occurrence = (e) => slot(e) + "/" + linkKey(e.url);
     const got = new Set(events.flatMap((e) => [e.id, occurrence(e)]));
-    const kept = prior.filter((e) => !got.has(e.id) && !got.has(occurrence(e)) && e.last_seen >= since);
+    const absent = source.complete && !diagnostics.warning && !diagnostics.invalid ? []
+      : prior.filter((e) => !got.has(e.id) && !got.has(occurrence(e)) && e.last_seen >= since);
+    const there = await Promise.all(absent.map((e) => stillThere(http, e)));
+    const kept = absent.filter((_, i) => there[i]);
     const report = { read: records.length, events: events.length, ...diagnostics, ...(kept.length ? { kept: kept.length } : {}) };
     return { events, kept, report };
   } catch (error) {
@@ -493,12 +509,14 @@ async function readSource(name, source, http, now, today, previous, prior) {
 }
 
 /** `directory` may be injected for tests. All consumers use one snapshot. */
-export async function build({ only = null, keepOthers = false, http = client(), now = new Date(), previous = null,
-  sources = SOURCES, directory } = {}) {
+export async function build({ only = null, keepOthers = false, now = new Date(), previous = null,
+  http = client({ closed: closedHosts(previous?.refusals) }), sources = SOURCES, directory } = {}) {
   const today = dayOf(now.toISOString());
   const names = Object.keys(sources).filter((name) => !only || only.includes(name));
   if (only?.some((name) => !Object.hasOwn(sources, name))) throw new Error("Unknown source in --only");
-  const previousEvents = (previous?.events ?? []).filter((e) => upcoming(e, today)).map((e) => ({ ...e, description: withoutContacts(e.description) }));
+  // What came from a site that is no longer read leaves with it.
+  const read = (e) => { const { host } = new URL(e.url); return !UNREAD.has(host) && !switchedOff(host); };
+  const previousEvents = (previous?.events ?? []).filter((e) => upcoming(e, today) && read(e)).map((e) => ({ ...e, description: withoutContacts(e.description) }));
   let retained = previousEvents;
   if (previous?.version < 3) {
     // v2 missed locations[] in the directory. Re-read unlocated conferences
@@ -528,9 +546,9 @@ export async function build({ only = null, keepOthers = false, http = client(), 
   const old = results.flatMap((result) => result.kept);
   if (only && keepOthers) {
     for (const [name, status] of Object.entries(previous?.sources ?? {})) {
-      if (!names.includes(name)) report[name] = { ...status, stale: true, warning: "Not refreshed in this run" };
+      if (!names.includes(name) && Object.hasOwn(sources, name)) report[name] = { ...status, stale: true, warning: "Not refreshed in this run" };
     }
-    old.push(...previousEvents.filter((e) => !names.includes(e.via ?? e.source)));
+    old.push(...previousEvents.filter((e) => !names.includes(e.via ?? e.source) && Object.hasOwn(sources, e.via ?? e.source)));
   }
   // An old high-priority listing should never hide today's dates, price or
   // availability. Copy carried records before enriching them.
@@ -557,12 +575,13 @@ export async function build({ only = null, keepOthers = false, http = client(), 
     directoryError = errorMessage(error);
   }
   const communities = linkCommunities(events, published, platforms, previous?.communities);
+  const refusals = remember(previous?.refusals, http, today);
   return {
-    version: VERSION, generated_at: now.toISOString(), count: events.length,
+    version: VERSION, generated_at: now.toISOString(), notices: "https://github.com/pugarte7/spain-tech-events/blob/main/data/NOTICES.md", count: events.length,
     // The same total in its two halves, for whoever shows it as a figure.
     counts: { events: events.filter((e) => !e.training).length, training: events.filter((e) => e.training).length }, sources: report,
     directory: { count: communities.length, ...(directoryError ? { stale: true, error: directoryError } : {}) },
-    communities, events,
+    ...(Object.keys(refusals).length ? { refusals } : {}), communities, events,
   };
 }
 
@@ -589,6 +608,9 @@ function writeSummary(index) {
     const status = s.stale ? "Stale" : s.warning || s.invalid ? "Partial" : "OK";
     lines.push(`| ${name} | ${status} | ${s.read} | ${s.stale ? 0 : s.events} | ${s.stale ? s.events : s.kept ?? 0} | ${s.invalid ?? 0} |`);
   }
+  const refusing = Object.entries(index.refusals ?? {});
+  if (refusing.length) lines.push("", "Sites that refuse us. After seven days they are not asked again until lib/refusals.mjs says that someone has looked:", "",
+    ...refusing.map(([host, r]) => `- ${host.replace(/[^\w.:-]/g, "")}: ${r.status}, ${r.days} ${r.days === 1 ? "day" : "days"}`));
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
 }
 

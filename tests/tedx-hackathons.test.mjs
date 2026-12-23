@@ -2,7 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { normalize } from "../scripts/events.mjs";
 import { SOURCES } from "../lib/sources/index.mjs";
-import { dates } from "../lib/sources/devpost.mjs";
 import { parse as startupEvents } from "../lib/sources/startupjobs.mjs";
 
 const tedx = {
@@ -66,19 +65,6 @@ test("MLH can find a Spanish hackathon on page three and ignores past events and
   } });
   assert.equal(records.length, 1);
   assert.deepEqual([records[0].city, records[0].start, records[0].end], ["A Coruña", "2027-02-26", "2027-02-28"]);
-});
-
-test("Devpost checks the country and keeps the first page when the next fails", async () => {
-  assert.deepEqual(dates("Dec 29 – Jan 03, 2027"), ["2026-12-29", "2027-01-03"]);
-  const { records, warning } = await SOURCES.devpost.crawl({ json: async (url) => {
-    if (new URL(url).searchParams.get("page") === "2") throw new Error("offline");
-    const hackathons = ["Valencia, Venezuela", "Online", "Campus, Valencia, Spain"].map((location, id) => ({
-      id, title: "Hackathon", displayed_location: { location }, submission_period_dates: "Mar 01 - 03, 2027", invite_only: true,
-    }));
-    return { hackathons, meta: { total_count: 5, per_page: 3 } };
-  } });
-  assert.match(warning, /page 2/);
-  assert.deepEqual(records.map((e) => [e.city, e.registration]), [["Valencia", "invite_only"]]);
 });
 
 test("Hackathon Hub follows only first-party Markdown pages and checks the canonical event before using a link", async () => {

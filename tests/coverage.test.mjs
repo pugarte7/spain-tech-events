@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { REGIONS, canonicalCity, isTech, regionOf, topicsOf } from "../lib/classify.mjs";
 import { searches } from "../lib/coverage.mjs";
-import * as bevy from "../lib/sources/bevy.mjs";
 import * as communities from "../lib/sources/communities.mjs";
 import * as eventbrite from "../lib/sources/eventbrite.mjs";
 import * as luma from "../lib/sources/luma.mjs";
@@ -39,52 +38,23 @@ test("regional cybersecurity vocabulary and specialist events survive the tech f
   assert.equal(isTech("Conferencia de la diosa"), false);
 });
 
-test("both searches cover all regions, including the islands and autonomous cities, within daily limits", async () => {
+test("the search covers all regions, including the islands and autonomous cities, within daily limits", async () => {
   const planned = searches("ai", 6);
   assert.deepEqual(new Set(planned.map((s) => regionOf(s.city))), new Set(Object.keys(REGIONS)));
   const centres = new Set(planned.map((s) => [s.lat, s.lon].join(",")));
   assert.equal(centres.size, 55);
-  const fromMeetup = [], fromLuma = [];
-  const found = await meetup.crawl({ json: async (url, headers, { variables: { filter } }) => {
-    fromMeetup.push([filter.lat, filter.lon].join(","));
-    return answer([meetupNode("one")]);
-  } });
-  assert.equal(found.length, 1, "overlapping searches give one event");
+  const fromLuma = [];
   const listings = await luma.crawl({ json: async (url) => {
     const params = new URL(url).searchParams;
     if (params.has("latitude")) fromLuma.push([params.get("latitude"), params.get("longitude")].join(","));
     return { entries: [lumaEntry("one")] };
   } });
-  assert.equal(listings.length, 1);
-  for (const calls of [fromLuma, fromMeetup]) {
-    assert.deepEqual(new Set(calls), centres);
-    assert.equal(calls.length, 65);
-  }
+  assert.equal(listings.length, 1, "overlapping searches give one event");
+  assert.deepEqual(new Set(fromLuma), centres);
+  assert.equal(fromLuma.length, 65);
 });
 
-test("Meetup uses venue before group and does not invent a city from the search centre", () => {
-  const foreign = { country: "pt", city: "Porto", timezone: "Europe/Lisbon" };
-  const events = meetup.found(answer([
-    meetupNode(1), meetupNode(2, { venue: foreign }), meetupNode(3, { group: foreign, venue: { country: "ES", city: "Tui" } }),
-    meetupNode(4, { group: { country: "PT", timezone: "Europe/Madrid" }, eventType: "ONLINE" }),
-    meetupNode(5, { group: { timezone: "Atlantic/Canary" }, eventType: "ONLINE" }),
-    meetupNode(6, { group: {} }), meetupNode(7, { group: { country: "es" }, feeSettings: { amount: 0 } }),
-    meetupNode(8, { status: "CANCELED" }),
-  ]), "Madrid");
-  assert.deepEqual(events.map((e) => [e.source_id, e.city, e.online, e.free]),
-    [[1, "Vigo", false, true], [3, "Tui", false, true], [5, null, true, true], [7, null, false, true]]);
-});
-
-test("a denial stops that endpoint and preserves the earlier page as a partial read", async () => {
-  const cursors = [];
-  const result = await meetup.crawl({ json: async (url, headers, { variables }) => {
-    cursors.push(variables.after);
-    if (variables.after) throw error(403);
-    return answer([meetupNode("first")], { hasNextPage: true, endCursor: "next" });
-  } });
-  assert.deepEqual(cursors, [null, "next"]);
-  assert.deepEqual(result.records.map((e) => e.source_id), ["first"]);
-  assert.match(result.warning, /403/);
+test("a denial stops that endpoint", async () => {
   let calls = 0;
   await assert.rejects(eventbrite.crawl({ text: async () => { calls++; throw error(405); } }), /405/);
   assert.equal(calls, 1);
@@ -235,27 +205,9 @@ test("Eventbrite keeps a confirmed multi-day range without inventing closing tim
     assert.deepEqual(eventbrite.parse(listing([{ ...item, description }])), []);
 });
 
-test("Bevy tolerates a vendor outage without following next links off-site", async () => {
-  const hosts = new Set();
-  const result = await bevy.crawl({ json: async (url) => {
-    const host = new URL(url).hostname;
-    hosts.add(host);
-    if (host !== "gdg.community.dev") throw error(403);
-    return { links: { next: "https://elsewhere.test/next" }, results: [
-      { id: 8, title: "Java", url: "https://gdg.community.dev/x", start_date: time, chapter: { city: "UCAM Catholic University of Murcia", country: "ES" } },
-    ] };
-  } });
-  assert.equal(hosts.has("elsewhere.test"), false);
-  assert.ok(hosts.size > 1);
-  assert.equal(result.records[0].city, "Murcia");
-  assert.match(result.warning, /invalid next page/);
-});
-
 test("a changed feed or access-denied HTML is not a successful empty crawl", async () => {
-  assert.throws(() => meetup.found({ data: {} }), /missing search/);
   assert.throws(() => meetup.parse('<script id="__NEXT_DATA__">{}</script>'), /no group data/);
   assert.throws(() => luma.parse({}), /missing entries/);
-  assert.throws(() => bevy.parse({}), /missing results/);
   assert.throws(() => eventbrite.parse("<html>challenge</html>"), /missing results/);
   assert.deepEqual(eventbrite.parse(listing([])), []);
   await assert.rejects(calendars.crawl({ json: async () => ({}) }), /missing calendar/);

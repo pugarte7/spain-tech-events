@@ -18,6 +18,7 @@
 import { capture, cut, event, origin, redact, uuidv7 } from "./_track.js";
 import { words } from "./_classify.js";
 import { guidePage } from "./_open.js";
+import { AGENT, switchedOff } from "./_reading.js";
 import { SIZES, TOPIC_NAMES, TYPE_NAMES, mirrorText, norm } from "./_events.js";
 import { CFP_FILTERS, EVENT_DEFAULT, EVENT_ID, EVENT_MAX, GROUP_FORMATS, SITE, QueryError, blank, clock, eventDetails,
   eventId, findCommunities, findEvents as search, freshness, isUpcoming, listFilters, listed, matchesId, shown } from "./_discovery.js";
@@ -99,7 +100,8 @@ const TOOLS = {
       description: "Search meetups, TEDx, hackathons, conferences, competitions, workshops, talks, networking and calls for " +
         "speakers in Spain. Searches title, organiser, community, place, description, type, topics and keywords. " +
         "Returns upcoming events, soonest first by default, with source, web_url, registration link, prices, " +
-        "availability and community links when known. Place filters exclude online events unless online is true. " +
+        "availability and community links when known. When an event has credits, show them next to it as " +
+        "\"Source: name\" with its link: the licence of that list asks for it. Place filters exclude online events unless online is true. " +
         "When nothing matches, no_match explains each filter's impact and may suggest alternatives. " +
         "Tell the person which filter those suggestions relax.",
       inputSchema: { type: "object", properties: {
@@ -260,6 +262,9 @@ const HOW = {
   bevy: { account_required: true, how: "This community site (Bevy) takes an RSVP only from a signed-in member: the " +
     "person signs in in your browser, usually with a Google account, then RSVP asks for name, email and sometimes " +
     "a few questions. Read them in your browser." },
+  // Only when Luma is switched off in _reading.js. Otherwise its form is read live.
+  luma: { account_required: false, how: "Luma takes a sign-up with a name and an email, without an account: Register " +
+    "(or Request to Join) on the page, then the form. Read it in your browser." },
   website: { account_required: null, how: "The event's own page: read in your browser how it takes sign-ups. A " +
     "conference usually sells tickets through a ticketing page, which the person pays." },
 };
@@ -323,7 +328,7 @@ export async function eventRegistration(index, args = {}, env = {}) {
     "do not hold, ask. who=person: ask the person, all such questions in one message, unless the notes hold their " +
     "answer to the same question. A question on the live page that is missing here is classified the same way. " +
     "Show the complete sign-up and send only after an explicit yes; see registration_guide.";
-  if (platform !== "luma") {
+  if (platform !== "luma" || switchedOff("api.lu.ma")) {
     return { ...base, form_read: false, form_source: "not read: this site shows its form in the browser",
       account_required: found.account_required ?? HOW[platform].account_required,
       how: Object.hasOwn(ELIGIBILITY, base.event.registration) ? ELIGIBILITY[base.event.registration] : HOW[platform].how, questions: [],
@@ -336,7 +341,7 @@ export async function eventRegistration(index, args = {}, env = {}) {
   let payload;
   try {
     const answer = await (env.fetch ?? fetch)(`https://api.lu.ma/url?url=${encodeURIComponent(slug)}`,
-      { headers: { accept: "application/json" }, signal: AbortSignal.timeout(8000) });
+      { headers: { accept: "application/json", "user-agent": AGENT }, signal: AbortSignal.timeout(8000) });
     if (!answer.ok) throw new Error(`Luma answered ${answer.status}`);
     payload = await answer.json();
   } catch (e) {

@@ -10,7 +10,6 @@ import * as lumaExtra from "../lib/sources/lumaextra.mjs";
 import * as meetupExtra from "../lib/sources/meetupextra.mjs";
 import * as telegramExtra from "../lib/sources/telegramextra.mjs";
 import { parse as lumaParse } from "../lib/sources/luma.mjs";
-import { AGENT } from "../lib/polite.mjs";
 import { normalize } from "../scripts/events.mjs";
 import { platformCommunities } from "../lib/socials.mjs";
 
@@ -28,31 +27,6 @@ function web(routes) {
   };
   return { seen, agents, text, json: async (url, headers) => JSON.parse(await text(url, headers)) };
 }
-
-test("Odoo: lista de España y fichas con sede", async () => {
-  const http = web([[/\/event\?date/, fixture("odoo-list.html")], [/contabilidad/, fixture("odoo-academy.html")], [/vigo/, fixture("odoo-show.html")]]);
-  const events = (await brands.odoo(http)).map((event) => normalize(event));
-  assert.deepEqual(events.map((e) => [e.title, e.date, e.city, e.type, e.registration]), [
-    ["Odoo · Business Show Vigo", "2027-01-28", "Vigo", "event", "open"]]);
-  assert.match(http.seen[0], /country=67/);
-  assert.deepEqual([...http.agents], [AGENT]);
-  assert.throws(() => brands.odooLinks("<html></html>"), /Missing Odoo/);
-  const technical = brands.odooEvent(fixture("odoo-academy.html").replaceAll("Contabilidad", "Desarrollo técnico"));
-  assert.deepEqual([technical.title, technical.fallback_type], ["Odoo · Desarrollo técnico", "workshop"]);
-});
-
-test("Global AI Community: solo España, y en línea solo si el capítulo es español", async () => {
-  const http = web([[/\/events$/, fixture("globalai-events.html")], [/\/chapters\/$/, fixture("globalai-chapters.html")]]);
-  assert.deepEqual(brands.globalaiChapters(fixture("globalai-chapters.html")), ["Global AI A Coruña", "Global AI Valencia"]);
-  const events = (await brands.globalaiCrawl(http)).map((event) => normalize(event));
-  assert.deepEqual(events.map((e) => [e.title, e.start.slice(0, 16), e.city, e.online]), [
-    ["Ignite //localhost - Valencia", "2027-02-05T17:00", "Valencia", false], ["Ignite //localhost - Córdoba", "2027-02-11T17:00", "Córdoba", false],
-    ["Evaluación de Soluciones de IAGen", "2026-12-23T17:00", null, true]]);
-  const partial = await brands.globalaiCrawl(web([[/\/events$/, fixture("globalai-events.html")]]));
-  assert.equal(partial.records.length, 2);
-  assert.match(partial.warning, /chapters failed/);
-  assert.throws(() => brands.globalai("<html></html>"), /Missing Global AI/);
-});
 
 test("Open Community Groups: hora, sede y grupo", () => {
   const events = brands.ocg(fixture("ocgroups-events.html"));
@@ -112,7 +86,6 @@ test("Bevy nunca pide /api/", async () => {
   const http = web([[/\/chapters\/$/, "[" + JSON.stringify({ url: "https://x.example/lyon/", city: "Lyon", city_name: "Lyon", country: "France" }).replace(/":/g, '": ').replace(/,"/g, ', "') + "]"]]);
   assert.deepEqual(await bevy.crawl(http, NOW), []);
   assert.ok(http.seen.length && http.seen.every((url) => !url.includes("/api/")));
-  assert.deepEqual([...http.agents], [AGENT]);
 });
 
 test("Bevy avisa si un sitio se queda sin las citas que tenía", async () => {
@@ -141,7 +114,6 @@ test("Luma: una cita por Zoom también es en línea", async () => {
   const http = web([[/get-items/, JSON.stringify(payload)]]);
   const events = await lumaExtra.crawl(http);
   assert.equal((events.records ?? events).length, 1);
-  assert.deepEqual([...http.agents], [AGENT]);
 });
 
 test("Telegram: los canales de más se leen como los del directorio", async () => {
@@ -166,7 +138,6 @@ test("Meetup: grupos de más, la mitad cada día", async () => {
   const events = await meetupExtra.crawl(http, [NOW, new Date(+NOW + 86_400_000)][day]);
   assert.deepEqual((events.records ?? events).map((raw) => normalize(raw)).map((e) => [e.title, e.date, e.city]), [["Noche de Python", "2027-01-19", "Valencia"]]);
   assert.equal(http.seen.length, both[day].length);
-  assert.deepEqual([...http.agents], [AGENT]);
 });
 
 test("Saraos: también las comunidades del directorio, y sin él se queda en las de la portada", async () => {

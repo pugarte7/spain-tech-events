@@ -2,16 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { analytics, findEvents, handle, lumaForm, platformOf, queryTerms, reply, respond, whoAnswers } from "../api/mcp.js";
 import { dayOf, isTech, keywordsOf, knownScale, localIso, priceIn, regionIn, regionNamed, regionOf, sizeOf, topicsOf, typeOf } from "../lib/classify.mjs";
-import { parse as bevy } from "../lib/sources/bevy.mjs";
 import { groups } from "../lib/sources/communities.mjs";
 import { nextEdition, record as confSite } from "../lib/sources/confsites.mjs";
 import { parse as developersEvents } from "../lib/sources/developersevents.mjs";
 import { parse as wordcamp } from "../lib/sources/wordcamp.mjs";
-import { dates } from "../lib/sources/devpost.mjs";
 import { madridIso, parse as hackbarna } from "../lib/sources/hackbarna.mjs";
 import { parse as hackathonhub } from "../lib/sources/hackathonhub.mjs";
 import { describe as lumaDescribe, parse as luma } from "../lib/sources/luma.mjs";
-import { found as meetupFound, parse as meetup } from "../lib/sources/meetup.mjs";
+import { parse as meetup } from "../lib/sources/meetup.mjs";
 import { season } from "../lib/sources/mlh.mjs";
 import { parse as ote } from "../lib/sources/ote.mjs";
 import { parse as sarao } from "../lib/sources/sarao.mjs";
@@ -52,10 +50,7 @@ test("classify", () => {
   assert.deepEqual([knownScale("KubeCon + CloudNativeCon Europe 2027"), knownScale("Kubernetes Night")], ["massive", null]);
 });
 
-test("devpost dates and the mlh season", () => {
-  assert.deepEqual(dates("Sep 06 - 07, 2019"), ["2019-09-06", "2019-09-07"]);
-  assert.deepEqual(dates("Dec 20, 2026 - Jan 05, 2027"), ["2026-12-20", "2027-01-05"]);
-  assert.deepEqual(dates("soon"), [null, null]);
+test("the mlh season", () => {
   assert.deepEqual([season(new Date("2026-11-16")), season(new Date("2027-03-01"))], [2027, 2027]);
 });
 
@@ -159,12 +154,7 @@ test("meetup group pages, and the groups of the directory", () => {
     { status: "inactive", communityUrl: "https://www.meetup.com/gone-group/" }]), ["madrid-jug", "python-vlc"]);
 });
 
-test("bevy and developers.events", () => {
-  const found = bevy({ results: [
-    { id: 1, title: "DevFest Zaragoza 2026", start_date: "2026-11-20T09:00:00+01:00", url: "https://gdg.community.dev/events/details/x/",
-      audience_type: "IN_PERSON", event_type_title: "Free registration", chapter: { country: "ES", city: "Zaragoza", state: "Aragón", title: "GDG Zaragoza" } },
-    { id: 2, title: "Elsewhere", start_date: "2026-11-20T09:00:00Z", url: "https://gdg.community.dev/y/", chapter: { country: "PT" } }] }, "gdg.community.dev");
-  assert.deepEqual(found.map((e) => [e.title, e.organizer, e.city, e.free, e.account]), [["DevFest Zaragoza 2026", "GDG Zaragoza", "Zaragoza", true, true]]);
+test("developers.events", () => {
   const [conf] = developersEvents([
     { name: "MorcillaConf 2026", date: [Date.UTC(2026, 11, 12), Date.UTC(2026, 11, 13)], hyperlink: "https://morcillaconf.es", city: "Burgos", country: "Spain",
       location: "Burgos (Spain)", status: "open", tags: [{ key: "tech", value: "javascript" }], cfp: { link: "https://sessionize.com/m", untilDate: Date.UTC(2026, 8, 30) } },
@@ -417,7 +407,7 @@ test("a failed crawler keeps the events it read, whatever source they carry", as
 test("an event its source did not list today stays a few days, then goes", async () => {
   const seen = (id, last_seen) => ({ ...normalize(raw({ source_id: id, url: `https://luma.com/${id}`, title: `Night ${id}` })), via: "luma", last_seen, first_seen: "2026-11-01" });
   const sources = { luma: { crawl: async () => [raw({ source_id: "today", url: "https://luma.com/today", title: "Night today" })] } };
-  const index = await build({ sources, directory: [], now: new Date("2026-11-20T08:00:00Z"),
+  const index = await build({ sources, directory: [], http: { text: async () => "<html></html>" }, now: new Date("2026-11-20T08:00:00Z"),
     previous: { events: [seen("recent", "2026-11-18"), seen("old", "2026-11-10"), { ...seen("legacy", null) }] } });
   assert.deepEqual(index.events.map((e) => [e.title, e.last_seen]).sort(), [["Night recent", "2026-11-18"], ["Night today", "2026-11-20"]]);
   assert.deepEqual(index.sources.luma, { read: 1, events: 1, kept: 1 });
@@ -425,15 +415,7 @@ test("an event its source did not list today stays a few days, then goes", async
     normalize(raw({ source: "conference-sites", source_id: "t", url: "https://madridtechshow.es", title: "Madrid Tech Show 2027", start: "2027-10-27" }))]).length, 2, "two fairs sharing a hall");
 });
 
-test("meetup search answers, and a luma description read when the title does not say tech", async () => {
-  const node = (over) => ({ id: "9", title: "Técnicas de optimización de memoria", dateTime: "2026-12-01T19:00:00+01:00", eventUrl: "https://www.meetup.com/madridjug/events/9/",
-    description: "Java y Kubernetes.", eventType: "PHYSICAL", status: "ACTIVE", rsvpState: "JOIN_OPEN", maxTickets: 0, going: { totalCount: 40 }, feeSettings: null,
-    group: { name: "MadridJUG", city: "Madrid", state: "", country: "es", timezone: "Europe/Madrid" }, venue: { name: "Campus", address: "", city: "", state: "", country: "" }, ...over });
-  const events = meetupFound({ data: { eventSearch: { edges: [{ node: node() }, { node: node({ id: "10", status: "CANCELLED" }) },
-    { node: node({ id: "11", group: { name: "AWS Kraków", timezone: "Europe/Warsaw" } }) }] } } }, "Madrid");
-  assert.deepEqual(events.map((e) => [e.source_id, e.city, e.venue, e.attendees, e.trusted]), [["9", "Madrid", "Campus", 40, false]]);
-  assert.throws(() => meetupFound({ errors: [{ message: "field gone" }] }, "Madrid"), /field gone/);
-
+test("a luma description is read when the title does not say tech", async () => {
   const asked = [];
   const http = { json: async (url) => { asked.push(url); return { data: { description_mirror: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "For people who run Apache Flink and Kafka on Kubernetes." }] }] } } }; } };
   const listing = [{ source_id: "a", title: "Stream Forward Barcelona", organizer: "Ververica", url: "https://luma.com/sf", description: null, start: "2026-12-01T18:00:00.000Z", trusted: false },
