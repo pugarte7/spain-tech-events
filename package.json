@@ -2,6 +2,10 @@
   "name": "spain-tech-events",
   "private": true,
   "type": "module",
+  "dependencies": {
+    "camoucat": "0.5.12",
+    "playwright-core": "1.62.1"
+  },
   "scripts": {
     "crawl": "node scripts/events.mjs",
     "coverage": "node scripts/coverage.mjs",
