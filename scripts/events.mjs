@@ -179,8 +179,9 @@ function sameTitle(a, b) {
   // A directory names a conference in two words ("Devfest Lleida") or spells it
   // its own way ("CDTM VLC Hacks"); the organiser's page adds a tagline. Between
   // two organisers' pages the longer title is another event, a talk at that conference.
+  // A technology in common ("Cloud Native") does not say which event it is.
   const directory = DIRECTORIES.has(a.source) || DIRECTORIES.has(b.source);
-  if (directory && ((telling.length && shared >= 2 && shared === Math.min(x.size, y.size)) || telling.length >= 2 ||
+  if (directory && ((telling.length && shared >= 2 && shared === Math.min(x.size, y.size)) || (telling.length >= 2 && !isTech(telling.join(" "))) ||
     compactTitle(a.title) === compactTitle(b.title))) return true;
   // "CodeRioja 2027" is the "DevFest [CodeRioja]" of that day: a brand written as one long word.
   if (directory && telling.length === 1 && Math.min(x.size, y.size) === 1 && telling[0].length >= 8 && !isTech(telling[0])) return true;

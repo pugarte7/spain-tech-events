@@ -394,6 +394,19 @@ test("dedupe: a directory's spelling, a translated title at the same minute, and
     "two hackathons in one city on one day");
   assert.equal(dedupe([at({ source: "developers.events", source_id: "a", url: "https://a.test", title: "Platform Engineering Day Europe", start: "2027-03-15" }),
     at({ source: "developers.events", source_id: "k", url: "https://k.test", title: "Kubernetes on Edge Day Europe", start: "2027-03-15" })]).length, 2, "co-located days are separate events");
+  const cloud = [at({ source: "ocgroups", source_id: "o", url: "https://ocgroups.dev/o", title: "OSPOlogy Day Cloud Native | Barcelona 2027", start: "2027-03-15T15:00:00+01:00", city: "Barcelona" }),
+    at({ source: "developers.events", source_id: "c", url: "https://c.test", title: "Cloud Native AI + Inference Day Europe 2027", start: "2027-03-15", city: "Barcelona" })];
+  assert.equal(dedupe(cloud).length, 2, "a technology in common is not an event in common");
+});
+
+test("sarao: the town of the venue, never the one in a street name", () => {
+  const city = (ciudad, lugar, titulo = "Taller de IA") => sarao({ eventos: [{ titulo, ficha: "https://saraoia.com/evento/x", ciudad, lugar, inicio: "2027-02-08T10:00:00+01:00", etiquetas: [] }] })[0].city;
+  assert.equal(city("Madrid", "Universidad Rey Juan Carlos, Campus de Fuenlabrada, Cam. del Molino 5"), "Fuenlabrada");
+  assert.equal(city("A Coruña", "Centro de Nuevas Tecnologías de Galicia, Rúa de Airas Nunes s/n", "Workshop (Santiago): Save the date"), "Santiago de Compostela");
+  assert.equal(city("Madrid", "Puerta Innovación, C. de Toledo, 110"), "Madrid");
+  assert.equal(city("Madrid", "Calle de Alcalá 20"), "Madrid");
+  assert.equal(city("Barcelona", "UPC Campus Nord, C. de Jordi Girona 1-3"), "Barcelona");
+  assert.equal(city("Madrid", "Edificio H", "GGJ27 Universidad Francisco de Vitoria"), "Madrid");
 });
 
 test("a failed crawler keeps the events it read, whatever source they carry", async () => {
