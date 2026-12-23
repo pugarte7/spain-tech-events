@@ -89,8 +89,8 @@ const TEXT = {
     cards: "La misma búsqueda en tarjetas, para que la persona elija con el dedo y se quede con una lista:",
     soon: "Los próximos",
     sign: "Apuntarse",
-    signText: "El agente puede apuntar a la persona a los eventos que elija. Abre el enlace de inscripción de cada uno, la rellena con los datos " +
-      "que le da y se la enseña entera. No se envía hasta que dice que sí. El pago, el captcha y el inicio de sesión los hace la persona.",
+    signText: "El agente puede apuntar a la persona a los eventos que elija. Rellena cada inscripción con los datos que ella le da, " +
+      "se la enseña entera y no la envía hasta que dice que sí. El pago, el captcha y el inicio de sesión los hace la persona.",
     more: "Preguntas frecuentes, de dónde salen los eventos y el código:",
   },
   en: {
@@ -107,8 +107,8 @@ const TEXT = {
     fieldsText: "Every field is optional, and none carries personal data:",
     cards: "The same search as cards, for the person to choose with a finger and keep a list:",
     sign: "Signing up",
-    signText: "The agent can sign the person up for the events they pick. It opens the registration link of each one, fills in the form with what " +
-      "they give and shows it to them complete. Nothing is sent until they say yes. The person does any payment, CAPTCHA or sign-in.",
+    signText: "The agent can sign the person up for the events they pick. It fills in each form with what they give, shows it " +
+      "to them complete and sends nothing until they say yes. The person does any payment, CAPTCHA or sign-in.",
     more: "Questions, where the events come from and the code:",
   },
 };
