@@ -121,7 +121,7 @@ export function normalize(raw, diagnostics) {
     ...(raw.regions?.length > 1 && { regions:raw.regions }),
     venue: withoutContacts(raw.venue) || (island ? place : null), address: withoutContacts(raw.address) || null, lat: number(raw.lat), lon: number(raw.lon),
     online: Boolean(raw.online), organizer: typeof raw.organizer === "string" && !/^personal$/i.test(raw.organizer.trim()) ? raw.organizer : null,
-    description: clip(description, { source: raw.source, url, title, start: clock(start), end: clock(end) }),
+    description: clip(description, { source: raw.source, url, title, start: clock(start), end: clock(end), city }),
     free: raw.free ?? (price == null ? null : price === 0), price_min: price || null, currency: price ? raw.currency ?? "EUR" : null,
     // How many people: who has signed up so far and the room's limit, as the
     // source gives them; size is their order of magnitude, or a past edition's.

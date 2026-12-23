@@ -81,3 +81,23 @@ test("a newsletter box and the latest news of a site are not the description", (
     <p>La Cambra rep el president i retira la pancarta amb el lema que el ple havia acordat que no treuria fa gairebé nou anys ... Read More &amp;rArr;</p>`;
   assert.equal(readPage(page, { title: "Jornada d'agents", url: "https://example.org/e/jornada" }).description, "");
 });
+
+test("a page that still tells another edition does not describe this one", () => {
+  const event = { title: "SAGA Game Fest", url: "https://example.org/", start: "2027-10-15T00:00:00+02:00", end: "2027-10-17T00:00:00+02:00" };
+  const page = (text) => `<title>SAGA Game Fest</title><meta name="description" content="${text}"><h1>SAGA Game Fest</h1>`;
+  const about = (text, over) => readPage(page(text), { ...event, ...over }).description;
+  for (const text of ["The largest SAGA Game Fest fair, held in Barcelona on the 9th, 10th, and 11th of October at Fira Barcelona.", "El festival SAGA Game Fest celebra su 12ª edición el 16 de octubre de 2026 en Barcelona."])
+    assert.equal(about(text), "", text);
+  for (const text of ["The largest SAGA Game Fest fair, held in Barcelona on the 15th, 16th and 17th of October at Fira Barcelona.", "El festival SAGA Game Fest, con inscripción abierta hasta el 1 de septiembre, reúne a estudios y jugadores.",
+    "El festival SAGA Game Fest es el punto de partida de la semana del videojuego, del 18 al 24 de octubre."]) assert.equal(about(text), text);
+});
+
+test("events of one site that share its slogan keep what each page says of its own", async () => {
+  const slogan = "The flagship conference brings together adopters and technologists from leading open source communities in Barcelona.";
+  const own = (name) => `${name}Con is designed to foster collaboration, discussion and knowledge sharing on the ${name} project and its tools.`;
+  const names = ["Argo", "Fluxion", "Cilium"], events = names.map((name) => ({ id: name, title: `${name}Con Europe`, url: `https://example.org/europe/${name}`, start: "2027-03-15", date: "2027-03-15", topics: [], keywords: [], source: "agendas" }));
+  const text = async (url) => { const name = names.find((n) => url.endsWith(n)); if (!name) throw Object.assign(new Error("none"), { status: 404 });
+    return `<title>${name}Con | Conference Europe</title><meta name="description" content="${slogan.replace("The", `Europe ${"The"}`)}"><h1>${name}Con | Conference Europe</h1><script type="application/ld+json">{"@type":"Event","description":"${own(name).slice(0, 80)}..."}</script><p>${own(name)}</p><p>Your company can become a sponsor of this event: signed contracts must be received by January.</p>`; };
+  await completeFromPages(events, { text }, { today, clip });
+  assert.deepEqual(events.map((e) => e.description), names.map(own));
+});

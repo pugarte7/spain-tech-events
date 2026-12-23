@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { excerpt, limitsCopies, upToSentence, withoutHeading } from "../lib/excerpts.mjs";
+import { datedElsewhere, excerpt, limitsCopies, upToSentence, withoutHeading } from "../lib/excerpts.mjs";
 import { normalize, reread } from "../scripts/events.mjs";
 
 const event = (over = {}) => ({ source: "agendas", url: "https://example.org/e/1", title: "Builders Breakfast",
@@ -9,8 +9,8 @@ const BODY = "Empieza la semana con otras personas que crean productos, un café
 
 test("a description starts at what the title and the date do not say", () => {
   for (const text of [`Builders Breakfast · Lunes 18 de enero ${BODY}`, `BUILDERS BREAKFAST: ${BODY}`, `18 de enero de 2027 | 9:00 h. ${BODY}`,
-    `Builders Breakfast. Monday, January 18, 2027, 09:00 - 11:00h ${BODY}`, `18/01/2027 · ${BODY}`])
-    assert.equal(withoutHeading(text, event()), BODY, text);
+    `Builders Breakfast. Monday, January 18, 2027, 09:00 - 11:00h ${BODY}`, `18/01/2027 · ${BODY}`, `18.01.27 · Madrid ${BODY}`,
+    `Créditos ECTS: 2 créditos ECTS Duración: 20 horas Matrícula: 84,70 € 1. OBJETIVOS ${BODY}`]) assert.equal(withoutHeading(text, event({ city: "Madrid" })), BODY, text);
 });
 
 test("a title or a date that belongs to the sentence stays", () => {
@@ -52,4 +52,12 @@ test("the index stores the extract, without contacts in any part of it", () => {
   assert.ok(stored.description.length > 500);
   assert.doesNotMatch(stored.description, /@|612/);
   assert.equal(reread(structuredClone(stored)).description, stored.description);
+});
+
+test("a text that names an earlier edition is about that one", () => {
+  const next = { title: "MERGE Madrid 2027", start: "2027-10-26", end: "2027-10-28" };
+  assert.ok(datedElsewhere("MERGE Madrid 2026 (Oct 27-29): the conference where banks and regulators meet.", next));
+  assert.ok(!datedElsewhere("MERGE Madrid 2027 follows MERGE Madrid 2026, which had 5,000 attendees.", next));
+  assert.ok(!datedElsewhere("Todas las novedades de la .NET Conf 2026, contadas por la comunidad.", { title: ".NET Conf 2026 Zaragoza", start: "2027-01-22" }));
+  assert.ok(!datedElsewhere("El curso empieza el 24 de mayo, con inscripción del 1 al 15 de abril.", { title: "Curso", start: "2027-04-01" }));
 });
