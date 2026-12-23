@@ -27,9 +27,12 @@ function handler(event) {
     return { statusCode: 403, statusDescription: 'Forbidden',
       headers: { 'content-type': { value: 'text/plain; charset=utf-8' } }, body: 'Forbidden\n' };
   }
-  // For the function (handler.mjs): the name asked for, which CloudFront does
-  // not pass on. Whatever a client sent is replaced.
-  request.headers['x-ste-host'] = { value: host };
+  // For the function (handler.mjs): the name asked for and whether it is an MCP
+  // client opening a stream, which CloudFront does not pass on. Whatever a
+  // client sent is replaced.
+  var accept = request.headers.accept ? request.headers.accept.value : '';
+  var stream = accept.indexOf('text/event-stream') >= 0 && accept.indexOf('text/html') < 0;
+  request.headers['x-ste-host'] = { value: host + (stream ? ' stream' : '') };
   if (uri !== '/mcp/' && uri.charAt(uri.length - 1) === '/') request.uri = uri + 'index.html';
   return request;
 }
