@@ -408,3 +408,8 @@ test("an event its source did not list today stays a few days, then goes", async
     normalize(raw({ source: "conference-sites", source_id: "t", url: "https://madridtechshow.es", title: "Madrid Tech Show 2027", start: "2027-10-27" }))]).length, 2, "two fairs sharing a hall");
 });
 
+test("a conference on tour is not in Spain on the date of its stop abroad", () => {
+  const home = "<p>London / Malaga / New York</p><h2>Upscale Conf</h2><p>New York, May 5–6, 2027</p><p>Get your ticket. New York, May 5–6, 2027</p>";
+  assert.equal(nextEdition(home, "2026-12-23"), null);
+  assert.deepEqual(nextEdition(`${home}<p>Málaga, November 3–4, 2027</p>`, "2026-12-23"), ["2027-11-03", "2027-11-04"]);
+});
