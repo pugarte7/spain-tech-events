@@ -55,7 +55,7 @@ export function topicsOf(text) {
 }
 
 const GENERIC_TECH = /\b(tech|tecnolog\w+|software|developers?|desarrollador\w*|programa(cion?|dor\w*)|coding|codigo|\bcode\b|engineer\w*|ingenier\w+ (de )?(software|datos)|open ?source|hackers?|devs?|api|geeks?|informatic\w+|github|gitlab|codex|finops|devfest|codemotion|it summit|cyber(?!punk)\w*|[a-z]*jug|pydata|linux|(fin|ed|health|deep|legal|prop|climate|clean|gov|insur|reg)tech|techies|xr|realidad (virtual|aumentada)|a11y|accesibilidad web|qa|testing|istqb|e-?commerce|opentelemetry|gophers?|go (ug|user group|meetup)|nis2|make(r)?spaces?)\b/;
-const NOT_TECH = /\b(dj|tardeo|seguridad y expediente de producto|materials? sciences? and engineering|the unity reunion|tech house|techno|speed dating|pitch your friend|inversores sma|drinks club|running club|social run|run club|property deal network|spy soiree|experiencia culinaria|cuffing|yoga|tantra|wine|vino|hojas? de calculo|kids|ninos|ninas|philosophy|filosofia|emotional intelligence|language exchange|intercambio de idiomas)\b/;
+const NOT_TECH = /\b(dj|tardeo|seguridad y expediente de producto|materials? sciences? and engineering|the unity reunion|tech house|techno|speed dating|(?:coffee|heartbeat) run|run club|pitch your friend|inversores sma|drinks club|running club|social run|run club|property deal network|spy soiree|experiencia culinaria|cuffing|yoga|tantra|wine|vino|hojas? de calculo|kids|ninos|ninas|philosophy|filosofia|emotional intelligence|language exchange|intercambio de idiomas)\b/;
 /** A Luma rich-text document as plain text. */
 export function mirrorText(node) {
   if (!node || typeof node !== "object") return "";
@@ -123,6 +123,14 @@ export function localIso(local, timeZone = "Europe/Madrid") {
   const zone = new Intl.DateTimeFormat("en", { timeZone, timeZoneName: "longOffset" })
     .formatToParts(new Date(`${full}Z`)).find((p) => p.type === "timeZoneName").value;
   return full + (zone.match(/[+-]\d{2}:\d{2}/)?.[0] ?? "+00:00");
+}
+
+/** An instant on the clock of a zone: "2027-01-14T18:30:00Z" is "2027-01-14T19:30:00+01:00" in Madrid. */
+export function clockIn(iso, timeZone = "Europe/Madrid") {
+  if (!iso?.includes("T")) return iso;
+  const part = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "longOffset" }).formatToParts(new Date(iso)).map((p) => [p.type, p.value]));
+  return `${part.year}-${part.month}-${part.day}T${part.hour}:${part.minute}:${part.second}${part.timeZoneName.slice(3) || "+00:00"}`;
 }
 
 // --- Price and size ------------------------------------------------------------------

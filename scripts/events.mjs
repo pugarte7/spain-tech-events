@@ -21,20 +21,22 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeF
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { client } from "../lib/http.mjs";
+import { textOf } from "../lib/html.mjs";
 import { completeDeadlines } from "../lib/deadlines.mjs";
 import { inSpain } from "../lib/coverage.mjs";
-import { REGIONS, canonicalCity, dayOf, isTech, keywordsOf, knownScale, localIso, norm, regionIn, regionNamed, regionOf, sizeOf, topicsOf, typeOf } from "../lib/classify.mjs";
+import { REGIONS, canonicalCity, clockIn, dayOf, isTech, keywordsOf, knownScale, localIso, norm, regionIn, regionNamed, regionOf, sizeOf, topicsOf, typeOf } from "../lib/classify.mjs";
 import { directoryRows, linkCommunities, platformCommunities, publicCommunities, publicUrl, socialsOf } from "../lib/socials.mjs";
 import { SOURCES } from "../lib/sources/index.mjs";
 import { conferenceRegion } from "../lib/sources/confsites.mjs";
-import { municipality } from "../api/_municipalities.js";
+import { distanceKm, municipality } from "../api/_municipalities.js";
 import { geographicSummary } from "./coverage.mjs";
 
 export const VERSION = 3;
 /** Days an upcoming event stays after its source last listed it. */
 const GRACE_DAYS = 3, PARTIAL_DAYS = 7;
 const DESCRIPTION_MAX = 400;
-const plain = (s) => String(s ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+// Tags first: "a &lt;b&gt;" is text, and the second pass is for text escaped twice.
+const plain = (s) => textOf(textOf(s));
 const clip = (s) => {
   const text = plain(s);
   return !text ? null : text.length > DESCRIPTION_MAX ? `${text.slice(0, DESCRIPTION_MAX - 1)}…` : text;
@@ -92,11 +94,13 @@ export function normalize(raw, diagnostics) {
   const cfp_start = dateTime(raw.cfp_start, raw.timezone);
   const sourceId = raw.source_id == null || raw.source_id === "" ? `${start}:${linkKey(url)}` : raw.source_id;
   const type = typeOf(title, raw.fallback_type ?? "event");
+  // Sources give the same instant in UTC, in Madrid or in the organiser's own zone.
+  const clock = (iso) => clockIn(iso, region === "CN" ? "Atlantic/Canary" : "Europe/Madrid");
   return {
     id: createHash("sha1").update(`${raw.source}:${sourceId}`).digest("hex").slice(0, 10),
     title, type, ...(isTraining({ ...raw, title, type }) && { training: true }),
     topics: topicsOf(text), keywords: keywordsOf(raw.title, `${description} ${raw.keywords ?? ""}`),
-    date, start, end,
+    date, start: clock(start), end: clock(end),
     city, ...(cities.length ? { cities } : {}), region, region_name: REGIONS[region] ?? null,
     ...(raw.regions?.length > 1 && { regions:raw.regions }),
     venue: raw.venue ?? (island ? place : null), address: raw.address ?? null, lat: number(raw.lat), lon: number(raw.lon),
@@ -134,8 +138,10 @@ export function linkKey(value) {
 
 // "E-Show" and "X-Ops" are one word each, or "E-Show Madrid" reads as "Show Madrid".
 // "10º EmpleaTECH" and "EmpleaTECH" are one event: the edition number says nothing else.
+// Catalan and Galician calendars translate the common words of a Spanish title.
+const SPANISH = { jornades: "jornadas", xornadas: "jornadas", lliure: "libre", congres: "congreso", dades: "datos", ciberseguretat: "ciberseguridad", intelligencia: "inteligencia" };
 const titleWords = (title) => new Set(norm(title).replace(/\b\d{1,3}(?:[oa]|st|nd|rd|th)\b/g, "").replace(/(^|\s)#(?=[a-z])/g, "$1").replace(/(?<!\d)20\d\d\b/g, "").replace(/\b([a-z])-(?=[a-z])/g, "$1")
-  .split(/[^a-z0-9+#]+/).filter((w) => w.length > 2 || /^(ai|ia|ui|ux|js|go|c#)$/.test(w)));
+  .split(/[^a-z0-9+#]+/).filter((w) => w.length > 2 || /^(ai|ia|ui|ux|js|go|c#)$/.test(w)).map((w) => SPANISH[w] ?? w));
 /** Two titles naming one event: "HackEPS" and "HackEPS 2026", or the same words reordered. */
 function sameTitle(a, b) {
   // Distinct parts of a series may share all the long words ("Lab #1", "Lab #2").
@@ -171,6 +177,8 @@ function sameTitle(a, b) {
   const directory = DIRECTORIES.has(a.source) || DIRECTORIES.has(b.source);
   if (directory && ((telling.length && shared >= 2 && shared === Math.min(x.size, y.size)) || telling.length >= 2 ||
     compactTitle(a.title) === compactTitle(b.title))) return true;
+  // "CodeRioja 2027" is the "DevFest [CodeRioja]" of that day: a brand written as one long word.
+  if (directory && telling.length === 1 && Math.min(x.size, y.size) === 1 && telling[0].length >= 8 && !isTech(telling[0])) return true;
   // Starting the same minute in the same city, two titles that share a telling
   // word are one event listed twice, often once translated.
   if (timed && a.city && b.city && shared >= 2 && telling.length >= 1) return true;
@@ -195,7 +203,50 @@ const compactTitle = (title) => norm(title).replace(/artificial intelligence/g, 
 const minute = (iso) => Math.floor(Date.parse(iso) / 60_000);
 const slot = (e) => e.start.includes("T") ? minute(e.start) : e.date;
 const sameTime = (a, b) => !a.start.includes("T") || !b.start.includes("T") || slot(a) === slot(b);
-const linksOf = (event) => [...new Set([event.url, event.register_url, ...(event.also ?? [])].map(linkKey).filter(Boolean))];
+// One fair under two addresses, or a show that is one of its halls.
+const PART_OF = new Map([["techshowmadrid.es/e-show", "madridtechshow.es"], ["techshowmadrid.es", "madridtechshow.es"], ["lareiraconf.es", "pintegaconf.es"]]);
+const isPart = (e) => PART_OF.has(linkKey(e.url)) && linkKey(e.url).includes("/");
+const linksOf = (event) => [...new Set([event.url, event.register_url, ...(event.also ?? [])].map(linkKey).filter(Boolean).flatMap((k) => PART_OF.has(k) ? [k, PART_OF.get(k)] : [k]))];
+
+const near = (a, b) => {
+  if (a.city === b.city) return true;
+  const [x, y] = [a, b].map((e) => e.city && municipality(e.city, e.region));
+  return Boolean(x && y && distanceKm(x, y) <= 25);
+};
+// The names in a title, without the year, the edition or a leading article.
+const names = (e) => {
+  const parts = norm(e.title).split(/\s[-–—|]\s|:\s/).map((part) => compactTitle(part
+    .replace(/\b20\d\d\b|['’]\d\d\b|\b\d{1,3}(?:[oa]|st|nd|rd|th)\b|\b(?:primera?|segund[ao]|tercera?|cuart[ao]|quint[ao]|sext[ao]|septim[ao]|octav[ao]|noven[ao]|decim[ao]|edicion|edicio|edition)\b/g, "")
+    .trim().replace(/^(?:el|la|els|les|los|las|the)\s+/, "")));
+  return new Set(POSTS.has(e.source) ? parts.slice(0, 1) : parts.filter(Boolean));
+};
+/** One edition whose calendars count the day before it, or name the next town. */
+function sameEdition(a, b) {
+  if (a.source === b.source || a.online || b.online || a.training || b.training || !a.city || !b.city || !near(a, b)) return false;
+  const [x, y] = [names(a), names(b)], [first, last] = [a, b].sort((m, n) => m.date.localeCompare(n.date));
+  const whole = (e) => !e.start.includes("T") || dayOf(e.end ?? e.start) > e.date;
+  if (a.date !== b.date && !((whole(a) || whole(b)) && Date.parse(last.date) - Date.parse(dayOf(first.end ?? first.start)) <= 86_400_000)) return false;
+  if (a.date === b.date && a.city === b.city) return false;
+  if (x.size === 1 && y.size === 1 && [...x][0].length >= 8 && x.has([...y][0])) return true;
+  if (a.date !== b.date) return false;
+  const [p, q] = [titleWords(a.title), titleWords(b.title)], shared = [...p].filter((w) => q.has(w));
+  return sameTime(a, b) && shared.filter((w) => !COMMON.has(w)).length >= 3 && shared.length / (p.size + q.size - shared.length) >= 0.75;
+}
+/** A ticket of its own for one room of an event, inside its hours and at its venue. */
+const sameRoom = (a, b) => {
+  const [whole, room] = Date.parse(a.end) - Date.parse(a.start) >= Date.parse(b.end) - Date.parse(b.start) ? [a, b] : [b, a];
+  const [brand] = titleWords(whole.title);
+  return Boolean(a.start.includes("T") && b.start.includes("T") && a.end && b.end && a.city === b.city && a.venue && norm(a.venue) === norm(b.venue)
+    && Date.parse(room.start) >= Date.parse(whole.start) && Date.parse(room.end) <= Date.parse(whole.end) && slot(a) !== slot(b)
+    && /^(?:sala|room|track|escenario|stage)\b/.test(norm(room.title)) && brand?.length >= 8 && titleWords(room.title).has(brand));
+};
+/** One evening sold under several names: "Tech and Business Networking", "Engineering and Business Networking". */
+const sameTemplate = (a, b) => {
+  const cut = (e) => e.title.split(" | "), rest = (e) => norm(e.description).replaceAll(norm(cut(e)[0]), "");
+  return a.source === b.source && a.start.includes("T") && slot(a) === slot(b) && a.end === b.end && a.city === b.city && Boolean(a.venue) && a.venue === b.venue
+    && cut(a).length === 2 && cut(b).length === 2 && cut(a)[1] === cut(b)[1] && cut(a)[0] !== cut(b)[0]
+    && rest(a).length >= 60 && rest(a) !== norm(a.description) && rest(a).slice(0, 60) === rest(b).slice(0, 60);
+};
 
 // Same-day game jams often use the provincial capital in ticket listings.
 // Match the named host, never just the date, city or the global series.
@@ -257,7 +308,8 @@ const FILL = ["description", "organizer", "venue", "address", "lat", "lon", "end
  * what it lacks from the others, whose links it keeps in `also`. */
 export function dedupe(events, carried = new Set()) {
   const byId = new Map(), byDay = new Map(), out = [];
-  for (const event of events) {
+  const around = (date) => [-7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7].flatMap((n) => byDay.get(daysBefore(date, n)) ?? []);
+  for (const event of [...events.filter((e) => !isPart(e)), ...events.filter(isPart)]) {
     const day = byDay.get(event.date) ?? byDay.set(event.date, []).get(event.date);
     const links = linksOf(event);
     // A programme or registration form may serve several dates or sessions.
@@ -269,11 +321,12 @@ export function dedupe(events, carried = new Set()) {
       return event.online || !event.region || !other.region || event.region === other.region;
     };
     const match = byId.get(event.id) ?? day.find(({ item, keys }) => compatible(item) && sameTime(item, event) && links.some((k) => keys.has(k)))
-      ?? day.find(({item, keys}) => sameJam(item,event) || sameCrossPost(item,event) || sameBootcamp(item,event) || sameChapter(item,event) || samePage(item,event,links.some((k) => keys.has(k))))
+      ?? day.find(({item, keys}) => sameJam(item,event) || sameCrossPost(item,event) || sameBootcamp(item,event) || sameChapter(item,event) || samePage(item,event,links.some((k) => keys.has(k))) || sameRoom(item,event) || sameTemplate(item,event))
       ?? day.find(({ item }) => (sameTime(item, event) || (item.source !== event.source && norm(item.title) === norm(event.title)
           && Math.abs(Date.parse(item.start) - Date.parse(event.start)) <= 30 * 60_000))
         && compatible(item) && (!item.city || !event.city || norm(item.city) === norm(event.city))
-        && item.online === event.online && sameTitle(item, event));
+        && item.online === event.online && sameTitle(item, event))
+      ?? around(event.date).find(({ item }) => compatible(item) && sameEdition(item, event));
     if (match && carried.has(event) && !carried.has(match.item)) continue;
     const record = match ?? { item: event, keys: new Set() };
     links.forEach((key) => record.keys.add(key));
@@ -301,12 +354,12 @@ export function dedupe(events, carried = new Set()) {
     for (const url of [oldRegistration, event.url, event.register_url, ...(event.also ?? [])]) {
       if (url && !linksOf(first).includes(linkKey(url))) first.also.push(url);
     }
-    if (!first.start.includes("T") && event.start.includes("T")) first.start = event.start;
+    if (!first.start.includes("T") && event.start.includes("T") && event.date === first.date) first.start = event.start;
     if (first.end === first.date && first.start.includes("T")) first.end = null;
     mergeCall(first, event);
     for (const field of FILL) {
       if (first[field] != null || event[field] == null) continue;
-      if (field === "end" && event.end === first.date && first.start.includes("T")) continue;
+      if (field === "end" && ((event.end === first.date && first.start.includes("T")) || dayOf(event.end) < first.date)) continue;
       if (first.free && (field === "price_min" || field === "currency")) continue;
       first[field] = event[field];
     }

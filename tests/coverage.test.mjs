@@ -215,6 +215,10 @@ test("Eventbrite joins local times by ID and follows pagination even for a short
     ["5", date + "T15:30:00+01:00", date + "T17:00:00+01:00"],
   ]);
   assert.equal(eventbrite.parse(listing([item(1)]) + "<script>window.__SERVER_DATA__ = {bad};</script>")[0].start, date);
+  const abroad = (timezone) => eventbrite.parse(listing([item(6)]) + `<script>window.__SERVER_DATA__ = ${JSON.stringify({ search_data: { events: {
+    pagination: { page_number: 1, page_count: 1 }, results: [detail(6, { timezone })] } } })};</script>`)[0];
+  assert.deepEqual([abroad("Europe/London").start, abroad("UTC").end], [date, date], "an event in Madrid on London's clock keeps only its day");
+  assert.equal(abroad("Europe/Paris").start, date + "T15:30:00+02:00");
 });
 
 test("Eventbrite keeps a confirmed multi-day range without inventing closing times", () => {

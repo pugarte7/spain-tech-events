@@ -71,7 +71,7 @@ test("AI Tinkerers, Runroom e Itnig", () => {
   assert.deepEqual([kata.start, kata.city, kata.type], ["2027-01-13", "Barcelona", "workshop"]);
   const [talk, ...rest] = brands.itnig(fixture("itnig-events.html"), NOW).map((event) => normalize(event));
   assert.equal(rest.length, 0);
-  assert.deepEqual([talk.start, talk.city, talk.venue], ["2027-01-28T17:15:00.000Z", "Barcelona", "Itnig Café"]);
+  assert.deepEqual([talk.start, talk.city, talk.venue], ["2027-01-28T18:15:00+01:00", "Barcelona", "Itnig Café"]);
   assert.throws(() => brands.itnig("<html></html>", NOW), /Missing Itnig/);
 });
 

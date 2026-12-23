@@ -21,6 +21,14 @@ import { eventsFrom, handles, record as xEvent } from "../lib/sources/x.mjs";
 import { build, dedupe, normalize, upcoming } from "../scripts/events.mjs";
 import { communityIndex, communityOf, lumaSocials, networkOf, socialsOf } from "../lib/socials.mjs";
 
+test("every hour is stored on the clock of its place, and text escaped twice is read", () => {
+  const at = (over) => normalize(raw(over));
+  assert.equal(at({ start: "2027-01-14T18:30:00.000Z", end: "2027-01-14T21:30:00.000Z" }).start, "2027-01-14T19:30:00+01:00");
+  assert.equal(at({ start: "2027-07-01T09:00:00Z", city: "Las Palmas de Gran Canaria" }).start, "2027-07-01T10:00:00+01:00");
+  assert.equal(at({ start: "2027-07-01" }).start, "2027-07-01");
+  assert.equal(at({ title: "Jornada de Inform&amp;aacute;tica &amp; IA" }).title, "Jornada de Informática & IA");
+});
+
 test("classify", () => {
   assert.equal(typeOf("HackEPS 2026"), "hackathon");
   for (const title of ["DevFest Zaragoza 2026", "MorcillaConf 2026", "LechazoConf", "Pulpo Con", "AsturCON.tech 2026",

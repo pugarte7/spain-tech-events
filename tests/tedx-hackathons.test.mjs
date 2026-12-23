@@ -33,7 +33,7 @@ test("TEDx reads every Spain page, keeps local days and public ticket links, and
   const [a, b] = events.map((e) => normalize(e));
   assert.deepEqual([a.type, a.start, a.end, a.register_url, a.registration], ["tedx", "2027-01-14", null, a.url, null]);
   assert.deepEqual([b.start, b.venue, b.register_url, b.registration, b.socials.website],
-    [second.beginAt, "Teatro", tickets, "open", "https://example.org/"]);
+    ["2027-04-23T16:00:00+02:00", "Teatro", tickets, "open", "https://example.org/"]);
 });
 
 test("TEDx preserves the whole directory when detail pages are blocked and rejects unfiltered or broken HTML", async () => {
@@ -47,6 +47,9 @@ test("TEDx preserves the whole directory when detail pages are blocked and rejec
   assert.match(warning, /detail/);
   assert.deepEqual(records.map((e) => e.registration), ["invite_only", "not_open_yet", "full"]);
   assert.equal(records[2].start, "2027-01-13T15:00:00Z");
+  const placeholder = { ...tedx, id: "5", beginAt: "2027-05-14T22:00:00Z", endAt: "2027-05-15T10:00:00Z" };
+  const [unset] = await SOURCES.tedx.crawl({ text: async (url) => url.endsWith("/5") ? tedHtml({ detail: { event: placeholder } }) : directory([placeholder]) });
+  assert.deepEqual([unset.start, unset.end], ["2027-05-15", null], "midnight is an hour nobody has set");
   await assert.rejects(SOURCES.tedx.crawl({ text: async () => directory([tedx]).replace('"Spain"', 'null') }), /Spain/);
   await assert.rejects(SOURCES.tedx.crawl({ text: async () => "<html/>" }), /page data/);
 });

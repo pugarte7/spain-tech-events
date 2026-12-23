@@ -26,7 +26,7 @@ for (const [alias, name] of [
 // inferred from these aliases.
 for (const [place, code] of [
   ["Calpe","03047"], ["Bellaterra","08266"], ["Arcos de la Llana","09023"],
-  ["Quintana de Raneros","24162"], ["Navatejera","24222"],
+  ["Quintana de Raneros","24162"], ["Navatejera","24222"], ["San Millán-Donemiliaga","01053"], ["Elburgo/Burgelu","01021"],
 ]) towns.set(key(place), [codes.get(code)]);
 
 export const provinceOf = name => provinces.get(key(name));

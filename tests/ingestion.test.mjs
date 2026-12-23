@@ -26,7 +26,7 @@ test("one invalid record cannot disable the feed, non-tech and foreign records a
   assert.deepEqual(index.sources.listing, { read: 10, events: 1, invalid: 6 });
   const [e] = index.events;
   assert.deepEqual([e.start, e.end, e.register_url, e.cfp_url, e.free, e.city, e.region, e.last_seen],
-    ["2027-02-12T19:00:00+00:00", null, e.url, null, true, "Bilbao", "PV", "2027-01-04"]);
+    ["2027-02-12T20:00:00+01:00", null, e.url, null, true, "Bilbao", "PV", "2027-01-04"]);
   assert.notEqual(event(null, { url: "https://example.test/1" }).id, event(null, { url: "https://example.test/2" }).id);
 });
 
