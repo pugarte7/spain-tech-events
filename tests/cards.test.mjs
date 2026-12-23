@@ -2,7 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { APP_URI } from "../api/_events_app.js";
+import vm from "node:vm";
+import { TOPIC_NAMES, TYPE_NAMES } from "../api/_events.js";
+import { APP_URI, appHtml } from "../api/_events_app.js";
 import { cardsLink, showsCards } from "../api/_show.js";
 import eventsApi from "../api/events.js";
 import server, { handle, sessionOf } from "../api/mcp.js";
@@ -108,6 +110,36 @@ test("the page of the cards searches in its own words and reads the events of a 
   assert.deepEqual([found.total, found.message, found.events[0].venue], [7, undefined, "Sala 1"]);
   const chosen = (await get("ids=ab00000003,ab00000001,zz&formato=json")).structuredContent;
   assert.deepEqual(chosen.events.map((e) => e.id).sort(), ["ab00000001", "ab00000003"]);
+});
+
+const piece = (name) => readFileSync(`api/_cards/${name}`, "utf8");
+
+test("every type and subject has a name, a drawing and a colour on the card", () => {
+  const { types, topics, scenes } = vm.runInNewContext(`const root = {}; ${piece("pixels.js")}; ${piece("scenes.js")}; ${piece("words.js")};
+    ({ types: Object.keys(TYPES), topics: Object.keys(TOPICS), scenes: Object.keys(SCENES).filter((k) => /^#[0-9a-f]{6}$/.test(SCENES[k][0]) && SCENES[k][1].length > 5) })`);
+  for (const name of [...TYPE_NAMES, "course"]) {
+    assert.ok(types.includes(name), `${name} has no name`);
+    assert.ok(scenes.includes(name), `${name} has no drawing or colour`);
+  }
+  for (const name of TOPIC_NAMES) assert.ok(topics.includes(name), `${name} has no name`);
+});
+
+test("the effect of a choice can be replaced without touching the deck", () => {
+  const uses = new Set(piece("deck.js").match(/combo\.\w+/g));
+  assert.deepEqual([...uses].sort(), ["combo.play", "combo.stop"]);
+  for (const name of ["deck.css", "card.css"]) assert.doesNotMatch(piece(name), /\.combo\b/, name);
+  assert.doesNotMatch(piece("combo.js"), /\b(?:deck|yes|moves|gesture|choose|remaining)\b\s*[.(=[]/);
+});
+
+test("the agent offers the sign-up, and the view sends it ids and nothing else", async () => {
+  const { structuredContent: out } = await call({ query: "python" });
+  assert.match(out.message, /te ayudo a apuntarte/);
+  assert.match(out.show_as, /offer to sign them up/);
+  assert.match(piece("chat.js"), /JSON\.stringify\(saved\.map\(\(e\) => e\.id\)\)/);
+  const guide = (await handle(index, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "registration_guide", arguments: { client: "Claude Code" } } }, env)).result.structuredContent;
+  assert.match(JSON.stringify(guide), /First the person's own Chrome/);
+  assert.match(JSON.stringify(guide), /paid \(and the price\), full, closed or by invitation only/);
+  assert.match(appHtml(), /no envía nada hasta que digas que sí/);
 });
 
 test("the deployed function carries every file the view reads", () => {

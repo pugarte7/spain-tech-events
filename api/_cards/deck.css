@@ -96,7 +96,7 @@ ol + .actions { border-top:1px solid var(--hairline); }
 .button.main { background:var(--blue); }
 .button:active { transform:scale(.97); transition-duration:100ms; }
 .button:disabled { color:var(--soft); background:var(--paper); cursor:default; transform:none; }
-@media (hover:hover) {
+@media (hover:hover) and (pointer:fine) {
   .controls button:enabled:hover, #list a:hover, .button:enabled:hover { text-decoration:underline; text-underline-offset:4px; }
 }
 @media (prefers-reduced-motion:reduce) {

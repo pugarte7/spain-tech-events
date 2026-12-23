@@ -189,7 +189,7 @@
   .scene { width:45px; height:48px; }
   .pixel { height:42px; }
 }
-@media (hover:hover) {
+@media (hover:hover) and (pointer:fine) {
   .web:hover, .more:hover { text-decoration-thickness:2px; }
   .choices button:hover:not(:active) { transform:translateY(-2px); }
   .back:hover { background:var(--paper); }
