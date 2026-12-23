@@ -212,7 +212,9 @@ const sameTime = (a, b) => !a.start.includes("T") || !b.start.includes("T") || s
 // One fair under two addresses, or a show that is one of its halls.
 const PART_OF = new Map([["techshowmadrid.es/e-show", "madridtechshow.es"], ["techshowmadrid.es", "madridtechshow.es"], ["lareiraconf.es", "pintegaconf.es"]]);
 const isPart = (e) => PART_OF.has(linkKey(e.url)) && linkKey(e.url).includes("/");
-const linksOf = (event) => [...new Set([event.url, event.register_url, ...(event.also ?? [])].map(linkKey).filter(Boolean).flatMap((k) => PART_OF.has(k) ? [k, PART_OF.get(k)] : [k]))];
+// A home page in another language is the same page: genaisummit.eu and genaisummit.eu/en.
+const pageKey = (url) => linkKey(url)?.replace(/^([^/]+)\/(?:en|es|ca|eu|gl|va)$/, "$1");
+const linksOf = (event) => [...new Set([event.url, event.register_url, ...(event.also ?? [])].map(pageKey).filter(Boolean).flatMap((k) => PART_OF.has(k) ? [k, PART_OF.get(k)] : [k]))];
 
 const near = (a, b) => {
   if (a.city === b.city) return true;
@@ -358,7 +360,7 @@ export function dedupe(events, carried = new Set()) {
       .filter(source => source && source !== first.source && source !== first.via));
     if (other.size) first.also_sources = [...other];
     for (const url of [oldRegistration, event.url, event.register_url, ...(event.also ?? [])]) {
-      if (url && !linksOf(first).includes(linkKey(url))) first.also.push(url);
+      if (url && !linksOf(first).includes(pageKey(url))) first.also.push(url);
     }
     if (!first.start.includes("T") && event.start.includes("T") && event.date === first.date) first.start = event.start;
     if (first.end === first.date && first.start.includes("T")) first.end = null;
@@ -402,7 +404,7 @@ function restoreJamVenue(event, prior, status) {
   }
   event.venue_last_seen = prior.venue_last_seen ?? prior.last_seen;
   event.also_sources = [...(event.also_sources ?? []), "globalgamejam"];
-  if (!linksOf(event).includes(linkKey(site))) event.also.push(site);
+  if (!linksOf(event).includes(pageKey(site))) event.also.push(site);
 }
 
 /** A different provider can win the next crawl. Preserve existing bookmarks

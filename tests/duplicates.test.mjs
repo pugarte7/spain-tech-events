@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { findEvents } from "../api/mcp.js";
 import { dedupe, normalize } from "../scripts/events.mjs";
 
 let n = 0;
@@ -65,4 +66,20 @@ test("one evening sold under three names is one event", () => {
   const course = (what, text) => ({ ...night(what), title: `${what} | Cibernàrium`, description: text });
   assert.equal(titles(course("Iniciación a Python", "Aprende a programar desde cero con ejercicios guiados y un proyecto propio en Python."),
     course("Iniciación a Excel", "Domina las tablas dinámicas y las fórmulas más usadas en la oficina con casos reales.")).length, 2, "two courses at one time in one centre");
+});
+
+test("a home page in another language is the same page, and one of its inner pages is not", () => {
+  const summit = (over) => normalize({ source: "techconf", title: "Gen AI Summit 2027", url: "https://genaisummit.eu/", start: "2027-04-13", city: "Valencia", trusted: true, ...over });
+  const other = (url) => summit({ source: "eventos.wiki", title: "GenAI Summit EU 2027", url: "https://eventos.wiki/genai", register_url: url, start: "2027-04-13T09:00:00+02:00" });
+  const [event, ...rest] = dedupe([summit(), other("https://genaisummit.eu/en/")]);
+  assert.equal(rest.length, 0);
+  assert.deepEqual([event.start, event.also], ["2027-04-13T09:00:00+02:00", ["https://eventos.wiki/genai"]]);
+  assert.equal(dedupe([summit({ title: "Python night" }), other("https://genaisummit.eu/en/workshops")]).length, 2);
+});
+
+test("a series is one whether or not a listing adds the street to the venue", () => {
+  const day = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  const night = (id, n, venue) => ({ ...normalize({ source: "meetup", source_id: id, title: "Python night", url: `https://x.test/${id}`, start: day(n), city: "Madrid", organizer: "Python Madrid", venue }), via: "meetup" });
+  const index = { generated_at: new Date().toISOString(), sources: {}, communities: [], events: [night("a", 5, "Hotel Wipton, C. de Jorge Juan 17"), night("b", 12, "Hotel Wipton"), night("c", 19, "La Nave")] };
+  assert.deepEqual(findEvents(index, { query: "python night", series: "next" }).events.map((e) => e.series?.matching_dates ?? 1), [2, 1]);
 });

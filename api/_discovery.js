@@ -290,8 +290,9 @@ function seriesKey(event) {
     return JSON.stringify([norm(event.organizer), norm(event.title).replace(/[\s.–-]*\b\d+[ao]? edicion$/, "")]);
   const host = event.community_id || norm(event.organizer);
   if (!host) return event.id;
+  // One listing gives the venue's name and another adds its street.
   return JSON.stringify([host, norm(event.title), event.type, event.online, event.region,
-    citiesOf(event).map(cityKey).sort(), norm(event.venue)]);
+    citiesOf(event).map(cityKey).sort(), norm(event.venue).split(",")[0].trim()]);
 }
 
 function representatives(rows, keyOf = seriesKey) {
