@@ -49,6 +49,13 @@ function dateTime(value, zone) {
   try { return localIso(value, zone ?? "Europe/Madrid"); } catch { return null; }
 }
 
+// Bodies whose whole programme is training, their one-hour talks included.
+const TRAINERS = new Set(["cntg", "cibernarium", "spri", "kzgunea", "palmaactiva", "uned", "cyldigital", "cemit"]);
+const COURSE = /(?<!\b(?:inicio|fin|final|principio) de )\bcursos?\b|\bcurs d|\bcourses?\b|\btitulo oficial\b/;
+/** A course or a class, which a search lists after the meetups and conferences. */
+export const isTraining = (e) => Boolean(e.training) || TRAINERS.has(e.source) ||
+  (["workshop", "talk", "event"].includes(e.type) && COURSE.test(norm(e.title)));
+
 /** A source's record as the index stores it, or null when it is not a tech event. */
 export function normalize(raw, diagnostics) {
   const title = typeof raw?.title === "string" && plain(raw.title);
@@ -84,9 +91,10 @@ export function normalize(raw, diagnostics) {
   const price = raw.price_min >= 0 ? number(raw.price_min) : null;
   const cfp_start = dateTime(raw.cfp_start, raw.timezone);
   const sourceId = raw.source_id == null || raw.source_id === "" ? `${start}:${linkKey(url)}` : raw.source_id;
+  const type = typeOf(title, raw.fallback_type ?? "event");
   return {
     id: createHash("sha1").update(`${raw.source}:${sourceId}`).digest("hex").slice(0, 10),
-    title, type: typeOf(title, raw.fallback_type ?? "event"),
+    title, type, ...(isTraining({ ...raw, title, type }) && { training: true }),
     topics: topicsOf(text), keywords: keywordsOf(raw.title, `${description} ${raw.keywords ?? ""}`),
     date, start, end,
     city, ...(cities.length ? { cities } : {}), region, region_name: REGIONS[region] ?? null,
@@ -147,7 +155,7 @@ function sameTitle(a, b) {
   }
   if (a.source === b.source && !POSTS.has(a.source)) return false;
   if ([a.source,b.source].some(source => LISTINGS.has(source)) && a.city && b.city) {
-    const brand = title => compactTitle(norm(title).split(/\s[-–—]\s|:\s/)[0]
+    const brand = title => compactTitle(norm(title).replace(/^\d{1,3}[oa]\s+/, "").split(/\s[-–—]\s|:\s/)[0]
       .replace(/^mobile world congress\b/, "mwc").replace(/^mwc barcelona\b/, "mwc")
       .replace(/\b20\d\d\b(?:\s*\([^)]*edicion\))?$/, "").replace(/^4yfn barcelona$/, "4yfn"));
     const name = brand(a.title);
@@ -173,7 +181,7 @@ function sameTitle(a, b) {
   return telling.some((w) => w.length >= 5);
 }
 const POSTS = new Set(["telegram", "x"]);
-const LISTINGS = new Set(["one", "afe", "startupjobs"]);
+const LISTINGS = new Set(["one", "afe", "startupjobs", "symposium"]);
 const COMMON = new Set(["meetup", "charla", "charlas", "taller", "talleres", "evento", "eventos", "workshop", "conference", "conferencia",
   "community", "comunidad", "proximo", "proxima", "noviembre", "diciembre", "enero", "febrero", "marzo", "abril", "junio", "julio",
   "agosto", "septiembre", "octubre", "jueves", "viernes", "sabado", "domingo", "lunes", "martes", "miercoles", "edicion", "online",
@@ -198,6 +206,14 @@ function sameJam(a,b) {
   const campus = a.city && "42" + compactTitle(a.city);
   return campus && a.city === b.city && name === campus && site(b.title).startsWith(campus);
 }
+
+// A chapter's page names only its own half of a day that two groups share, and
+// the ticket page may open the doors an hour earlier.
+const BOOTCAMP = /\bglobal ai bootcamp\b/;
+const sameBootcamp = (a, b) => b.source === "globalai" && a.source !== b.source && !a.online && !b.online &&
+  a.city && a.city === b.city && BOOTCAMP.test(norm(b.title)) && BOOTCAMP.test(norm(`${a.title} ${a.description ?? ""}`));
+// Two calendars can disagree on the hour of the event whose page both link.
+const samePage = (a, b, shared) => shared && a.source !== b.source && norm(a.title) === norm(b.title) && a.city === b.city;
 
 function sameCrossPost(a,b) {
   return a.source === "meetup" && b.source === "meetup" && !a.online && !b.online &&
@@ -228,7 +244,7 @@ function mergeCall(first, event) {
 
 // Fill absent fields only. A free offer must not acquire a price from a different listing.
 const FILL = ["description", "organizer", "venue", "address", "lat", "lon", "end", "free", "price_min", "currency", "attendees",
-  "capacity", "registration", "approval", "spots_left", "account_required", "city", "region", "region_name"];
+  "capacity", "registration", "approval", "spots_left", "account_required", "city", "region", "region_name", "training"];
 
 /** One record per event: same link or sign-up link, or the same day and city under one title.
  * The first seen wins (callers pass sources in precedence order) and takes
@@ -247,7 +263,7 @@ export function dedupe(events, carried = new Set()) {
       return event.online || !event.region || !other.region || event.region === other.region;
     };
     const match = byId.get(event.id) ?? day.find(({ item, keys }) => compatible(item) && sameTime(item, event) && links.some((k) => keys.has(k)))
-      ?? day.find(({item}) => sameJam(item,event) || sameCrossPost(item,event))
+      ?? day.find(({item, keys}) => sameJam(item,event) || sameCrossPost(item,event) || sameBootcamp(item,event) || samePage(item,event,links.some((k) => keys.has(k))))
       ?? day.find(({ item }) => (sameTime(item, event) || (item.source !== event.source && norm(item.title) === norm(event.title)
           && Math.abs(Date.parse(item.start) - Date.parse(event.start)) <= 30 * 60_000))
         && compatible(item) && (!item.city || !event.city || norm(item.city) === norm(event.city))
@@ -463,6 +479,7 @@ export async function build({ only = null, keepOthers = false, http = client(), 
     event.city = canonicalCity(event.city);
     event.region = regionOf(event.city) ?? event.region;
     event.region_name = REGIONS[event.region] ?? null;
+    if (isTraining(event)) event.training = true;
   }
   const fresh = results.flatMap((result) => result.events);
   const platforms = platformCommunities(fresh);
@@ -481,7 +498,9 @@ export async function build({ only = null, keepOthers = false, http = client(), 
   }
   const communities = linkCommunities(events, published, platforms, previous?.communities);
   return {
-    version: VERSION, generated_at: now.toISOString(), count: events.length, sources: report,
+    version: VERSION, generated_at: now.toISOString(), count: events.length,
+    // The same total in its two halves, for whoever shows it as a figure.
+    counts: { events: events.filter((e) => !e.training).length, training: events.filter((e) => e.training).length }, sources: report,
     directory: { count: communities.length, ...(directoryError ? { stale: true, error: directoryError } : {}) },
     communities, events,
   };
@@ -503,7 +522,7 @@ function writeSummary(index) {
   const lines = [
     "## Spain Tech Events",
     geographicSummary(index), "",
-    `${index.count} events and ${index.communities.length} communities${index.directory.stale ? " (directory unavailable)" : ""}`,
+    `${index.counts.events} events, ${index.counts.training} training sessions and ${index.communities.length} communities${index.directory.stale ? " (directory unavailable)" : ""}`,
     "", "| Source | Status | Read | Upcoming | Retained | Invalid |", "|---|---|---:|---:|---:|---:|",
   ];
   for (const [name, s] of Object.entries(index.sources)) {

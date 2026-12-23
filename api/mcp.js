@@ -37,6 +37,8 @@ const INSTRUCTIONS =
   "workshops, competitions, talks and networking. For discovery use series=next and view=summary. " +
   "Use id for details and series=all for a complete calendar. For nearby events use city and radius_km. " +
   "Use cfp=open for calls for speakers with a known deadline still ahead. " +
+  "Courses carry training: true and come after other events. Say how many there are (training.total), and use training=true " +
+  "when the person asks for courses or classes. " +
   "Confirm submission details at cfp_url. A link alone does not mean a call is open. " +
   "Use find_communities to discover groups, including those with no upcoming event. Pass a group's id as " +
   "community_id to find_events for its agenda. Conversely, find_communities accepts the community_id of an " +
@@ -102,7 +104,8 @@ const TOOLS = {
         "Tell the person which filter those suggestions relax.",
       inputSchema: { type: "object", properties: {
         ...SEARCH_FIELDS,
-        series: { type: "string", enum: ["all","next"], description: "All matching dates by default. Use next for the " +
+        series: { type: "string", enum: ["all","next"], description: "All matching dates by default, except that a " +
+          "course appears once with its other dates and towns counted. Use all for every date of it too. Use next for the " +
           "first matching date of each series, a count of matching dates and up to three subsequent dates per series." },
         view: { type: "string", enum: ["full","summary"], description: "Use summary for a compact shortlist. Full " +
           "details by default. Pass id to retrieve one event." },
@@ -110,6 +113,8 @@ const TOOLS = {
         community_id: { type: "string", description: "An id returned by find_communities. Lists that group's events." },
         source: { type: "string", description: "Listing source or feed from list_filters, e.g. luma or meetup-groups." },
         type: { type: "string", enum: TYPE_NAMES, description: "Event format. Conferences include summits and congresses." },
+        training: { type: "string", description: "true for courses and training-centre sessions only, false to leave " +
+          "them out. By default they come after the other events and training.total counts them." },
         cfp: { type: "string", enum: CFP_FILTERS, description: "Use open for current calls for proposals " +
           "with a known deadline, earliest closing first. Use upcoming for calls that open later, " +
           "or listed for all links including closed and unknown." },
@@ -209,7 +214,7 @@ const TOOLS = {
   },
   list_filters: {
     define: () => ({ title: "Event and community filters",
-      description: "Counts for upcoming dates, distinct series, formats, topics, cities, provinces, regions, sizes, calls for proposals and " +
+      description: "Counts for upcoming dates, events and training apart, distinct series, formats, topics, cities, provinces, regions, sizes, calls for proposals and " +
         "communities. Includes the index date and source reports. Place counts exclude online events.",
       inputSchema: { type: "object", properties: {} } }),
     run: (index, args, env) => listFilters(index, env),

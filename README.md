@@ -78,7 +78,7 @@ Canarian venues. Price and sign-up status can be unknown. Confirm details at the
 
 | Tool | What it does |
 |---|---|
-| `find_events` | Filter by id, group, text, type, topic, city, radius, province, region, dates, price, size, registration, CFP or source |
+| `find_events` | Filter by id, group, text, type, training, topic, city, radius, province, region, dates, price, size, registration, CFP or source |
 | `find_communities` | Find groups by id, subject, city, radius, province, region, type, channel, format or presence of upcoming events |
 | `event_registration` | Read Luma forms live and return sign-up instructions for other platforms |
 | `report_registration` | How a sign-up went, with nothing about the person |
@@ -96,6 +96,7 @@ Each line shows the parameters for one `tools/call` request.
 {"name":"find_events","arguments":{"type":"competition","province":"Bizkaia","query":"robótica"}}
 {"name":"find_communities","arguments":{"city":"Vigo","radius_km":"35"}}
 {"name":"find_events","arguments":{"type":"hackathon","free":"true"}}
+{"name":"find_events","arguments":{"training":"true","region":"Galicia"}}
 {"name":"find_events","arguments":{"cfp":"open","limit":"5"}}
 {"name":"find_communities","arguments":{"topic":"cloud","has_events":"true"}}
 ```
@@ -111,10 +112,17 @@ settle disagreements between feeds. Other unresolved deadlines stay unconfirmed.
 
 Use `series=next` to see the first matching date for each recurring event after filters
 and exclusions. The result includes `total_occurrences` before grouping, `total` after
-grouping and up to three subsequent dates per series. The default `series=all` returns
-the complete agenda. `view=summary` keeps dates, venues' towns, price, availability and
+grouping and up to three subsequent dates per series. By default every date is a result
+of its own, except for courses. `series=all` returns the complete agenda. `view=summary` keeps dates, venues' towns, price, availability and
 links compact. Retrieve full details with `id`. Student and team competitions can have
 `registration=restricted`, which excludes them from `open=true`.
+
+Courses and the sessions of public training centres carry `training: true`. They come
+after the other events that match a search as well, or first when the query asks for
+courses. A course given in several towns or editions is one result, with the rest counted
+in `series`. `training.total` in the answer says how many of the results are courses, and
+`training=true` or `training=false` keeps only one of the two groups. The index has both
+figures in `counts`, and `list_filters` has them for the events still ahead.
 
 The `province` and `radius_km` filters use physical locations only. A radius requires
 `city`, either a municipality name or a five-digit INE municipality code. Distances

@@ -58,5 +58,5 @@ test("a search with nothing or with a wrong place still answers 200 and says why
 
 test("the guide's ready-made searches use only types and words the server takes", () => {
   const source = readFileSync("api/_open.js", "utf8");
-  for (const [, type] of source.matchAll(/tipo: "(\w+)"/g)) assert.ok(["hackathon", "conference", "tedx"].includes(type));
+  for (const [, type] of source.matchAll(/tipo: "(\w+)"/g)) assert.ok(["hackathon", "conference", "tedx", "curso"].includes(type));
 });

@@ -29,7 +29,7 @@ const STOPWORDS = new Set(["a", "an", "and", "the", "of", "in", "on", "for", "to
 const SYNONYMS = [
   ["ai", "ia", "artificial intelligence", "inteligencia artificial", "genai", "gen ai"],
   ["hackathon", "hackathons", "hackaton", "hackatones", "hackathones"], ["tedx", "ted x"],
-  ["workshop", "workshops", "taller", "talleres"], ["talk", "talks", "charla", "charlas", "ponencia", "ponencias"],
+  ["workshop", "workshops", "taller", "talleres"], ["curso", "cursos", "course", "courses", "formacion", "training"], ["talk", "talks", "charla", "charlas", "ponencia", "ponencias"],
   ["conference", "conferences", "conferencia", "conferencias", "congreso", "congresos", "summit", "conf"],
   ["meetup", "meetups", "quedada", "quedadas", "encuentro", "encuentros"],
   ["gdg", "google developer group", "google developer groups"],
@@ -41,6 +41,8 @@ const SYNONYMS = [
   ["ggj", "global game jam", "globalgamejam"], ["videojuego", "videojuegos", "gamedev", "game dev"],
   ["programacion", "programming", "coding"], ["ia generativa", "generative ai"],
 ];
+const COURSE_WORDS = new Set(SYNONYMS.find((group) => group.includes("curso")));
+const WORKSHOP_WORDS = new Set(SYNONYMS.find((group) => group.includes("taller")));
 const SYNONYM_OF = new Map(SYNONYMS.flatMap((group) => group.map((w) => [w, group])));
 const PHRASES = new Set([...SYNONYMS.flat(), ...QUERY_KEYWORD.keys()].filter((w) => w.includes(" ")));
 const PHRASE_WORDS = Math.max(2, KEYWORD_WORDS);
@@ -229,7 +231,7 @@ const TEXT = new WeakMap();
 function searchText(record) {
   if (!TEXT.has(record)) TEXT.set(record, {
     title: words(record.title ?? record.name).replace(/\btedx([a-z0-9]+)/g, "$& tedx $1"),
-    details: words([record.organizer, record.community, record.type, ...citiesOf(record), record.venue,
+    details: words([record.organizer, record.community, record.type, record.training && "curso", ...citiesOf(record), record.venue,
       ...citiesOf(record).map(city => municipality(city,record.region)?.province),
       ...regionsOf(record).map((code) => REGIONS[code]), ...(record.tags ?? [])].join(" ")),
     body: words([record.description, ...(record.keywords ?? []), ...(record.topics ?? []),
@@ -270,7 +272,10 @@ function searchFilters(index, args, includeOnline = true) {
       ["city", city, (r) => (!r.online || includeOnline) && city(r)],
       ...(area ? [area.filter] : []),
     ],
-    compare: (a, b) => terms.length && (score(b).matched.length - score(a).matched.length || score(b).weight - score(a).weight),
+    // `between` decides among records that match as many terms.
+    compare: (a, b, between = 0) => (terms.length && score(b).matched.length - score(a).matched.length) || between ||
+      (terms.length && score(b).weight - score(a).weight),
+    names: (group) => terms.some(({ term }) => group.has(term)),
     explain: (r) => ({ ...(terms.length && { matched_terms: score(r).matched }), ...area?.explain(r) }),
     area:area?.context,
   };
@@ -279,16 +284,19 @@ function searchFilters(index, args, includeOnline = true) {
 // Never erase occurrences from the index. Group only after filters, before
 // pagination, so excluding the first date promotes the next eligible one.
 function seriesKey(event) {
+  // A training centre gives one course in thirty towns and in several editions.
+  if (event.training && event.organizer)
+    return JSON.stringify([norm(event.organizer), norm(event.title).replace(/[\s.–-]*\b\d+[ao]? edicion$/, "")]);
   const host = event.community_id || norm(event.organizer);
   if (!host) return event.id;
   return JSON.stringify([host, norm(event.title), event.type, event.online, event.region,
     citiesOf(event).map(cityKey).sort(), norm(event.venue)]);
 }
 
-function representatives(rows) {
+function representatives(rows, keyOf = seriesKey) {
   const groups = new Map();
   for (const event of rows) {
-    const key = seriesKey(event);
+    const key = keyOf(event);
     if (!groups.has(key)) groups.set(key,[]);
     groups.get(key).push(event);
   }
@@ -302,23 +310,30 @@ function representatives(rows) {
 
 // Offline coverage reports can inspect all results. Tool arguments can
 // never lift the MCP response cap.
-function results(index, time, args, name, records, filters, compare, format, all, area) {
+function results(index, time, args, name, records, filters, compare, format, all, area, coursesAt) {
   const { offset, limit } = all ? { offset: 0, limit: records.length } : page(args);
   const active = filters.filter(([, set]) => set);
   const passing = (skip) => records.filter((r) => active.every(([key, , test]) => key === skip || test(r)));
   const matches = passing(null);
-  const grouped = name === "events" && !blank(args.series) && listed(args.series, ["all","next"], "series") === "next";
-  const series = grouped ? representatives(matches) : null;
+  const mode = name !== "events" || (all && blank(args.series)) ? "all"
+    : blank(args.series) ? "courses" : listed(args.series, ["all","next"], "series");
+  const series = mode === "next" ? representatives(matches)
+    : mode === "courses" ? representatives(matches, (e) => e.training ? seriesKey(e) : e.id) : null;
   const found = (series ? [...series.keys()] : matches).sort(compare);
   const items = found.slice(offset, offset + limit).map(record => {
     const item = format(record);
     const dates = series?.get(record);
     if (dates?.length > 1) item.series = { matching_dates:dates.length,
-      following:dates.slice(1,4).map(e => ({id:e.id, start:e.start})) };
+      ...(record.training && { matching_places:new Set(dates.flatMap(e => e.online ? [] : citiesOf(e).map(cityKey))).size }),
+      following:dates.slice(1,4).map(e => ({id:e.id, start:e.start, ...(record.training && {city:e.city, online:e.online})})) };
     return item;
   });
   const out = { ...freshness(index, time), total: found.length, offset, returned: items.length, [name]: items };
-  if (series) out.total_occurrences = matches.length;
+  if (mode === "next" || (series && found.length < matches.length)) out.total_occurrences = matches.length;
+  const courses = name === "events" && blank(args.training) ? found.filter((e) => e.training).length : 0;
+  if (courses) out.training = { total: courses, position: coursesAt, note: "This many of the results are courses or training sessions (training: true). " +
+    "Other events come first unless the search asks for courses or workshops. Each course appears once, with its other dates and towns " +
+    "counted in series. Use training=true for these only, training=false to leave them out and series=all for every date." };
   if (area) out.area = area;
   if (offset + limit < found.length) out.next_offset = offset + limit;
   if (!found.length) {
@@ -343,19 +358,22 @@ const RESTRICTED = new Set(["full", "closed", "waitlist", "sold_out", "cancelled
 export function findEvents(index, args = {}, env = {}) {
   const time = clock(env.now);
   const online = flag(args.online, "online"), free = flag(args.free, "free"), open = flag(args.open, "open");
-  const { filters, compare, explain, area } = searchFilters(index, args, online === true);
+  const training = flag(args.training, "training");
+  const { filters, compare, names, explain, area } = searchFilters(index, args, online === true);
   const pick = (name, valid) => blank(args[name]) ? null : listed(args[name], valid, name);
   const id = blank(args.id) ? null : eventId(args.id);
   const community = blank(args.community_id) ? null : String(args.community_id).trim();
   const source = norm(args.source), registration = norm(args.registration);
   const type = pick("type", TYPE_NAMES), minSize = pick("min_size", SIZES), cfp = pick("cfp", CFP_FILTERS);
+  // Courses outnumber everything else in some towns: they go last, or first when asked for.
+  const last = names(COURSE_WORDS) ? -1 : training || type === "workshop" || names(WORKSHOP_WORDS) ? 0 : 1;
   const summary = pick("view", ["full","summary"]) === "summary";
   const format = (e) => {
     const item = eventDetails(index,e,time);
     if (!summary) return {...item, ...explain(e)};
-    const { id, title, type, date, start, end, city, cities, region, regions, online, organizer, community_id, free,
+    const { id, title, type, training, date, start, end, city, cities, region, regions, online, organizer, community_id, free,
       price_min, currency, registration, spots_left, url, register_url, cfp_status, cfp_url, cfp_end, source, source_stale } = item;
-    return shown({id, title, type, date, start, end, city, cities, region, regions, online, organizer, community_id, free,
+    return shown({id, title, type, training, date, start, end, city, cities, region, regions, online, organizer, community_id, free,
       price_min, currency, registration, spots_left, url, ...(register_url !== url && {register_url}),
       cfp_status, cfp_url, cfp_end, source, source_stale, ...explain(e)});
   };
@@ -377,6 +395,7 @@ export function findEvents(index, args = {}, env = {}) {
     ["community_id", community, (e) => e.community_id === community],
     ["source", source, (e) => e.source === source || e.via === source || e.also_sources?.includes(source)],
     ["type", type, (e) => e.type === type],
+    ["training", training !== null, (e) => Boolean(e.training) === training],
     ["cfp", cfp, (e) => cfp === "listed" ? Boolean(e.cfp_url) : cfpStatus(e, time) === cfp],
     ["online", online !== null, (e) => e.online === online],
     ["free", free !== null, (e) => e.free === free],
@@ -387,8 +406,9 @@ export function findEvents(index, args = {}, env = {}) {
     ["min_size", minSize, (e) => e.size && SIZES.indexOf(e.size) >= SIZES.indexOf(minSize)],
     ["new_since", !blank(args.new_since), (e) => (e.first_seen ?? "") >= args.new_since],
     ...filters,
-  ], (a, b) => (cfp === "open" && byDeadline(a.cfp_end, b.cfp_end)) || compare(a, b) || byDate(a, b),
-  format, env.all, area);
+  ], (a, b) => (cfp === "open" && byDeadline(a.cfp_end, b.cfp_end)) ||
+    compare(a, b, last * (Number(Boolean(a.training)) - Number(Boolean(b.training)))) || byDate(a, b),
+  format, env.all, area, ["first", "mixed", "last"][last + 1]);
 }
 
 // Join by the index's stable identifier. Similar names in different cities
@@ -447,8 +467,9 @@ export function listFilters(index, env = {}) {
   const local = events.filter((e) => !e.online);
   const groups = index.communities ?? [];
   const active = new Set(events.map((e) => e.community_id).filter(Boolean));
+  const training = events.filter((e) => e.training).length;
   return {
-    ...freshness(index, time), total: events.length, distinct_series:representatives(events).size,
+    ...freshness(index, time), total: events.length, events: events.length - training, training, distinct_series:representatives(events).size,
     types: count(events.map((e) => e.type)), topics: count(events.flatMap((e) => e.topics ?? [])),
     keywords: Object.fromEntries(Object.entries(count(events.flatMap((e) => e.keywords ?? []))).slice(0, 60)),
     regions: Object.fromEntries(Object.entries(count(local.map((e) => e.region))).map(([code, n]) => [code, { name: REGIONS[code], events: n }])),
