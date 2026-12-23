@@ -41,7 +41,7 @@ const TOPICS = {
   startups: ["startups venture-capital saas", /\b(founders?|fundador[ae]s?|emprend\w+|inversores|investors?|demo day|fundrais\w+|pitch|vcs|scale-?ups?|entrepreneurs?|venture|incubadora|aceleradora|go-to-market|open innovation|south summit)\b/],
   gamedev: ["gaming unity unreal game-jam", /\b(game ?(?:dev\w*|creators?|designers?)|videojuegos?|videojocs?|gamers?|game (?:fest|jams?)|gamesforum)\b/],
   languages: ["python java kotlin scala golang rust cpp csharp dotnet ruby elixir erlang clojure haskell swift dart javascript typescript php r-language spring", /\b(gophers?|pycon|pycamp|pyday|jug|dotnetconf|java\w* user group)\b/],
-  hardware: ["iot arduino raspberry-pi embedded fpga electronics semiconductors photonics 3d-printing drones robotics quantum space aerospace plc lego", /\b(hardware|new ?space|space ?tech|satelit\w+|satellites?|aeroespacial|cubesat|microcontrolador\w*|sensor(?:s|es)?|biosensor\w*|impresoras? 3d|chips?|antenna measurements|arquitectura de(?: los)? computador\w*|electron devices|gpus?|cuda|integrated systems|sistemas de integracion|comptia a\+)(?!\w)/],
+  hardware: ["iot arduino raspberry-pi embedded fpga electronics semiconductors photonics 3d-printing drones robotics quantum space aerospace plc lego", /\b(hardware|new ?space|space ?tech(?:nolog\w+)?|satelit\w+|satellites?|aeroespacial|cubesat|microcontrolador\w*|sensor(?:s|es)?|biosensor\w*|impresoras? 3d|chips?|antenna measurements|arquitectura de(?: los)? computador\w*|electron devices|gpus?|cuda|integrated systems|sistemas de integracion|comptia a\+)(?!\w)/],
   programming: ["programming software-engineering software-architecture backend api microservices distributed-systems compilers python java javascript typescript golang rust cpp csharp dotnet kotlin ruby php spring scala elixir haskell scratch git",
     /\b(programar|programador[ae]?s?|programadores|programa(?:cion|cio)|programming|desarrollador\w*|desarrollo de(?:l)? software|desenvolupament|developers?|developing|devs|codigo|codi|codemotion|dev(?:bcn|fest|con|day|conf)\w*|programa proyectos|programan?|coding|github copilot)\b/],
   devops: ["devops sre ci-cd gitops platform-engineering terraform ansible observability git", /\b(devops\w*|infraestructura como codigo|sdlc)\b/],
@@ -102,14 +102,14 @@ export function topicsOf(title, text = "") {
 //    congress or a word in the organiser's name; nor business, jobs, money or leisure.
 // 3. In doubt (digital culture, basic skills, trades going digital, a title that
 //    says nothing) it stays, marked `borderline`, and is listed after the rest.
-const GENERIC_TECH = /\b(tech(?!no\b|ni[cq])\w*|\w+tech|digital twins?|it|ti|tic|sysadmins?|hacklabs?|e-?learning|e-?government|tecnolog\w+|technolog\w+|software|developers?|desarrollador\w*|programa(cion?|dor\w*)|coding|codigo|\bcode\b|engineer\w*|ingenier\w+ (de )?(software|datos)|open ?source|hackers?|devs?|api|geeks?|informatic\w+|github|gitlab|codex|finops|devfest|codemotion|it summit|cyber(?!punk)\w*|ciber\w*|[a-z]*jug|pydata|linux|(fin|ed|health|deep|legal|prop|climate|clean|gov|insur|reg)tech|techies|xr|realidad (virtual|aumentada)|a11y|accesibilidad web|qa|testing|istqb|e-?commerce|opentelemetry|gophers?|go (ug|user group|meetup)|nis2|make(r)?spaces?)\b/;
+const GENERIC_TECH = /\b(tech(?!no\b|ni[cq])\w*|\w+tech|digital twins?|it|ti|tic|sysadmins?|hacklabs?|e-?learning|e-?government|tecnolog\w+|technolog\w+|software|developers?|desarrollador\w*|programa(cion?|dor\w*)|coding|codigo|\bcode\b|engineer\w*|ingenier\w+ (de )?(software|datos)|open ?source|hackers?|devs?|api|geeks?|informatic\w+|github|gitlab|codex|finops|devfest|codemotion|it summit|cyber(?!punk)\w*|ciber\w*|[a-z]*jug|pydata|linux|(fin|ed|health|deep|legal|prop|climate|clean|gov|insur|reg)tech|techies|xr|realidad (virtual|aumentada)|a11y|accesibilidad web|qa|testing|istqb|e-?commerce|opentelemetry|gophers?|go (ug|user group|meetup)|nis2|make(r)?spaces?|c[it]o|ciso|open innovation challenge|advanced factories|digitalizacion educativa)\b/;
 const NOT_TECH = new RegExp("\\b(" + [
   // Parties, sport and hobbies
   "dj", "tardeo", "tech house", "techno", "speed dating", "(?:coffee|heartbeat) run", "run(?:ning)? club", "social run", "drinks club", "spy soiree", "cuffing", "pitch your friend", "after dark", "casino night", "poker",
-  "yoga", "tantra", "wine", "vino", "experiencia culinaria", "craft night", "manualidades", "conocer (?:gente|en buen plan)", "language exchange", "intercambio de idiomas", "the unity reunion",
+  "yoga", "tantra", "wine", "vino", "experiencia culinaria", "manualidades", "conocer (?:gente|en buen plan)", "language exchange", "intercambio de idiomas", "the unity reunion",
   "club de (?:videojuegos|lectura|cine|debate)", "(?:camaras? )?fotografic\\w+", "fotografia",
   // Money and general business
-  "inversores sma", "property deal network", "(?:antes de|como|donde|para) invertir", "capital markets", "mercados? de capitales", "subvenciones", "(?:tus|sus|las) finanzas", "finanzas personales", "commercial effectiveness",
+  "inversores sma", "property deal network", "forinvest", "(?:antes de|como|donde|para) invertir", "capital markets", "mercados? de capitales", "subvenciones", "(?:tus|sus|las) finanzas", "finanzas personales", "commercial effectiveness",
   // Office software, other trades and thought
   "hojas? de calculo", "seguridad y expediente de producto", "materials? sciences? and engineering", "kids", "ninos", "ninas", "philosophy", "filosofia", "emotional intelligence", "renta (?:cripto|20\\d\\d)", "declaracion de la renta",
 ].join("|") + ")\\b");
@@ -131,19 +131,33 @@ const SHARED = new Set(["startups", "marketing", "education", "diversity", "indu
 const sure = (topics) => topics.some((name) => !SHARED.has(name));
 // Keywords of trades and trends: they name no technology by themselves.
 const NO_TECH_IDS = new Set(("startups venture-capital hiring digital-marketing energy mobility project-management travel logistics digital-transformation "
-  + "digital-humanities govtech edtech healthtech biotech deep-tech smart-cities women-in-tech compliance industry-4.0 statistics privacy ecommerce insurance retail media agile").split(" "));
+  + "digital-humanities govtech edtech healthtech biotech deep-tech smart-cities women-in-tech compliance industry-4.0 statistics privacy ecommerce insurance retail media").split(" "));
 const namesTech = (text) => keywordsOf(text).some((id) => !NO_TECH_IDS.has(id));
 // Subjects seen from outside: thought, law, culture, or business that borrows the word.
-const FROM_OUTSIDE = /\b(and business networking|proteccion de datos|intellectual property|propiedad intelectual|derechos? de autor|coaching|psicoterapia|humanidades|geopolitica|venture capital|nomad|neuroscience|neurociencia|libraries|bibliotecas)\b/;
-/** "yes", "borderline" or "no" for a title, its organiser and its description. */
-export function relevance({ title, organizer = "", description = "" }) {
+const FROM_OUTSIDE = /\b(and business networking|proteccion de datos|intellectual property|propiedad intelectual|derechos? de autor|coaching|psicoterapia|humanidades(?! digitales)|geopolitica|venture capital|nomad|neuroscience|neurociencia|cognitive science|renewable energ\w+|energias renovables|libraries|bibliotecas)\b/;
+// Lists of tech conferences, of computing research and of security contests, and
+// the calendar of those who run tech communities: a bare title there is no doubt.
+const TECH_LISTS = new Set(["developers.events", "confs.tech", "techconf", "research", "ctftime", "communitybuilders"]);
+// Hosts whose whole agenda is for people who build technology, their breakfasts
+// included. A university, a chamber or a founders' café is not one.
+const TECH_HOSTS = /\b(community builders|exponential|innovators hub|i2cat|cluster digital|encuentros en la tercera fase|bitcanario)\b/;
+// A hackathon builds something, except when it asks for ideas about people's lives.
+const IDEAS = /\b(humanizacion|economia plateada|longevidad|ideas innovadoras|innovacion social)\b/;
+// A description that says who comes or what it is about, not that "technology" helps.
+const FOR_BUILDERS = /\b(tech|tecnologic[ao]s?|software|developers?|informatic[ao]s?|(?:apasionad[oa]s|aficionad[oa]s|profesionales) (?:de|por) la (?:tecnologia|informatica))\b/;
+// Places made for building things. A technology park or a faculty says nothing.
+const WORKSHOPS = /\b(hack ?labs?|hackerspaces?|maker ?spaces?|fab ?labs?)\b/;
+/** "yes", "borderline" or "no" for a title, its organiser, venue and description, and the list it comes from. */
+export function relevance({ title, organizer = "", venue = "", description = "", source = "" }) {
   const t = norm(title);
   if (NOT_TECH.test(t)) return "no";
   if (FROM_OUTSIDE.test(t)) return "borderline";
   const named = topicsOf(title);
-  if (sure(named) || namesTech(title)) return "yes";
+  if (sure(named) || namesTech(title) || TECH_LISTS.has(source)) return "yes";
+  const host = norm(organizer), about = norm(description);
+  if (HACKATHON.test(t) || /^hackath?on\b/.test(about)) return IDEAS.test(`${t} ${about}`) ? "borderline" : "yes";
   if (TEDX.test(t)) return "borderline";
   const words = t.replace(/\btech(nolog\w+)?\b(?= (?:and|&) business)/g, "");
-  if (GENERIC_TECH.test(words) || GENERIC_TECH.test(norm(organizer)) || sure(topicsOf(organizer))) return "yes";
-  return sure(topicsOf("", description)) || /\b(tech|tecnologic[ao]s?|software|developers?)\b/.test(norm(description)) ? "yes" : "borderline";
+  if (GENERIC_TECH.test(words) || GENERIC_TECH.test(host) || TECH_HOSTS.test(host) || WORKSHOPS.test(norm(venue)) || sure(topicsOf(organizer))) return "yes";
+  return sure(topicsOf("", description)) || FOR_BUILDERS.test(about) ? "yes" : "borderline";
 }
