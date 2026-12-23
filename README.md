@@ -69,6 +69,31 @@ also resolve through `also_ids` when their original links identify one occurrenc
 Keep the primary publisher's link
 when sharing the event. Use `register_url` for tickets and `cfp_url` for speaking proposals.
 
+### What an event is about
+
+`topics` has 24 names. The first twelve have not changed (`ai`, `data`, `web`, `mobile`,
+`cloud`, `security`, `blockchain`, `product`, `startups`, `gamedev`, `languages`,
+`hardware`) and the rest are `programming`, `devops`, `testing`, `design`, `networks`,
+`opensource`, `robotics`, `quantum`, `industry`, `marketing`, `education` and
+`diversity`. `keywords` holds the technologies, products, certificates and subjects that the
+title or the text names. The language an event is held in is a field of its own.
+
+An event stays when it is about digital technology or for the people who build it. It
+leaves when technology is only the means, the venue or a word in the organiser's name.
+In doubt it stays with `borderline: true` and comes after the others in search results.
+
+### What the text states
+
+These fields appear only when the text of the event says so, and `evidence` keeps the
+words each was read from: `level`, `duration_hours`, `signup_until`, `capacity`, `free`,
+`price_min`, `streaming`, `food`, `certificate`, `requirements`, `min_age` and `max_age`.
+`languages` comes with `language_basis`: `stated` when the event says it, `text` when it is
+the language of its description.
+
+When a listing gives no description, the daily crawl reads the event's own page once, up to
+240 pages a day and 60 per site, within that site's robots.txt. `description_source: "page"`
+marks a description read there. Eventbrite, Meetup and Luma pages are not read this way.
+
 The file includes today's records. Search rechecks known end times against the current
 instant. A missing end time keeps a listing through the local day. Date filters use
 Europe/Madrid and include ongoing events. The site displays Canary Islands times for
@@ -78,7 +103,7 @@ Canarian venues. Price and sign-up status can be unknown. Confirm details at the
 
 | Tool | What it does |
 |---|---|
-| `find_events` | Filter by id, group, text, type, training, topic, city, radius, province, region, dates, price, size, registration, CFP or source |
+| `find_events` | Filter by id, group, text, type, training, topic, language, level, city, radius, province, region, dates, price, size, registration, CFP or source |
 | `find_communities` | Find groups by id, subject, city, radius, province, region, type, channel, format or presence of upcoming events |
 | `event_registration` | Read Luma forms live and return sign-up instructions for other platforms |
 | `report_registration` | How a sign-up went, with nothing about the person |
@@ -97,6 +122,7 @@ Each line shows the parameters for one `tools/call` request.
 {"name":"find_communities","arguments":{"city":"Vigo","radius_km":"35"}}
 {"name":"find_events","arguments":{"type":"hackathon","free":"true"}}
 {"name":"find_events","arguments":{"training":"true","region":"Galicia"}}
+{"name":"find_events","arguments":{"language":"en","level":"beginner","topic":"programming"}}
 {"name":"find_events","arguments":{"cfp":"open","limit":"5"}}
 {"name":"find_communities","arguments":{"topic":"cloud","has_events":"true"}}
 ```
@@ -104,7 +130,8 @@ Each line shows the parameters for one `tools/call` request.
 Pass a returned group id as `community_id` to `find_events` to see its entire agenda.
 Follow `next_offset` for more results. The default is 20 and the maximum is 50.
 Use `match=all` to require every query term. `registration=open`
-requires an explicit open status. `open=true` also includes unknown availability.
+requires an explicit open status. `open=true` also includes unknown availability and leaves
+out events whose stated sign-up day has passed.
 `free=true` requires confirmed free entry. A budget filter alone keeps unknown prices.
 The CFP filter accepts `open`, `upcoming` or `listed`. Open calls require a link and
 a known future closing time and are ordered by deadline. A Sessionize reminder can
