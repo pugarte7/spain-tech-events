@@ -19,6 +19,7 @@ import { capture, cut, event, origin, redact, uuidv7 } from "./_track.js";
 import { words } from "./_classify.js";
 import { guidePage } from "./_open.js";
 import { AGENT, switchedOff } from "./_reading.js";
+import { LANGUAGES, LEVELS } from "./_details.js";
 import { SIZES, TOPIC_NAMES, TYPE_NAMES, mirrorText, norm } from "./_events.js";
 import { CFP_FILTERS, EVENT_DEFAULT, EVENT_ID, EVENT_MAX, GROUP_FORMATS, SITE, QueryError, blank, clock, eventDetails,
   eventId, findCommunities, findEvents as search, freshness, isUpcoming, listFilters, listed, matchesId, shown } from "./_discovery.js";
@@ -103,7 +104,9 @@ const TOOLS = {
         "availability and community links when known. When an event has credits, show them next to it as " +
         "\"Source: name\" with its link: the licence of that list asks for it. Place filters exclude online events unless online is true. " +
         "When nothing matches, no_match explains each filter's impact and may suggest alternatives. " +
-        "Tell the person which filter those suggestions relax.",
+        "Tell the person which filter those suggestions relax. borderline: true marks an event that may not be about technology " +
+        "and comes after the others. Level, hours, sign-up day, food, certificate or requirements appear only when the event's text " +
+        "states them, with its words in evidence.",
       inputSchema: { type: "object", properties: {
         ...SEARCH_FIELDS,
         series: { type: "string", enum: ["all","next"], description: "All matching dates by default, except that a " +
@@ -117,6 +120,9 @@ const TOOLS = {
         type: { type: "string", enum: TYPE_NAMES, description: "Event format. Conferences include summits and congresses." },
         training: { type: "string", description: "true for courses and training-centre sessions only, false to leave " +
           "them out. By default they come after the other events and training.total counts them." },
+        language: { type: "string", enum: LANGUAGES, description: "The language of the event, or of its description when " +
+          "the event states none: language_basis says which (stated or text)." },
+        level: { type: "string", enum: LEVELS, description: "Stated level only. Events open to all levels are included." },
         cfp: { type: "string", enum: CFP_FILTERS, description: "Use open for current calls for proposals " +
           "with a known deadline, earliest closing first. Use upcoming for calls that open later, " +
           "or listed for all links including closed and unknown." },
