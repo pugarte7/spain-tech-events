@@ -350,5 +350,45 @@
     "fallback_type": "conference",
     "keywords": "startups tecnología networking MWC",
     "description": "Opening night and four evenings across 20+ venues during the MWC week. Pre-registration needed."
+  },
+  {
+    "source": "luma",
+    "source_id": "evt-uBjrAZe7KZihXbc",
+    "url": "https://luma.com/jyy2ytrc",
+    "verified": "2026-12-23",
+    "title": "Asturias Tech - Xmas Edition",
+    "city": "Oviedo",
+    "venue": "Oviedo",
+    "address": "Oviedo, Municipality of Oviedo, Asturias, Spain",
+    "start": "2026-12-27T18:00:00+01:00",
+    "end": "2026-12-27T23:00:00+01:00",
+    "free": true
+  },
+  {
+    "source": "luma",
+    "source_id": "evt-K5UI6vm3iaiwRK3",
+    "url": "https://luma.com/nxvbcsxa",
+    "verified": "2026-12-23",
+    "title": "Trend in 2027. Capital & Connections - Founders & Investors Networking, Barcelona",
+    "city": "Barcelona",
+    "venue": "Norrsken House Barcelona",
+    "address": "Norrsken House Barcelona, Passeig del Mare Nostrum, 15, Ciutat Vella, 08039 Barcelona, Spain",
+    "start": "2027-01-14T17:00:00+01:00",
+    "end": "2027-01-14T20:00:00+01:00",
+    "price_min": 25,
+    "currency": "EUR"
+  },
+  {
+    "source": "luma",
+    "source_id": "evt-572YBoJcsqlHwDZ",
+    "url": "https://luma.com/54x5lql2",
+    "verified": "2026-12-23",
+    "title": "Shopify Partner Meetup Tenerife",
+    "city": "La Orotava",
+    "venue": "Brisad Espacio Creativo",
+    "address": "Brisad Espacio Creativo, C. Calvario, 22, BJ -A, 38300 La Orotava, Santa Cruz de Tenerife, Spain",
+    "start": "2027-03-11T10:30:00+00:00",
+    "end": "2027-03-11T15:30:00+00:00",
+    "free": true
   }
 ]

@@ -8,7 +8,6 @@ import { parse as developersEvents } from "../lib/sources/developersevents.mjs";
 import { parse as wordcamp } from "../lib/sources/wordcamp.mjs";
 import { madridIso, parse as hackbarna } from "../lib/sources/hackbarna.mjs";
 import { parse as hackathonhub } from "../lib/sources/hackathonhub.mjs";
-import { describe as lumaDescribe, parse as luma } from "../lib/sources/luma.mjs";
 import { parse as meetup } from "../lib/sources/meetup.mjs";
 import { season } from "../lib/sources/mlh.mjs";
 import { parse as ote } from "../lib/sources/ote.mjs";
@@ -17,7 +16,7 @@ import { parse as saraos } from "../lib/sources/saraos.mjs";
 import { channels, eventDates, messages, record as telegramEvent } from "../lib/sources/telegram.mjs";
 import { eventsFrom, handles, record as xEvent } from "../lib/sources/x.mjs";
 import { build, dedupe, normalize, upcoming } from "../scripts/events.mjs";
-import { communityIndex, communityOf, lumaSocials, networkOf, socialsOf } from "../lib/socials.mjs";
+import { communityIndex, communityOf, networkOf, socialsOf } from "../lib/socials.mjs";
 
 test("every hour is stored on the clock of its place, and text escaped twice is read", () => {
   const at = (over) => normalize(raw(over));
@@ -52,22 +51,6 @@ test("classify", () => {
 
 test("the mlh season", () => {
   assert.deepEqual([season(new Date("2026-11-16")), season(new Date("2027-03-01"))], [2027, 2027]);
-});
-
-const lumaEntry = (over = {}, extra = {}) => ({
-  event: { api_id: "evt-1", name: "Claude Meetup", url: "abc", start_at: "2026-12-01T18:00:00.000Z", end_at: "2026-12-01T20:00:00.000Z",
-    location_type: "offline", timezone: "Europe/Madrid", coordinate: { latitude: 41.4, longitude: 2.17 },
-    geo_address_info: { city: "Barcelona", country_code: "ES", region: "Catalunya", address: "Pier 01", full_address: "Pier 01, Barcelona" }, ...over },
-  calendar: { name: "AI BCN" }, ticket_info: { is_free: true, is_sold_out: false, spots_remaining: 12 }, registration_availability: "open", guest_count: 40, ...extra,
-});
-
-test("luma keeps Spain only, with place and price", () => {
-  const found = luma({ entries: [lumaEntry(), lumaEntry({ api_id: "evt-2", geo_address_info: { city: "Lisbon", country_code: "PT" } }),
-    lumaEntry({ api_id: "evt-3", url: "paid" }, { ticket_info: { is_free: false, price: { cents: 1500, currency: "eur" } } })] }, true);
-  assert.equal(found.length, 2);
-  assert.deepEqual([found[0].url, found[0].registration, found[0].spots_left, found[0].lat, found[0].address],
-    ["https://luma.com/abc", "open", 12, 41.4, "Pier 01, Barcelona"]);
-  assert.deepEqual([found[1].free, found[1].price_min, found[1].currency], [false, 15, "EUR"]);
 });
 
 const page = (state) => `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps: { __APOLLO_STATE__: state } } })}</script>`;
@@ -362,10 +345,6 @@ test("socials: the community's own accounts, from the source or the directory, n
   assert.deepEqual(["https://x.com/madridjug", "https://www.linkedin.com/company/acme", "https://www.linkedin.com/in/jane", "https://linktr.ee/x", "https://lechazoconf.com/"]
     .map(networkOf), ["x", "linkedin", null, null, "website"]);
   assert.deepEqual(socialsOf(["https://twitter.com/a?s=20", "https://x.com/b", "https://t.me/c"]), { x: "https://twitter.com/a", telegram: "https://t.me/c" });
-  assert.equal(lumaSocials({ is_personal: true, twitter_handle: "someone" }), null, "a personal calendar is a person");
-  assert.deepEqual(lumaSocials({ slug: "claudecommunity", website: "https://claude.ai", twitter_handle: "@claudeai", linkedin_handle: "/showcase/claude" }),
-    { website: "https://claude.ai", x: "https://x.com/claudeai", linkedin: "https://www.linkedin.com/showcase/claude", luma: "https://luma.com/claudecommunity" });
-  assert.equal(lumaSocials({ slug: "buzoku", linkedin_handle: "/in/hartej" }).linkedin, undefined, "a personal profile is left out");
   const directory = [
     { status: "active", name: "Madrid JUG", communityUrl: "https://www.meetup.com/es-ES/Madrid-JUG/", thumbnailUrl: "https://cdn.test/x.png",
       urls: [{ url: "https://x.com/madridjug" }, { url: "https://t.me/madridjug" }] },
@@ -429,13 +408,3 @@ test("an event its source did not list today stays a few days, then goes", async
     normalize(raw({ source: "conference-sites", source_id: "t", url: "https://madridtechshow.es", title: "Madrid Tech Show 2027", start: "2027-10-27" }))]).length, 2, "two fairs sharing a hall");
 });
 
-test("a luma description is read when the title does not say tech", async () => {
-  const asked = [];
-  const http = { json: async (url) => { asked.push(url); return { data: { description_mirror: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "For people who run Apache Flink and Kafka on Kubernetes." }] }] } } }; } };
-  const listing = [{ source_id: "a", title: "Stream Forward Barcelona", organizer: "Ververica", url: "https://luma.com/sf", description: null, start: "2026-12-01T18:00:00.000Z", trusted: false },
-    { source_id: "b", title: "Kubernetes Night", organizer: null, url: "https://luma.com/k8s", description: null }];
-  const [vague, plain] = await lumaDescribe(http, listing);
-  assert.deepEqual(asked, ["https://api.lu.ma/url?url=sf"], "only the event whose title does not say tech is read");
-  assert.equal(plain.description, null);
-  assert.ok(normalize(vague), "its description makes it tech");
-});

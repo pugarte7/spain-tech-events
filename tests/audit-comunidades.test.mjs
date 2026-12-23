@@ -6,10 +6,8 @@ import * as bevy from "../lib/sources/bevypages.mjs";
 import * as saraos from "../lib/sources/saraos.mjs";
 import * as gancio from "../lib/sources/gancio.mjs";
 import * as vtools from "../lib/sources/vtools.mjs";
-import * as lumaExtra from "../lib/sources/lumaextra.mjs";
 import * as meetupExtra from "../lib/sources/meetupextra.mjs";
 import * as telegramExtra from "../lib/sources/telegramextra.mjs";
-import { parse as lumaParse } from "../lib/sources/luma.mjs";
 import { normalize } from "../scripts/events.mjs";
 import { platformCommunities } from "../lib/socials.mjs";
 
@@ -104,16 +102,6 @@ test("IEEE vTools: España por país o por sección, sin reuniones internas", as
   assert.deepEqual([event.title.slice(0, 14), event.date, event.city, event.venue], ["5ª Jornada FP ", "2027-02-18", "Madrid", "IES Virgen de la Paloma"]);
   assert.equal(http.seen.length, 1);
   assert.throws(() => vtools.parse({}), /Missing IEEE/);
-});
-
-test("Luma: una cita por Zoom también es en línea", async () => {
-  const payload = { entries: [{ event: { api_id: "evt-1", url: "abcd1234", name: "FinOps en acción: optimización de costes en AWS", start_at: "2027-02-18T16:00:00.000Z",
-    end_at: "2027-02-18T17:00:00.000Z", timezone: "Europe/Madrid", location_type: "zoom", visibility: "public" }, ticket_info: { is_free: true } }], has_more: false };
-  assert.equal(lumaParse(payload, false)[0].online, true);
-  assert.equal(new Set(lumaExtra.CALENDARS.map(([id]) => id)).size, lumaExtra.CALENDARS.length);
-  const http = web([[/get-items/, JSON.stringify(payload)]]);
-  const events = await lumaExtra.crawl(http);
-  assert.equal((events.records ?? events).length, 1);
 });
 
 test("Telegram: los canales de más se leen como los del directorio", async () => {

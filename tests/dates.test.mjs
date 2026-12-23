@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as developersevents from "../lib/sources/developersevents.mjs";
-import * as luma from "../lib/sources/luma.mjs";
 import { feed, names } from "../lib/sources/ote.mjs";
 import { conferenceRadar } from "../lib/sources/research.mjs";
 
@@ -32,12 +31,6 @@ test("ConfWatch: a tentative day needs the conference's own page, and a pre-even
 test("a call for speakers open all year is not an event", () => {
   const listed = (name) => ({ name, country: "Spain", city: "Albacete", hyperlink: "https://example.org", date: [Date.parse("2026-12-31")] });
   assert.deepEqual(developersevents.parse([listed("Eventos Albacete 2026"), listed("Albacete Tech Day")]).map((e) => e.title), ["Albacete Tech Day"]);
-});
-
-test("a Luma event that closes months later keeps its day and loses the end", () => {
-  const entry = (end_at) => ({ event: { api_id: "evt-1", url: "ffx", name: "Founders", start_at: "2027-02-24T08:30:00.000Z", end_at, visibility: "public", location_type: "offline", geo_address_info: { country_code: "ES", city: "Barcelona" } } });
-  assert.equal(luma.record(entry("2027-12-09T18:30:00.000Z")).end, null);
-  assert.equal(luma.record(entry("2027-02-24T18:30:00.000Z")).end, "2027-02-24T18:30:00.000Z");
 });
 
 test("a conference is linked to the page of its edition when the society's own shows another", () => {

@@ -9,7 +9,7 @@ export const OFF = []; // "eventbrite", "luma", "ted", "ismsforum", "dimedu"
 
 export const SITES = {
   eventbrite: { sources: ["eventbrite"], hosts: /(?:^|\.)eventbrite\.[a-z.]+$/ },
-  luma: { sources: ["luma", "luma-calendars", "luma-cities", "luma-extra", "exponential"], hosts: /(?:^|\.)(?:lu\.ma|luma\.com)$/ },
+  luma: { sources: ["luma", "luma-cities"], hosts: /(?:^|\.)(?:lu\.ma|luma\.com)$/ },
   ted: { sources: ["tedx"], hosts: /(?:^|\.)ted\.com$/ },
   ismsforum: { sources: ["ismsforum"], hosts: /(?:^|\.)ismsforum\.(?:com|es)$/ },
   dimedu: { sources: ["dimedu"], hosts: /(?:^|\.)(?:dimglobal\.ning\.com|peremarques\.net)$/ },

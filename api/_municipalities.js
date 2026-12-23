@@ -61,3 +61,14 @@ export function distanceKm(a,b) {
   const h = Math.sin(dLat/2) ** 2 + Math.cos(radians(a.lat)) * Math.cos(radians(b.lat)) * Math.sin(dLon/2) ** 2;
   return 12742 * Math.asin(Math.min(1,Math.sqrt(h)));
 }
+
+/** The municipality whose centre is closest to a point, and how far it is. Near
+ * a boundary that can be the town next door: use it for the province or region. */
+export function nearestTown(point) {
+  let nearest = null;
+  for (const town of codes.values()) {
+    const km = distanceKm(point, town);
+    if (!nearest || km < nearest.km) nearest = { ...town, km };
+  }
+  return nearest;
+}

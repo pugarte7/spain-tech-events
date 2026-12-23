@@ -140,17 +140,15 @@ determines which one provides the primary link.
 | Source | What it reads |
 |---|---|
 | Sarao | open JSON feed of in-person AI meetups (CC BY 4.0) |
-| Luma | tech searches around 55 cities, extra AI searches in the original ten, Madrid and Barcelona feeds and selected detail pages |
-| Luma calendars | the whole calendar of each community the directory links on Luma |
-| Luma cities | local listings without a technology tag, filtered by title or public calendar |
-| Luma calendars, more | 110 public calendars of tech communities with events in Spain that the directory does not list |
+| Luma | the [iCal subscription](https://help.luma.com/p/ical-syncing) of 149 public calendars of tech communities ([list](data/luma-calendars.json)) and of any new one that the directory links. It has no prices, places left or sign-up state |
+| Luma cities | the iCal subscriptions of its Madrid and Barcelona pages, filtered by title |
 | Meetup groups | group pages from Community Builders (CC0), recurring groups and earlier listings |
 | Meetup groups, more | the events pages of 206 active Spanish groups that the directory does not list, half of them each day |
 | Bevy | Google Developer Groups, Atlassian, Salesforce, MuleSoft, Databricks, Adobe, Startup Grind and other vendor community sites, from their chapter lists, event sitemaps and event pages |
 | Vendor agendas | [Open Community Groups](https://ocgroups.dev/) (CNCF and Linux Foundation), [AI Tinkerers](https://aitinkerers.org/), [Runroom](https://www.runroom.com/eventos) and [Itnig](https://itnig.net/events) |
 | IEEE | meetings of the Spanish sections, chapters and student branches, from the public [vTools](https://events.vtools.ieee.org/) API |
 | Gancio | tech events in nine open [Gancio](https://gancio.org/) agendas, hacklabs included |
-| Exponential Fellowship | its events page, each event resolved on Luma |
+| Exponential Fellowship | the day, time and city of each event on its events page |
 | Saraos | the events page of every community that its home page or Community Builders' directory links |
 | Eventbrite | core searches daily and additional cities and keywords on a four-day cycle, first pages before second pages. An event that its organiser also publishes is read from there instead |
 | Organisers' own calendars | [Bitcanario](https://bitcanario.com/eventos/), [ULab](https://ulab.es/eventos/), [InnoDays madri+d](https://madrimasd.org/innodays-madrid), [Mallorca Minds](https://www.mallorcaminds.com/), [SEOFOMO](https://hub.seofomo.co/events/) (Spain only) and [Day Consulting](https://dayconsulting.es/) (ISTQB courses) |
