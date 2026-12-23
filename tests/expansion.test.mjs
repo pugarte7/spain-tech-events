@@ -8,7 +8,7 @@ import { crawl, searches } from "../lib/sources/eventbrite.mjs";
 import { sites, detail } from "../lib/sources/ggj.mjs";
 import { lego, olympiad, cyberLeague } from "../lib/sources/competitions.mjs";
 import { cemit, cemitDetails, cyl, one, acelera } from "../lib/sources/publicprograms.mjs";
-import { ctftime, wordpress, picahack } from "../lib/sources/chapters.mjs";
+import { crawlPicahack, ctftime, wordpress, picahack } from "../lib/sources/chapters.mjs";
 import { fairs, isms, regionalSecurity, security } from "../lib/sources/association.mjs";
 import { structured, education } from "../lib/sources/organisers.mjs";
 
@@ -144,6 +144,18 @@ test("local chapters and specialist calendars require Spanish venues or hosts", 
   const linked = month => picahack(ics.replace("LOCATION", `URL:https://www.picahack.org/talleres-${month}.html\nLOCATION`))[0].url;
   assert.equal(linked("enero-2027"), "https://www.picahack.org/talleres-enero-2027.html");
   assert.equal(linked("noviembre-2026"), "https://www.picahack.org/", "the programme of another month");
+});
+
+test("PicaHack: the programme corrects the venue of an older calendar", async () => {
+  const ics = ["20261229", "20270112"].map((day, i) => `BEGIN:VEVENT\nUID:${i}\nSUMMARY:PicaCharla\nLOCATION:El Olivar (Oviedo - Asturias)\nDTSTART;TZID=Europe/Madrid:${day}T190000\nEND:VEVENT`).join("\n");
+  const page = "https://www.picahack.org/ciclo-charlas-diciembre-2026-enero-2027.html";
+  const pages = { "https://www.picahack.org/cal.ics":`BEGIN:VCALENDAR\n${ics}\nEND:VCALENDAR`,
+    "https://www.picahack.org/":'<!-- <a href="/talleres-enero-2025.html"> --><a href="/jornada-abril-2022.html">x</a><a href="/ciclo-charlas-diciembre-2026-enero-2027.html">Ciclo</a>',
+    [page]:"<ul><li><strong>Criptografía</strong>. Martes 29 de diciembre de 2026 a las siete (19:00 h) en el Hotel de Asociaciones (Calle Rosa María Menéndez López, número 48 - Oviedo - Asturias).</li></ul>" };
+  const read = await crawlPicahack({ text:async url => pages[url] ?? assert.fail(url) }, now);
+  assert.deepEqual(read.map(e => [e.venue, e.url]), [["Hotel de Asociaciones (Calle Rosa María Menéndez López, número 48 - Oviedo - Asturias)", page], ["El Olivar (Oviedo - Asturias)", "https://www.picahack.org/"]]);
+  const partial = await crawlPicahack({ text:async url => { if (!url.endsWith(".ics")) throw new Error("down"); return pages[url]; } }, now);
+  assert.deepEqual([partial.records.length, partial.warning], [2, "PicaHack programme: down"]);
 });
 
 test("organiser sites check place, cancellation, dates, subject and regional announcements", () => {
