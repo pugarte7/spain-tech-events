@@ -10,7 +10,7 @@ import { sites, detail } from "../lib/sources/ggj.mjs";
 import { lego, olympiad, cyberLeague } from "../lib/sources/competitions.mjs";
 import { cemit, cemitDetails, cyl, one, acelera } from "../lib/sources/publicprograms.mjs";
 import { ctftime, wordpress, picahack } from "../lib/sources/chapters.mjs";
-import { fairs, regionalSecurity, security } from "../lib/sources/association.mjs";
+import { fairs, isms, regionalSecurity, security } from "../lib/sources/association.mjs";
 import { structured, education } from "../lib/sources/organisers.mjs";
 
 const today = "2026-12-21", now = new Date(today), url = "https://example.org/meetup";
@@ -162,6 +162,29 @@ test("organiser sites check place, cancellation, dates, subject and regional ann
   const regional = normalize(regionalSecurity(agenda,url,2027)[0]);
   assert.deepEqual([regional.city,regional.region],[null,"GA"]);
   assert.throws(() => security("<html>No calendar</html>"));
+});
+
+test("ISMS Forum reads its yearly calendar and the page of the next forum once", async () => {
+  const calendar = "https://ismsforum.com/noticias/presentamos-la-agenda-de-eventos-de-isms-forum-prevista-para-2027/";
+  const card = (slug,title,date,place) => '<article class="x"><a href="https://ismsforum.com/eventos/' + slug + '/"><h3>' + title +
+    "</h3></a><span>Fechas</span><span>" + date + "</span><span>Horarios</span><span>9:00 - 15:00</span><span>Lugar</span><span>" + place +
+    "</span><a>Ver evento</a></article>";
+  const site = {
+    "https://ismsforum.com/": '<a href="' + calendar + '">Agenda</a>',
+    "https://ismsforum.com/eventos/": '<section class="events-search">' +
+      card("galicia","VIII Foro Regional de Ciberseguridad de ISMS Galicia","28 de enero de 2027","Auditorio de Abanca en A Coruña (Riego de Agua, 3).") +
+      card("mexico","Foro de México","9 de junio de 2027","Torre Scotiabank, Ciudad de México") +
+      card("madrid","Foro pasado","7 de mayo de 2026","Madrid, España"),
+    [calendar]: "fechas previstas para 2027:<ul><li><strong>28 de enero:</strong> VIII Foro Regional ISMS Forum Galicia</li>" +
+      "<li><strong>22 de abril:</strong> VI Foro Regional ISMS Forum Valencia</li><li><strong>11 de febrero:</strong> XIX Foro DPI</li></ul>",
+  };
+  const http = { text:async (address) => site[address] ?? assert.fail(address) };
+  const events = await isms(http,new Date("2026-12-23"));
+  assert.deepEqual(events.map(e => [e.source_id,e.start]),
+    [["2027/Galicia","2027-01-28T09:00:00"],["2027/Valencia","2027-04-22"]]);
+  assert.equal(normalize(events[0]).city,"A Coruña");
+  site["https://ismsforum.com/"] = "";
+  assert.match((await isms(http,new Date("2026-12-23"))).warning,/schedule link/);
 });
 
 test("reviewed listings keep the real verification day and expire normally", async () => {
