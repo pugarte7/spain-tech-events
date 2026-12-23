@@ -147,10 +147,12 @@ test("a conference found in two lists is one event", () => {
 });
 
 test("workshops inside a listed conference are not events of their own", () => {
-  const event = (title, city, start, end) => ({ title, city, start, end });
+  const event = (title, city, start, end, url = "https://example.org/") => ({ title, city, start, end, url });
   const list = [event("CAiSE 2027 · Conference on Information Systems", "Sevilla", "2027-06-07", "2027-06-11"),
     event("GenSyn 2027 · Workshop on Synthetic Datasets", "Sevilla", "2027-06-07", "2027-06-08"),
     event("AMEST 2027 · Workshop on Maintenance", "Sevilla", "2027-04-07", "2027-04-09"),
-    event("BPMDS 2027 · Working Conference", "Sevilla", "2027-06-07", "2027-06-08")];
-  assert.deepEqual(research.standalone(list).map(e => e.title.split(" ")[0]), ["CAiSE", "AMEST", "BPMDS"]);
+    event("BPMDS 2027 · Working Conference", "Sevilla", "2027-06-07", "2027-06-08"),
+    event("PDP 2027 · Parallel Processing", "Barcelona", "2027-03-17", "2027-03-19", "https://pdp2027.org/"),
+    event("HPCMS 2027 · Modelling and Simulation", "Barcelona", "2027-03-17", "2027-03-19", "https://research.ac.upc.edu/PDP2027/hpcms.html")];
+  assert.deepEqual(research.standalone(list).map(e => e.title.split(" ")[0]), ["CAiSE", "AMEST", "BPMDS", "PDP"]);
 });
