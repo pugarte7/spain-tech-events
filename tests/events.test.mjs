@@ -213,6 +213,7 @@ test("normalize, filter and dedupe", () => {
   assert.equal(merged.length, 1);
   assert.deepEqual([merged[0].url, merged[0].also, merged[0].organizer, merged[0].size], ["https://luma.com/k8s", ["https://meetup.com/k8s"], "CNCF Madrid", "large"]);
   assert.ok(upcoming(event, "2026-12-01") && !upcoming(event, "2026-12-02"));
+  assert.ok(upcoming(event, "2024-12-02") && !upcoming(event, "2023-05-10"), "more than two years away is a stand-in date");
 });
 
 test("a post folds into the event it announces, and two channels' posts into one", () => {

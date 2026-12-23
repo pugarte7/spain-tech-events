@@ -379,7 +379,10 @@ export function dedupe(events, carried = new Set()) {
   return out;
 }
 
-export const upcoming = (event, today) => dayOf(event.end ?? event.start) >= today;
+/** Still ahead, and with a real day: a date more than two years away ("10 May
+ * 2030" for a group's chat) only keeps an entry open. */
+export const upcoming = (event, today) => dayOf(event.end ?? event.start) >= today &&
+  dayOf(event.start) <= `${Number(today.slice(0, 4)) + 2}${today.slice(4)}`;
 
 // A jam can be published by another organiser with the provincial capital
 // as its city. Keep the official site for that occurrence through outages,
