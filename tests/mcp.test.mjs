@@ -243,18 +243,23 @@ test("the public index round-trips through the advertised filters and community 
   }
   const asOf = { now: new Date(data.generated_at) };
   const filters = listFilters(data, asOf);
-  assert.equal(filters.total, findEvents(data, {}, asOf).total);
+  // list_filters counts dates. A search gives a course once and its dates in total_occurrences.
+  const dates = (args) => { const out = findEvents(data, args, asOf); return out.total_occurrences ?? out.total; };
+  assert.equal(filters.events + filters.training, filters.total);
+  assert.equal(findEvents(data, { series: "all" }, asOf).total, filters.total);
+  assert.equal(dates({ training: "true" }), filters.training);
+  assert.equal(filters.total, dates({}));
   const grouped = findEvents(data, {series:"next",view:"summary"}, asOf);
   assert.equal(grouped.total, filters.distinct_series);
   assert.equal(grouped.total_occurrences,filters.total);
   for (const [province,n] of Object.entries(filters.provinces))
-    assert.equal(findEvents(data,{province},asOf).total,n,province);
+    assert.equal(dates({province}),n,province);
   for (const [province,n] of Object.entries(filters.communities.provinces))
     assert.equal(findCommunities(data,{province},asOf).total,n,province);
-  assert.equal(filters.cfp.open, findEvents(data, { cfp: "open" }, asOf).total);
+  assert.equal(filters.cfp.open, dates({ cfp: "open" }));
   for (const [field, values] of [["region", filters.regions], ["city", filters.cities], ["type", filters.types], ["topic", filters.topics]]) {
     for (const [name, count] of Object.entries(values))
-      assert.equal(findEvents(data, { [field]: name }, asOf).total, count.events ?? count, field + " " + name);
+      assert.equal(dates({ [field]: name }), count.events ?? count, field + " " + name);
   }
   const seen = new Set();
   let offset = 0;
@@ -264,7 +269,7 @@ test("the public index round-trips through the advertised filters and community 
       seen.add(c.id);
       if (!c.upcoming_count) continue;
       const agenda = findEvents(data, { community_id: c.id }, asOf);
-      assert.equal(agenda.total, c.upcoming_count, c.name);
+      assert.equal(agenda.total_occurrences ?? agenda.total, c.upcoming_count, c.name);
       assert.equal(agenda.events[0].id, c.next_event.id, c.name);
     }
     offset = page.next_offset;

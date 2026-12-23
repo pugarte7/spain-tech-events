@@ -174,6 +174,8 @@ function sameTitle(a, b) {
   // Starting the same minute in the same city, two titles that share a telling
   // word are one event listed twice, often once translated.
   if (timed && a.city && b.city && shared >= 2 && telling.length >= 1) return true;
+  // Online there is no city to compare, so it takes more words.
+  if (timed && a.online && b.online && telling.length >= 3) return true;
   // A post announces an event in its own words, and two channels announce the
   // same one differently: in one city on one day, one telling word in common
   // is enough. A post wrongly folded into an event costs only the post.
@@ -212,6 +214,10 @@ function sameJam(a,b) {
 const BOOTCAMP = /\bglobal ai bootcamp\b/;
 const sameBootcamp = (a, b) => b.source === "globalai" && a.source !== b.source && !a.online && !b.online &&
   a.city && a.city === b.city && BOOTCAMP.test(norm(b.title)) && BOOTCAMP.test(norm(`${a.title} ${a.description ?? ""}`));
+// Google Developer Groups post on Meetup and on Bevy, which translates the title.
+const chapter = (e) => norm(e.organizer).replace(/^google developer groups?\b/, "gdg");
+const sameChapter = (a, b) => a.source !== b.source && [a.source, b.source].includes("bevy") && a.organizer && chapter(a) === chapter(b) &&
+  a.start.includes("T") && b.start.includes("T") && slot(a) === slot(b) && a.online === b.online && a.city === b.city;
 // Two calendars can disagree on the hour of the event whose page both link.
 const samePage = (a, b, shared) => shared && a.source !== b.source && norm(a.title) === norm(b.title) && a.city === b.city;
 
@@ -263,7 +269,7 @@ export function dedupe(events, carried = new Set()) {
       return event.online || !event.region || !other.region || event.region === other.region;
     };
     const match = byId.get(event.id) ?? day.find(({ item, keys }) => compatible(item) && sameTime(item, event) && links.some((k) => keys.has(k)))
-      ?? day.find(({item, keys}) => sameJam(item,event) || sameCrossPost(item,event) || sameBootcamp(item,event) || samePage(item,event,links.some((k) => keys.has(k))))
+      ?? day.find(({item, keys}) => sameJam(item,event) || sameCrossPost(item,event) || sameBootcamp(item,event) || sameChapter(item,event) || samePage(item,event,links.some((k) => keys.has(k))))
       ?? day.find(({ item }) => (sameTime(item, event) || (item.source !== event.source && norm(item.title) === norm(event.title)
           && Math.abs(Date.parse(item.start) - Date.parse(event.start)) <= 30 * 60_000))
         && compatible(item) && (!item.city || !event.city || norm(item.city) === norm(event.city))

@@ -365,8 +365,9 @@ export function findEvents(index, args = {}, env = {}) {
   const community = blank(args.community_id) ? null : String(args.community_id).trim();
   const source = norm(args.source), registration = norm(args.registration);
   const type = pick("type", TYPE_NAMES), minSize = pick("min_size", SIZES), cfp = pick("cfp", CFP_FILTERS);
-  // Courses outnumber everything else in some towns: they go last, or first when asked for.
-  const last = names(COURSE_WORDS) ? -1 : training || type === "workshop" || names(WORKSHOP_WORDS) ? 0 : 1;
+  // Courses outnumber everything else in some towns: they go last, or first
+  // when asked for. A group's own agenda stays in the order of its dates.
+  const last = names(COURSE_WORDS) ? -1 : training || community || type === "workshop" || names(WORKSHOP_WORDS) ? 0 : 1;
   const summary = pick("view", ["full","summary"]) === "summary";
   const format = (e) => {
     const item = eventDetails(index,e,time);

@@ -80,6 +80,19 @@ test("three listings of one event join: another hour, an edition number, a share
   assert.equal(merge(shared, bootcamp("Zaragoza", "2027-02-20T10:00:00+01:00")).length, 2);
 });
 
+test("a group's online session on Meetup and, translated, on Bevy is one event", () => {
+  const pair = (one, two, organizer = "Google Developer Group Lleida", start = "2027-01-20T17:00:00+01:00") => dedupe([
+    normalize(sample("m", { source: "meetup", title: one, organizer, online: true, city: null, start: "2027-01-20T17:00:00+01:00" })),
+    normalize(sample("b", { source: "bevy", title: two, organizer: "GDG Lleida", online: true, city: null, start }))]).length;
+  const [one, two] = ["Liquid Galaxy Agentic AI skill contest", "Concurso de habilidades de IA agéntica de Liquid Galaxy"];
+  assert.equal(pair(one, two), 1);
+  assert.equal(pair(one, two, "Google Developer Group Lleida", "2027-01-20T19:00:00+01:00"), 2);
+  assert.equal(pair(one, two, "Flutter Lleida"), 2);
+  const session = (n) => [`Ask us anything about Liquid Galaxy and GSoC, session ${n}`, `Pregúntanos sobre Liquid Galaxy y GSoC, sesión ${n}`];
+  assert.equal(pair(session(3)[0], session(3)[1], "Flutter Lleida"), 1);
+  assert.equal(pair(session(2)[0], session(3)[1], "Flutter Lleida"), 2);
+});
+
 test("a spreadsheet certificate is not a tech event", () => {
   assert.equal(normalize(sample("x", { title: "Título oficial GRATUITO: aplicaciones informáticas, hojas de cálculo Excel", trusted: false })), null);
 });
