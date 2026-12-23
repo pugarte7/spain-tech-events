@@ -83,3 +83,23 @@ test("a series is one whether or not a listing adds the street to the venue", ()
   const index = { generated_at: new Date().toISOString(), sources: {}, communities: [], events: [night("a", 5, "Hotel Wipton, C. de Jorge Juan 17"), night("b", 12, "Hotel Wipton"), night("c", 19, "La Nave")] };
   assert.deepEqual(findEvents(index, { query: "python night", series: "next" }).events.map((e) => e.series?.matching_dates ?? 1), [2, 1]);
 });
+
+test("one conference under its brand with and without the region, its front page or this edition's", () => {
+  assert.equal(titles(
+    { source: "techconf", title: "Gen AI Summit 2027", start: "2027-04-13", end: "2027-04-14", city: "Valencia" },
+    { source: "eventos.wiki", title: "GenAI Summit EU 2027", start: "2027-04-13T09:00:00+02:00", end: "2027-04-14", city: "Valencia" }).length, 1);
+  const twins = { source: "congresses", title: "Digital Twins and Applications Europe 2027", url: "https://twins.example.org/dta-europe-2027", start: "2027-06-08", end: "2027-06-09" };
+  const listed = { source: "research", title: "DTA 2027 · IET International Conference on Digital Twins and Applications", url: "https://twins.example.org/", start: "2027-06-08", end: "2027-06-09" };
+  assert.equal(titles(twins, listed).length, 1);
+  assert.equal(titles(twins, { ...listed, end: "2027-06-08" }).length, 2, "a day of its own is not the whole conference");
+  assert.equal(titles(twins, { ...listed, title: "Quantum Sensing 2027" }).length, 2);
+  assert.equal(titles(
+    { source: "confwatch", title: "KubeCon + CloudNativeCon Europe 2027", url: "https://events.example.org/kubecon-europe/", start: "2027-03-15", end: "2027-03-18" },
+    { source: "developers.events", title: "OpenShellCon Europe", url: "https://events.example.org/kubecon-europe/co-located-events/openshellcon/", start: "2027-03-15", end: "2027-03-15" }).length, 2);
+});
+
+test("two user groups that share a day and a ticket are one event", () => {
+  const camp = { source: "developers.events", start: "2027-02-20", city: "Castellón" };
+  assert.equal(titles({ ...camp, title: "Global AI Bootcamp 2027", url: "https://www.globalaicastellon.es/" },
+    { ...camp, title: "Global Power Platform Bootcamp Castelló de la Plana 2027", url: "https://www.powerplatformcastellon.es/" }).length, 1);
+});

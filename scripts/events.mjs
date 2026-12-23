@@ -213,7 +213,7 @@ function sameTitle(a, b) {
   // A technology in common ("Cloud Native") does not say which event it is.
   const directory = DIRECTORIES.has(a.source) || DIRECTORIES.has(b.source);
   if (directory && ((telling.length && shared >= 2 && shared === Math.min(x.size, y.size)) || (telling.length >= 2 && !isTech(telling.join(" "))) ||
-    compactTitle(a.title) === compactTitle(b.title))) return true;
+    compactTitle(a.title) === compactTitle(b.title) || (brandOf(a.title).length >= 8 && brandOf(a.title) === brandOf(b.title)))) return true;
   // "CodeRioja 2027" is the "DevFest [CodeRioja]" of that day: a brand written as one long word.
   if (directory && telling.length === 1 && Math.min(x.size, y.size) === 1 && telling[0].length >= 8 && !isTech(telling[0])) return true;
   // Starting the same minute in the same city, two titles that share a telling
@@ -237,11 +237,15 @@ const COMMON = new Set(["meetup", "charla", "charlas", "taller", "talleres", "ev
   "del", "los", "las", "una", "how", "como"]);
 const DIRECTORIES = new Set(["developers.events", "confs.tech", "dev.events", "eventos.wiki", "hackathonhub", "mlh", "wordcamp", "conference-sites", "confwatch", "techconf", "congresses", "venues", "research"]);
 const compactTitle = (title) => norm(title).replace(/artificial intelligence/g, "ai").replace(/machine learning/g, "ml").replace(/[^a-z0-9+#]/g, "");
+// "Gen AI Summit 2027" and "GenAI Summit EU 2027".
+const brandOf = (title) => compactTitle(norm(title).replace(/\b(?:20\d\d|eu|europe|europa|spain|espana)\b/g, ""));
 const minute = (iso) => Math.floor(Date.parse(iso) / 60_000);
 const slot = (e) => e.start.includes("T") ? minute(e.start) : e.date;
 const sameTime = (a, b) => !a.start.includes("T") || !b.start.includes("T") || slot(a) === slot(b);
 // One fair under two addresses, or a show that is one of its halls.
-const PART_OF = new Map([["techshowmadrid.es/e-show", "madridtechshow.es"], ["techshowmadrid.es", "madridtechshow.es"], ["lareiraconf.es", "pintegaconf.es"]]);
+const PART_OF = new Map([["techshowmadrid.es/e-show", "madridtechshow.es"], ["techshowmadrid.es", "madridtechshow.es"], ["lareiraconf.es", "pintegaconf.es"],
+  // Two user groups, one Saturday at Espaitec: a single ticket names both bootcamps.
+  ["powerplatformcastellon.es", "globalaicastellon.es"]]);
 const isPart = (e) => PART_OF.has(linkKey(e.url)) && linkKey(e.url).includes("/");
 // A home page in another language is the same page: genaisummit.eu and genaisummit.eu/en.
 const pageKey = (url) => linkKey(url)?.replace(/^([^/]+)\/(?:en|es|ca|eu|gl|va)$/, "$1");
@@ -308,6 +312,13 @@ const sameBootcamp = (a, b) => b.source === "globalai" && a.source !== b.source 
 const chapter = (e) => norm(e.organizer).replace(/^google developer groups?\b/, "gdg");
 const sameChapter = (a, b) => a.source !== b.source && [a.source, b.source].includes("bevy") && a.organizer && chapter(a) === chapter(b) &&
   a.start.includes("T") && b.start.includes("T") && slot(a) === slot(b) && a.online === b.online && a.city === b.city;
+// One list links the front page of a conference's own site, the other the page of this edition.
+const sameSite = (a, b) => {
+  const [x, y] = [a, b].map((e) => pageKey(e.url) ?? ""), [front, page] = x.length < y.length ? [x, y] : [y, x];
+  const words = titleWords(b.title);
+  return a.source !== b.source && front !== "" && !front.includes("/") && page.startsWith(`${front}/`) && !a.online && !b.online && a.city && a.city === b.city
+    && a.end && dayOf(a.end) === dayOf(b.end ?? "") && [...titleWords(a.title)].filter((w) => words.has(w) && !COMMON.has(w)).length >= 2;
+};
 // Two calendars can disagree on the hour of the event whose page both link.
 const samePage = (a, b, shared) => shared && a.source !== b.source && norm(a.title) === norm(b.title) && a.city === b.city;
 
@@ -362,7 +373,7 @@ export function dedupe(events, carried = new Set()) {
       return event.online || !event.region || !other.region || event.region === other.region;
     };
     const match = byId.get(event.id) ?? day.find(({ item, keys }) => compatible(item) && sameTime(item, event) && links.some((k) => keys.has(k)))
-      ?? day.find(({item, keys}) => sameJam(item,event) || sameCrossPost(item,event) || sameBootcamp(item,event) || sameChapter(item,event) || samePage(item,event,links.some((k) => keys.has(k))) || sameRoom(item,event) || sameTemplate(item,event))
+      ?? day.find(({item, keys}) => sameJam(item,event) || sameCrossPost(item,event) || sameBootcamp(item,event) || sameChapter(item,event) || sameSite(item,event) || samePage(item,event,links.some((k) => keys.has(k))) || sameRoom(item,event) || sameTemplate(item,event))
       ?? day.find(({ item }) => (sameTime(item, event) || (item.source !== event.source && norm(item.title) === norm(event.title)
           && Math.abs(Date.parse(item.start) - Date.parse(event.start)) <= 30 * 60_000))
         && compatible(item) && (!item.city || !event.city || norm(item.city) === norm(event.city))
