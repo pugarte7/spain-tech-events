@@ -194,6 +194,15 @@ still upcoming, it also rejects an index with fewer than a quarter of that numbe
 The output is written atomically. With `--only`, the canonical `data/events.json`
 keeps unselected feeds and marks them stale. Use a separate output file for experiments.
 
+A host that still refuses the plain client after the retries (403, 405, 429, 503, a
+challenge) gets one more try through the browser (`lib/camoufox.mjs`): Camoufox, a
+Firefox with a normal person's fingerprint, on when `ATS_CAMOUFOX` is 1. The
+`.github/actions/camoufox` step installs it on the runner, opens it once and sets the
+variable; where it does not open, the crawl reads as it does without it, and the host
+keeps failing like any other. It changes the fingerprint, not the address, and solves
+no captcha: a refusal stays one, never a sign the source closed. A host that needed
+the browser once reads there from the first request for the rest of the run.
+
 To enable X, log in once with a dedicated account using `python scripts/x-fetch.py --login`
 and put the resulting `data/x-state.json` in the repo's `X_STORAGE_STATE` secret for the
 daily run. When that secret is missing the X source is simply skipped.
