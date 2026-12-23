@@ -21,6 +21,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeF
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { client } from "../lib/http.mjs";
+import { withoutContacts } from "../lib/contacts.mjs";
 import { textOf } from "../lib/html.mjs";
 import { completeDeadlines } from "../lib/deadlines.mjs";
 import { inSpain } from "../lib/coverage.mjs";
@@ -71,7 +72,7 @@ export function normalize(raw, diagnostics) {
   let end = dateTime(raw.end, raw.timezone);
   if (end && (dayOf(end) < date || (start.includes("T") && end.includes("T") && Date.parse(end) < Date.parse(start)))) end = null;
   if (raw.country && !inSpain(raw.country)) return null;
-  const description = plain(raw.description);
+  const description = withoutContacts(plain(raw.description));
   const text = `${raw.title} ${raw.organizer ?? ""} ${description} ${raw.keywords ?? ""}`;
   // Only a hand-curated list of tech events is trusted whole. Anywhere else,
   // a tech community's own calendar included (it also carries its dinners and
@@ -103,7 +104,7 @@ export function normalize(raw, diagnostics) {
     date, start: clock(start), end: clock(end),
     city, ...(cities.length ? { cities } : {}), region, region_name: REGIONS[region] ?? null,
     ...(raw.regions?.length > 1 && { regions:raw.regions }),
-    venue: raw.venue ?? (island ? place : null), address: raw.address ?? null, lat: number(raw.lat), lon: number(raw.lon),
+    venue: withoutContacts(raw.venue) || (island ? place : null), address: withoutContacts(raw.address) || null, lat: number(raw.lat), lon: number(raw.lon),
     online: Boolean(raw.online), organizer: typeof raw.organizer === "string" && !/^personal$/i.test(raw.organizer.trim()) ? raw.organizer : null,
     description: clip(description),
     free: raw.free ?? (price == null ? null : price === 0), price_min: price || null, currency: price ? raw.currency ?? "EUR" : null,
@@ -497,7 +498,7 @@ export async function build({ only = null, keepOthers = false, http = client(), 
   const today = dayOf(now.toISOString());
   const names = Object.keys(sources).filter((name) => !only || only.includes(name));
   if (only?.some((name) => !Object.hasOwn(sources, name))) throw new Error("Unknown source in --only");
-  const previousEvents = (previous?.events ?? []).filter((e) => upcoming(e, today));
+  const previousEvents = (previous?.events ?? []).filter((e) => upcoming(e, today)).map((e) => ({ ...e, description: withoutContacts(e.description) }));
   let retained = previousEvents;
   if (previous?.version < 3) {
     // v2 missed locations[] in the directory. Re-read unlocated conferences
