@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { completeFromPages, factsOf, linesOf, readPage, robotsFor } from "../lib/eventpages.mjs";
 
-const clip = (s) => s?.slice(0, 400) ?? null;
+const clip = (s) => s?.slice(0, 800) ?? null;
 const event = (over = {}) => ({ id: "a", title: "Curso de Kubernetes avanzado", url: "https://centro.example/cursos/1", date: "2027-02-10", start: "2027-02-10", end: null,
   description: null, topics: ["cloud"], keywords: ["kubernetes"], ...over });
 const page = (text, facts = "") => `<html><head><title>Curso de Kubernetes avanzado</title></head><body><nav>Inicio</nav><h1>Curso de Kubernetes avanzado</h1>
@@ -74,4 +74,10 @@ test("a text that a site repeats under unrelated events is the site's, not their
   events.forEach((e) => { pages[e.url] = `<h1>${e.title}</h1><h2>Descripción</h2><p>Somos el centro de formación tecnológica de referencia en toda la comarca desde 1998.</p>`; });
   await completeFromPages(events, site(pages), { today, clip });
   assert.deepEqual(events.map((e) => e.description), [null, null, null]);
+});
+
+test("a newsletter box and the latest news of a site are not the description", () => {
+  const page = `<title>Jornada d'agents</title><h1>Jornada d'agents</h1><p>Introdueix la teva adreça de correu electrònic per rebre totes les informacions sobre la Cambra i les seves activitats.</p>
+    <p>La Cambra rep el president i retira la pancarta amb el lema que el ple havia acordat que no treuria fa gairebé nou anys ... Read More &amp;rArr;</p>`;
+  assert.equal(readPage(page, { title: "Jornada d'agents", url: "https://example.org/e/jornada" }).description, "");
 });

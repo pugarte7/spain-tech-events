@@ -42,6 +42,7 @@ test("a doubt leaves the field empty", () => {
 test("a description loses the page around it, and is empty when it only repeats the title", () => {
   assert.equal(cleanText("**Hola** [aquí](https://example.org) &iquest;vienes? Leer más"), "Hola aquí ¿vienes?");
   assert.equal(cleanText("Taller de Python", "Taller de Python"), "");
+  assert.equal(cleanText("Fecha  Horario Lugar Calendar iCalendar Outlook 365 Objetivos: usar Copilot&reg;"), "Objetivos: usar Copilot®");
 });
 
 test("what a source gives as data wins over what a text says", () => {

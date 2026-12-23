@@ -29,6 +29,7 @@ import { withoutContacts } from "../lib/contacts.mjs";
 import { textOf } from "../lib/html.mjs";
 import { completeDeadlines } from "../lib/deadlines.mjs";
 import { completeFromPages } from "../lib/eventpages.mjs";
+import { excerpt } from "../lib/excerpts.mjs";
 import { DETAIL_FIELDS, addDetails, cleanText, detailsOf } from "../api/_details.js";
 import { inSpain } from "../lib/coverage.mjs";
 import { REGIONS, canonicalCity, clockIn, dayOf, isTech, keywordsOf, knownScale, localIso, mainTopics, norm, offTopic, regionIn, regionNamed, regionOf, relevance, sizeOf, topicsOf, typeOf } from "../lib/classify.mjs";
@@ -40,16 +41,12 @@ import { geographicSummary } from "./coverage.mjs";
 
 export const VERSION = 3;
 /** Changes with the rules that read a text: what is kept from an index with other rules is read again. */
-const RULES = 3;
+const RULES = 4;
 /** Days an upcoming event stays after its source last listed it. */
 const GRACE_DAYS = 3, PARTIAL_DAYS = 7;
-const DESCRIPTION_MAX = 400;
 // Tags first: "a &lt;b&gt;" is text, and the second pass is for text escaped twice.
 const plain = (s) => textOf(textOf(s));
-const clip = (s) => {
-  const text = plain(s);
-  return !text ? null : text.length > DESCRIPTION_MAX ? `${text.slice(0, DESCRIPTION_MAX - 1)}…` : text;
-};
+const clip = (s, event) => excerpt(plain(s), event);
 const number = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 // Date.parse rolls a non-existent day such as February 30 into March.
@@ -81,7 +78,9 @@ export function normalize(raw, diagnostics) {
   if (end && (dayOf(end) < date || (start.includes("T") && end.includes("T") && Date.parse(end) < Date.parse(start)))) end = null;
   if (raw.country && !inSpain(raw.country)) return null;
   const description = cleanText(withoutContacts(plain(raw.description)), title);
-  const text = `${raw.title} ${raw.organizer ?? ""} ${description} ${raw.keywords ?? ""}`;
+  // A directory's own tags say the subject better than a word its text says in passing.
+  const about = raw.tags ?? description;
+  const text = `${raw.title} ${raw.organizer ?? ""} ${about} ${raw.keywords ?? ""}`;
   // Only a hand-curated list of tech events is trusted whole. Anywhere else,
   // a tech community's own calendar included (it also carries its dinners and
   // its causes), the title or organiser has to say tech, or the description
@@ -90,8 +89,8 @@ export function normalize(raw, diagnostics) {
   // A social invitation from a tech group can repeat weekly even when
   // the organiser is the only mention of technology on the entire page.
   if (!raw.trusted && /^(?:cafe|coffee|afterwork|drinks)\b/.test(norm(title)) && !isTech(title + " " + description)) return null;
-  const said = `${raw.organizer ?? ""}. ${description} ${raw.keywords ?? ""}`;
-  const verdict = relevance({ title, organizer: raw.organizer, venue: raw.venue, description: `${description} ${raw.keywords ?? ""}`, source: raw.source });
+  const said = `${raw.organizer ?? ""}. ${about} ${raw.keywords ?? ""}`;
+  const verdict = relevance({ title, organizer: raw.organizer, venue: raw.venue, description: `${about} ${raw.keywords ?? ""}`, source: raw.source });
   if (verdict === "no") {
     if (diagnostics && typeof diagnostics === "object") diagnostics.off_topic = (diagnostics.off_topic ?? 0) + 1;
     return null;
@@ -122,7 +121,7 @@ export function normalize(raw, diagnostics) {
     ...(raw.regions?.length > 1 && { regions:raw.regions }),
     venue: withoutContacts(raw.venue) || (island ? place : null), address: withoutContacts(raw.address) || null, lat: number(raw.lat), lon: number(raw.lon),
     online: Boolean(raw.online), organizer: typeof raw.organizer === "string" && !/^personal$/i.test(raw.organizer.trim()) ? raw.organizer : null,
-    description: clip(description),
+    description: clip(description, { source: raw.source, url, title, start: clock(start), end: clock(end) }),
     free: raw.free ?? (price == null ? null : price === 0), price_min: price || null, currency: price ? raw.currency ?? "EUR" : null,
     // How many people: who has signed up so far and the room's limit, as the
     // source gives them; size is their order of magnitude, or a past edition's.
@@ -149,7 +148,7 @@ function resize(event) {
 /** An event kept from an index that older rules read, read again from what is stored of it. */
 export function reread(event) {
   const description = cleanText(event.description, event.title), said = `${event.organizer ?? ""}. ${description}`;
-  event.description = clip(description);
+  event.description = clip(description, event);
   event.topics = topicsOf(event.title, said);
   event.keywords = keywordsOf(event.title, said);
   if (relevance({ ...event, description }) === "borderline") event.borderline = true; else delete event.borderline;
