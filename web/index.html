@@ -2,27 +2,30 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Eventos tech en España | Spain Tech Events</title>
-  <meta name="description" content="Pega un enlace en tu agente de IA y pídele meetups, conferencias, hackathons y comunidades tech en España. Gratis y sin registro.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title data-en="Tech events in Spain | Spain Tech Events">Eventos tech en España | Spain Tech Events</title>
+  <meta name="description" content="Pega un enlace en tu agente de IA y pídele meetups, conferencias, hackathons y comunidades tech en España. Gratis y sin registro." data-en="Paste a link into your AI agent and ask about meetups, conferences, hackathons and tech communities in Spain. Free, no sign-up.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Spain Tech Events">
-  <meta property="og:url" content="https://spaintechevents.com/">
-  <meta property="og:title" content="Encuentra eventos tech en España">
-  <meta property="og:description" content="Pega un enlace en tu agente de IA y pídele meetups, conferencias, hackathons y comunidades tech en España. Gratis y sin registro.">
+  <meta property="og:url" content="https://spaintechevents.com/" data-en="https://spaintechevents.com/en/">
+  <meta property="og:title" content="Encuentra eventos tech en España" data-en="Find tech events in Spain">
+  <meta property="og:description" content="Pega un enlace en tu agente de IA y pídele meetups, conferencias, hackathons y comunidades tech en España. Gratis y sin registro." data-en="Paste a link into your AI agent and ask about meetups, conferences, hackathons and tech communities in Spain. Free, no sign-up.">
   <meta property="og:image" content="https://spaintechevents.com/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Encuentra eventos tech en España. Spain Tech Events.">
+  <meta property="og:image:alt" content="Encuentra eventos tech en España. Spain Tech Events." data-en="Find tech events in Spain. Spain Tech Events.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#f9f6f0">
+  <meta name="theme-color" content="#faf6ee">
   <link rel="canonical" href="https://spaintechevents.com/">
+  <link rel="alternate" hreflang="es" href="https://spaintechevents.com/">
+  <link rel="alternate" hreflang="en" href="https://spaintechevents.com/en/">
   <link rel="alternate" type="text/markdown" href="/.well-known/skills/spain-tech-events/SKILL.md" title="Spain Tech Events MCP">
   <link rel="icon" type="image/png" href="/bit.png">
   <link rel="preload" href="/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
+  <script type="module" src="/wave.js"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -32,121 +35,155 @@
     <symbol id="check-icon" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
   </svg>
 
+  <a class="skip" href="#main" data-en="Skip to content">Saltar al contenido</a>
   <header>
     <a class="brand" id="brand" href="/">Spain Tech Events</a>
-    <a id="github" href="https://github.com/pugarte7/spain-tech-events" target="_blank" rel="noopener noreferrer">
-      <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
-      <span><span id="star-label">Danos una estrella en </span>GitHub</span>
-      <span class="stars">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 .8l2.2 4.6 5 .7-3.6 3.5.9 5L8 12.2l-4.5 2.4.9-5L.8 6.1l5-.7Z"/></svg>
-        <span data-stars hidden></span>
-      </span>
-    </a>
+    <nav class="language" aria-label="Idioma">
+      <a lang="es" hreflang="es" aria-current="true" href="/" aria-label="ES, Español">ES</a>
+      <span aria-hidden="true">/</span>
+      <a lang="en" hreflang="en" href="/en/" aria-label="EN, English">EN</a>
+    </nav>
   </header>
-  <main>
-    <section id="setup" aria-labelledby="name">
-      <div class="scene">
-        <div class="trail" aria-hidden="true">
-          <svg viewBox="0 0 16 16" fill="#ff8657"><path d="M7 0h2v4h2v2h2v1h3v2h-3v1h-2v2H9v4H7v-4H5v-2H3V9H0V7h3V6h2V4h2z"/></svg>
-          <svg viewBox="0 0 16 18" fill="#688fe8"><path fill-rule="evenodd" d="M5 0h6v1h2v2h2v7h-2v2h-2v3H9v2H7v-2H5v-3H3v-2H1V3h2V1h2zM6 4v1H5v3h1v1h4V8h1V5h-1V4z"/></svg>
-          <svg viewBox="0 0 20 12" fill="#13b66a"><path d="M4 1h2v2H4v2H2v2h2v2h2v2H4V9H2V7H0V5h2V3h2zM11 0h2v3h-1v3h-1v3h-1v3H8V9h1V6h1V3h1zM14 1h2v2h2v2h2v2h-2v2h-2v2h-2V9h2V7h2V5h-2V3h-2z"/></svg>
-          <svg viewBox="0 0 16 16" fill="#ee70be"><path d="M2 3h4v2h1v1h2V5h1V3h4v2h2v5h-2v2h-2v2h-2v2H6v-2H4v-2H2v-2H0V5h2z"/></svg>
-          <svg viewBox="0 0 20 16" fill="#16afd8"><path fill-rule="evenodd" d="M2 1h16v1h2v4h-2v4h2v4h-2v1H2v-1H0v-4h2V6H0V2h2zM13 2v3h1V2zM13 7v2h1V7zM13 11v3h1v-3zM6 5v2H4v2h2v2h2V9h2V7H8V5z"/></svg>
-          <svg viewBox="0 0 16 16" fill="#efb91c"><path d="M7 0h2v5h2v2h5v2h-5v2H9v5H7v-5H5V9H0V7h5V5h2z"/></svg>
-        </div>
-        <button id="bit" type="button" aria-label="Cambiar la pregunta de ejemplo" disabled>
-          <svg viewBox="0 0 54 38" shape-rendering="crispEdges" aria-hidden="true">
-            <g class="coder">
-              <image href="/bit.png" x="11" y="3" width="32" height="32"/>
-              <g class="blink">
-                <path fill="#ffc9a3" d="M22 17h3v4h-3zM29 17h3v4h-3z"/>
-                <path fill="#1a1a2e" d="M22 19h3v1h-3zM29 19h3v1h-3z"/>
+
+  <main id="main">
+    <div id="cover">
+      <section id="setup">
+        <div class="scene">
+          <div class="trail" aria-hidden="true">
+            <svg viewBox="0 0 16 16" fill="#ff8657"><path d="M7 0h2v4h2v2h2v1h3v2h-3v1h-2v2H9v4H7v-4H5v-2H3V9H0V7h3V6h2V4h2z"/></svg>
+            <svg viewBox="0 0 16 18" fill="#688fe8"><path fill-rule="evenodd" d="M5 0h6v1h2v2h2v7h-2v2h-2v3H9v2H7v-2H5v-3H3v-2H1V3h2V1h2zM6 4v1H5v3h1v1h4V8h1V5h-1V4z"/></svg>
+            <svg viewBox="0 0 20 12" fill="#13b66a"><path d="M4 1h2v2H4v2H2v2h2v2h2v2H4V9H2V7H0V5h2V3h2zM11 0h2v3h-1v3h-1v3h-1v3H8V9h1V6h1V3h1zM14 1h2v2h2v2h2v2h-2v2h-2v2h-2V9h2V7h2V5h-2V3h-2z"/></svg>
+            <svg viewBox="0 0 16 16" fill="#ee70be"><path d="M2 3h4v2h1v1h2V5h1V3h4v2h2v5h-2v2h-2v2h-2v2H6v-2H4v-2H2v-2H0V5h2z"/></svg>
+            <svg viewBox="0 0 20 16" fill="#16afd8"><path fill-rule="evenodd" d="M2 1h16v1h2v4h-2v4h2v4h-2v1H2v-1H0v-4h2V6H0V2h2zM13 2v3h1V2zM13 7v2h1V7zM13 11v3h1v-3zM6 5v2H4v2h2v2h2V9h2V7H8V5z"/></svg>
+            <svg viewBox="0 0 16 16" fill="#efb91c"><path d="M7 0h2v5h2v2h5v2h-5v2H9v5H7v-5H5V9H0V7h5V5h2z"/></svg>
+          </div>
+          <button id="bit" type="button" aria-label="Bit" disabled>
+            <!-- The bubble adds visual weight to the right of Bit. -->
+            <svg viewBox="3.6 0 54 38" shape-rendering="crispEdges" aria-hidden="true">
+              <g class="coder">
+                <image href="/bit.png" x="11" y="3" width="32" height="32"/>
+                <g class="blink">
+                  <path fill="#ffc9a3" d="M22 17h3v4h-3zM29 17h3v4h-3z"/>
+                  <path fill="#1a1a2e" d="M22 19h3v1h-3zM29 19h3v1h-3z"/>
+                </g>
+                <g class="gesture meetup"><path fill="#1a1a2e" d="M11 15h1v1h-1zM9 16h2v1h-2zM12 16h2v1h-2zM9 17h1v1h-1zM14 17h1v1h-1zM9 18h1v1h-1zM14 18h2v1h-2zM9 19h1v1h-1zM15 19h1v1h-1zM9 20h1v1h-1zM15 20h1v1h-1zM10 21h1v1h-1zM13 21h2v1h-2zM10 22h1v1h-1zM13 22h1v1h-1zM10 23h1v1h-1zM13 23h2v1h-2zM10 24h1v1h-1zM14 24h2v1h-2zM11 25h1v1h-1zM15 25h1v1h-1zM12 26h2v1h-2zM15 26h1v1h-1z"/><path fill="#ffc9a3" d="M11 16h1v1h-1zM10 17h4v1h-4zM10 18h4v1h-4zM10 19h5v1h-5zM10 20h3v1h-3z"/><path fill="#e89a6c" d="M13 20h2v1h-2zM11 21h2v1h-2z"/><path fill="#ffffff" d="M11 22h2v1h-2zM11 23h2v1h-2zM11 24h3v1h-3zM12 25h3v1h-3zM14 26h1v1h-1z"/></g>
+                <g class="gesture hackathon"><path fill="#1a1a2e" d="M11 17h4v1h-4zM10 18h1v1h-1zM15 18h1v1h-1zM10 19h1v1h-1zM12 19h1v1h-1zM14 19h2v1h-2zM10 20h1v1h-1zM15 20h1v1h-1zM11 21h1v1h-1zM14 21h1v1h-1zM11 22h1v1h-1zM14 22h1v1h-1zM12 23h1v1h-1zM15 23h1v1h-1zM12 24h1v1h-1zM15 24h2v1h-2zM13 25h1v1h-1zM16 25h1v1h-1zM14 26h3v1h-3zM15 27h1v1h-1zM17 27h2v1h-2zM15 28h1v1h-1zM19 28h2v1h-2zM15 29h2v1h-2zM21 29h1v1h-1zM16 30h6v1h-6z"/><path fill="#ffc9a3" d="M11 18h4v1h-4zM11 19h1v1h-1zM13 19h1v1h-1zM11 20h4v1h-4z"/><path fill="#e89a6c" d="M12 21h2v1h-2z"/><path fill="#ffffff" d="M12 22h2v1h-2zM13 23h2v1h-2zM13 24h2v1h-2zM14 25h2v1h-2zM16 27h1v1h-1zM16 28h3v1h-3zM17 29h4v1h-4z"/><g transform="translate(54 0) scale(-1 1)"><path fill="#1a1a2e" d="M11 17h4v1h-4zM10 18h1v1h-1zM15 18h1v1h-1zM10 19h1v1h-1zM12 19h1v1h-1zM14 19h2v1h-2zM10 20h1v1h-1zM15 20h1v1h-1zM11 21h1v1h-1zM14 21h1v1h-1zM11 22h1v1h-1zM14 22h1v1h-1zM12 23h1v1h-1zM15 23h1v1h-1zM12 24h1v1h-1zM15 24h2v1h-2zM13 25h1v1h-1zM16 25h1v1h-1zM14 26h3v1h-3zM15 27h1v1h-1zM17 27h2v1h-2zM15 28h1v1h-1zM19 28h2v1h-2zM15 29h2v1h-2zM21 29h1v1h-1zM16 30h6v1h-6z"/><path fill="#ffc9a3" d="M11 18h4v1h-4zM11 19h1v1h-1zM13 19h1v1h-1zM11 20h4v1h-4z"/><path fill="#e89a6c" d="M12 21h2v1h-2z"/><path fill="#ffffff" d="M12 22h2v1h-2zM13 23h2v1h-2zM13 24h2v1h-2zM14 25h2v1h-2zM16 27h1v1h-1zM16 28h3v1h-3zM17 29h4v1h-4z"/></g></g>
+                <g class="gesture workshop"><path fill="#1a1a2e" d="M19 17h7v1h-7zM29 17h7v1h-7zM19 18h1v1h-1zM25 18h5v1h-5zM35 18h1v1h-1zM19 19h1v1h-1zM25 19h1v1h-1zM29 19h1v1h-1zM35 19h1v1h-1zM19 20h1v1h-1zM23 20h1v1h-1zM25 20h1v1h-1zM29 20h1v1h-1zM32 20h1v1h-1zM35 20h1v1h-1zM20 21h5v1h-5zM30 21h5v1h-5z"/><path fill="#16afd8" d="M20 18h1v1h-1zM23 18h2v1h-2zM30 18h1v1h-1zM33 18h2v1h-2zM20 19h4v1h-4zM30 19h4v1h-4zM22 20h1v1h-1zM31 20h1v1h-1z"/><path fill="#ffffff" d="M21 18h2v1h-2zM31 18h2v1h-2z"/><path fill="#4164cf" d="M24 19h1v1h-1zM34 19h1v1h-1zM20 20h2v1h-2zM24 20h1v1h-1zM30 20h1v1h-1zM33 20h2v1h-2z"/></g>
+                <g class="gesture ai"><path fill="#ffc9a3" d="M24 22h2v1h-2zM28 22h2v1h-2zM24 23h1v1h-1zM29 23h1v1h-1zM24 24h2v1h-2zM28 24h2v1h-2zM24 25h6v1h-6z"/><path fill="#1a1a2e" d="M26 22h2v1h-2zM25 23h4v1h-4zM26 24h2v1h-2z"/></g>
+                <g class="gesture free"><path fill="#ffc9a3" d="M21 17h5v1h-5zM21 18h5v1h-5zM21 19h2v1h-2zM21 20h1v1h-1zM24 20h2v1h-2zM21 21h5v1h-5z"/><path fill="#1a1a2e" d="M23 19h3v1h-3zM22 20h2v1h-2z"/>
+                  <path fill="#ffd862" d="M13 9h1v1h-1zM13 10h1v1h-1zM12 11h3v1h-3zM10 12h7v1h-7zM12 13h3v1h-3zM13 14h1v1h-1zM13 15h1v1h-1z"/></g>
+                <g class="gesture city"><path fill="#ffc9a3" d="M21 17h1v1h-1zM25 17h1v1h-1zM28 17h1v1h-1zM32 17h1v1h-1zM21 18h1v1h-1zM25 18h1v1h-1zM28 18h1v1h-1zM32 18h1v1h-1zM21 19h1v1h-1zM25 19h1v1h-1zM28 19h1v1h-1zM32 19h1v1h-1zM21 20h1v1h-1zM25 20h1v1h-1zM28 20h1v1h-1zM32 20h1v1h-1z"/><path fill="#ffffff" d="M22 17h3v1h-3zM29 17h3v1h-3zM23 18h2v1h-2zM30 18h2v1h-2zM24 19h1v1h-1zM31 19h1v1h-1zM24 20h1v1h-1zM31 20h1v1h-1z"/><path fill="#1a1a2e" d="M22 18h1v1h-1zM29 18h1v1h-1zM22 19h2v1h-2zM29 19h2v1h-2zM22 20h2v1h-2zM29 20h2v1h-2z"/></g>
               </g>
-            </g>
-            <g class="bubble">
-              <path fill="#1b1b2b" d="M37 0h14v1h2v1h1v10h-1v1h-2v1h-9v1h-2v1h-2v-3h-2v-1h-1V2h1V1h1z"/>
-              <path fill="#fff" d="M37 1h14v1h1v1h1v8h-1v1h-2v1h-9v1h-2v-2h-2v-1h-1V3h1z"/>
-              <path class="terminal" fill="#df382c" d="M39 4h2v1h1v1h1v2h-1v1h-1v1h-2V8h1V6h-1z"/>
-              <path class="caret" fill="#df382c" d="M44 9h5v1h-5z"/>
-              <path class="done" fill="#149358" d="M39 7h2v1h1v1h1V8h1V7h1V6h1V5h1V4h2v2h-1v1h-1v1h-1v1h-1v1h-1v1h-3v-1h-1V9h-1z"/>
-            </g>
-            <path fill="#1b1b2b" d="M15 26h24v1h1v9h3v1h-1v1H12v-1h-1v-1h3v-9h1z"/>
-            <path fill="#a9adc3" d="M15 27h24v9H15z"/>
-            <path fill="#d6d8e6" d="M15 27h23v8H15zM13 36h28v1H13z"/>
-            <path fill="#fff" d="M26 30h2v1h1v1h-1v1h-2v-1h-1v-1h1z"/>
-          </svg>
+              <g class="bubble">
+                <path fill="#1b1b2b" d="M37 0h14v1h2v1h1v10h-1v1h-2v1h-9v1h-2v1h-2v-3h-2v-1h-1V2h1V1h1z"/>
+                <path fill="#fff" d="M37 1h14v1h1v1h1v8h-1v1h-2v1h-9v1h-2v-2h-2v-1h-1V3h1z"/>
+                <path class="terminal" fill="#df382c" d="M39 4h2v1h1v1h1v2h-1v1h-1v1h-2V8h1V6h-1z"/>
+                <path class="caret" fill="#df382c" d="M44 9h5v1h-5z"/>
+                <path class="done" fill="#149358" d="M39 7h2v1h1v1h1V8h1V7h1V6h1V5h1V4h2v2h-1v1h-1v1h-1v1h-1v1h-1v1h-3v-1h-1V9h-1z"/>
+                <g class="symbol meetup" data-topic="meetup"><path fill="#4164cf" d="M40 2h6v1h-6zM39 3h8v1h-8zM39 4h2v1h-2zM45 4h2v1h-2zM39 5h8v1h-8zM40 6h6v1h-6zM41 7h2v1h-2zM41 8h1v1h-1z"/><path fill="#ffffff" d="M41 4h4v1h-4z"/><path fill="#149358" d="M47 5h2v1h-2zM47 6h3v1h-3zM44 7h6v1h-6zM44 8h6v1h-6zM45 9h4v1h-4zM47 10h2v1h-2z"/></g>
+                <g class="symbol workshop" data-topic="workshop"><path fill="#ea6926" d="M46 2h1v1h-1zM49 2h1v1h-1zM45 3h2v1h-2zM49 3h1v1h-1zM45 4h5v1h-5zM45 5h4v1h-4zM41 9h1v1h-1z"/><path fill="#1a1a2e" d="M44 5h1v1h-1zM43 6h3v1h-3zM42 7h3v1h-3zM41 8h3v1h-3zM40 9h1v1h-1zM42 9h1v1h-1zM40 10h2v1h-2z"/></g>
+                <g class="symbol hackathon" data-topic="hackathon"><path fill="#ea6926" d="M43 2h5v1h-5zM42 3h5v1h-5zM41 4h5v1h-5zM40 5h8v1h-8zM40 6h7v1h-7zM43 7h3v1h-3zM42 8h2v1h-2zM41 9h1v1h-1z"/><path fill="#e63946" d="M48 5h1v1h-1zM47 6h1v1h-1zM46 7h1v1h-1zM44 8h1v1h-1zM42 9h1v1h-1zM40 10h1v1h-1z"/></g>
+                <g class="symbol ai" data-topic="ai"><path fill="#e63946" d="M44 2h1v1h-1z"/><path fill="#1a1a2e" d="M44 3h1v1h-1zM40 4h9v1h-9zM40 5h1v1h-1zM48 5h1v1h-1zM40 6h1v1h-1zM48 6h1v1h-1zM40 7h1v1h-1zM43 7h1v1h-1zM46 7h1v1h-1zM48 7h1v1h-1zM40 8h1v1h-1zM48 8h1v1h-1zM40 9h1v1h-1zM43 9h3v1h-3zM48 9h1v1h-1zM40 10h9v1h-9z"/><path fill="#16afd8" d="M41 5h7v1h-7zM41 6h1v1h-1zM44 6h1v1h-1zM47 6h1v1h-1zM41 7h1v1h-1zM44 7h1v1h-1zM47 7h1v1h-1zM41 8h7v1h-7zM41 9h2v1h-2zM46 9h2v1h-2z"/><path fill="#4164cf" d="M39 6h1v1h-1zM49 6h1v1h-1zM39 7h1v1h-1zM49 7h1v1h-1z"/><path fill="#ffffff" d="M42 6h2v1h-2zM45 6h2v1h-2zM42 7h1v1h-1zM45 7h1v1h-1z"/></g>
+                <g class="symbol free" data-topic="free"><path fill="#cf418e" d="M41 2h2v1h-2zM46 2h2v1h-2zM40 3h1v1h-1zM43 3h1v1h-1zM45 3h1v1h-1zM48 3h1v1h-1zM41 4h7v1h-7zM39 5h5v1h-5zM45 5h5v1h-5zM39 6h5v1h-5zM45 6h5v1h-5zM40 8h4v1h-4zM45 8h4v1h-4zM40 9h4v1h-4zM45 9h4v1h-4zM40 10h4v1h-4zM45 10h4v1h-4z"/><path fill="#ffd862" d="M44 5h1v1h-1zM44 6h1v1h-1zM43 7h3v1h-3zM44 8h1v1h-1zM44 9h1v1h-1zM44 10h1v1h-1z"/><path fill="#e63946" d="M40 7h3v1h-3zM46 7h3v1h-3z"/></g>
+                <g class="symbol city" data-topic="city"><path fill="#e63946" d="M43 2h3v1h-3zM42 3h5v1h-5zM41 4h2v1h-2zM46 4h2v1h-2zM41 5h2v1h-2zM46 5h2v1h-2zM41 6h2v1h-2zM46 6h2v1h-2zM42 7h5v1h-5zM43 8h3v1h-3zM44 9h1v1h-1z"/><path fill="#ffffff" d="M43 4h3v1h-3zM43 5h3v1h-3zM43 6h3v1h-3z"/><path fill="#4164cf" d="M41 10h7v1h-7z"/></g>
+              </g>
+              <path fill="#1b1b2b" d="M15 26h24v1h1v9h3v1h-1v1H12v-1h-1v-1h3v-9h1z"/>
+              <path fill="#a9adc3" d="M15 27h24v9H15z"/>
+              <path fill="#d6d8e6" d="M15 27h23v8H15zM13 36h28v1H13z"/>
+              <path fill="#fff" d="M26 30h2v1h1v1h-1v1h-2v-1h-1v-1h1z"/>
+            </svg>
+          </button>
+        </div>
+        <h1 id="title"><span id="action" data-en="Find">Encuentra</span> <span id="subject" data-en="tech events">eventos tech</span> <span id="country"><span id="in" data-en="in">en</span> <span id="spain" data-en="Spain">España</span></span></h1>
+        <p class="lead" id="lead">
+          <span data-en="Paste the link into">Pega el enlace en</span>
+          <span class="sr" data-en="your agent">tu agente</span>
+          <span class="rot" id="agents" aria-hidden="true">
+            <img src="/agents/instinct.jpg" alt="Instinct" title="Instinct" data-on width="32" height="32">
+            <img src="/agents/claude-code.png" alt="Claude Code" title="Claude Code" width="32" height="32">
+            <img src="/agents/codex.png" alt="Codex" title="Codex" width="32" height="32">
+            <img src="/agents/cursor.png" alt="Cursor" title="Cursor" width="32" height="32">
+            <img src="/agents/hermes.png" alt="Hermes" title="Hermes" width="32" height="32">
+            <img src="/agents/grok.jpg" alt="Grok" title="Grok" width="32" height="32">
+            <img src="/agents/muse.jpg" alt="Muse" title="Muse de Meta" width="32" height="32">
+          </span>
+          <span data-en="and ask.">y pregúntale.</span> <span id="free" data-en="Free, no sign-up.">Gratis y sin registro.</span>
+        </p>
+
+        <div class="connect">
+          <div class="command">
+            <code id="address">https://spaintechevents.com/mcp</code>
+            <button type="button" class="press" id="copy" aria-describedby="address" disabled>
+              <span>
+                <svg class="icon copy" aria-hidden="true"><use href="#copy-icon"/></svg>
+                <span class="verb"><span data-en="Copy">Copiar</span><span class="long" data-en=" link"> enlace</span></span>
+              </span>
+              <span>
+                <svg class="icon done" aria-hidden="true"><use href="#check-icon"/></svg>
+                <span class="confirmation" data-en="Copied">Copiado</span>
+              </span>
+            </button>
+          </div>
+          <span role="status" id="message" class="sr" aria-atomic="true"></span>
+        </div>
+        <!-- facts -->
+      </section>
+
+      <section id="examples" aria-label="Ejemplo de conversación">
+        <div aria-live="polite" aria-atomic="true">
+          <!-- examples -->
+        </div>
+        <button id="another" type="button" class="press" disabled>
+          <span data-en="Another question">Otra pregunta</span>
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
         </button>
-      </div>
-      <h1 id="name"><span id="action">Encuentra</span> <span id="subject">eventos tech</span> <span id="country"><span id="in">en</span> <span id="spain">España</span></span></h1>
-      <p class="lead" id="lead">
-        <span id="intro">Pega el enlace en tu agente</span>
-        <span class="rot" id="agents" aria-hidden="true">
-          <img src="/agents/instinct.jpg" alt="Instinct" title="Instinct" data-on width="32" height="32">
-          <img src="/agents/claude-code.png" alt="Claude Code" title="Claude Code" width="32" height="32">
-          <img src="/agents/codex.png" alt="Codex" title="Codex" width="32" height="32">
-          <img src="/agents/cursor.png" alt="Cursor" title="Cursor" width="32" height="32">
-          <img src="/agents/hermes.png" alt="Hermes" title="Hermes" width="32" height="32">
-          <img src="/agents/grok.jpg" alt="Grok" title="Grok" width="32" height="32">
-          <img src="/agents/muse.jpg" alt="Muse" title="Muse de Meta" width="32" height="32">
-        </span>
-        <span id="suffix">y pregúntale.</span> <span id="free">Gratis y sin registro.</span>
-      </p>
+      </section>
 
-      <div class="connect">
-        <div class="command">
-          <code id="value">https://spaintechevents.com/mcp</code>
-          <button id="copy" hidden aria-describedby="value">
-            <svg class="icon" aria-hidden="true"><use href="#copy-icon"/></svg>
-            <span>Copiar</span>
-          </button>
-        </div>
+      <div class="support">
+        <a id="github" href="https://github.com/pugarte7/spain-tech-events" class="press" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+          <span class="platform" data-en="Star us on GitHub">Danos una estrella en GitHub</span>
+          <span class="stars">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 .8l2.2 4.6 5 .7-3.6 3.5.9 5L8 12.2l-4.5 2.4.9-5L.8 6.1l5-.7Z"/></svg>
+            <span data-stars hidden></span>
+          </span>
+        </a>
       </div>
-
-      <div id="examples" hidden>
-        <h2>Pruébalo en tu chat</h2>
-        <div class="example">
-          <button id="next">
-            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2q2.5 0 4.5-3M14 9q2.5-3 5-3h2m-3-3 3 3-3 3"/></svg>
-          </button>
-          <button id="prompt">
-            <span></span>
-            <svg class="icon" aria-hidden="true"><use href="#copy-icon"/></svg>
-          </button>
-        </div>
-      </div>
-    </section>
+    </div>
 
     <section id="faq" aria-labelledby="faq-title">
       <h2 id="faq-title" data-en="Frequently asked questions">Preguntas frecuentes</h2>
-      <details>
-        <summary data-en="What can I ask my agent to find?">¿Qué puedo pedirle a mi agente?</summary>
-        <p data-en="Find meetups, conferences, hackathons, workshops and TEDx events in Spain. You can also discover local tech communities and find conferences that are accepting talk proposals.">Puedes buscar meetups, conferencias, hackathons, talleres y eventos TEDx en España. También puedes descubrir comunidades locales y encontrar conferencias que aceptan propuestas de charlas.</p>
-      </details>
-      <details>
-        <summary data-en="Is it free?">¿Es gratis?</summary>
-        <p data-en="Yes. Spain Tech Events needs no account or API key. Some organisers charge for tickets. Ask your agent to show only free events if you prefer.">Sí. Spain Tech Events no requiere cuenta ni clave de acceso. Algunos eventos son de pago. Si lo prefieres, pídele a tu agente que te muestre solo los gratuitos.</p>
-      </details>
-      <details>
-        <summary data-en="Which agents can I use?">¿Con qué agentes funciona?</summary>
-        <p data-en="The same link works with agents that can open web pages, run commands or use MCP servers, such as Claude Code, Codex, Cursor, Hermes, Grok, Instinct and Muse. There is nothing to install or set up.">El mismo enlace sirve para los agentes que pueden abrir páginas web, ejecutar comandos o usar servidores MCP, como Claude Code, Codex, Cursor, Hermes, Grok, Instinct y Muse. No tienes que instalar ni configurar nada.</p>
-      </details>
-      <details>
-        <summary data-en="How do I find events near me?">¿Cómo busco eventos cerca de mí?</summary>
-        <p data-en="Tell your agent your starting town and how far you want to travel. Try “Find free AI workshops within 20 km of Bilbao this month”. You can also search by province or ask for online events.">Indica tu localidad y hasta dónde quieres desplazarte. Prueba con «Busca talleres gratuitos de IA a menos de 20 km de Bilbao este mes». También puedes buscar por provincia o pedir eventos en línea.</p>
-      </details>
-      <details>
-        <summary data-en="Can my agent sign me up?">¿Puede inscribirme mi agente?</summary>
-        <p data-en="Your agent can check the registration requirements and take you to the official form. If it can use a browser, it can also help fill it in. It should ask for your approval before submitting it. The organiser confirms your place.">Tu agente puede consultar los requisitos y llevarte al formulario oficial. Si puede usar el navegador, también puede ayudarte a rellenarlo. Debe pedirte permiso antes de enviarlo. Quien confirma tu plaza es el organizador.</p>
-      </details>
-      <details>
-        <summary data-en="Where do the events come from?">¿De dónde salen los eventos?</summary>
-        <p><span data-en="Every morning we check public calendars, organiser websites and platforms such as Meetup and Luma. Follow each event’s original link to check for last-minute changes.">Cada mañana consultamos calendarios públicos, webs de organizadores y plataformas como Meetup y Luma. En el enlace original de cada evento puedes comprobar si ha habido cambios de última hora.</span>
-          <a href="https://github.com/pugarte7/spain-tech-events#sources" data-en="See all sources">Ver todas las fuentes</a>.</p>
-      </details>
-      <details>
-        <summary data-en="What if my agent finds no events?">Mi agente no encuentra eventos, ¿qué hago?</summary>
-        <p data-en="Ask it to open the full link. The page has the instructions and some searches ready to use. If your agent cannot open web pages, try another one.">Pídele que abra el enlace completo. En esa página están las instrucciones y varias búsquedas ya preparadas. Si tu agente no puede abrir páginas web, prueba con otro.</p>
-      </details>
+      <div class="questions">
+        <details>
+          <summary data-en="Is it free?">¿Es gratis?</summary>
+          <p data-en="Yes. You can search without signing up. Some events charge for tickets. Ask your agent for free events if you prefer.">Sí. Puedes buscar sin registrarte. Algunas entradas son de pago. Si quieres ir gratis, díselo a tu agente.</p>
+        </details>
+        <details>
+          <summary data-en="Where do I paste the link?">¿En qué chat pego el enlace?</summary>
+          <p data-en="In a chat with an agent that can open web pages, such as ChatGPT or Claude. Codex and Cursor work too. Paste the link along with your question.">En el chat de un agente que pueda abrir páginas web, como ChatGPT o Claude. También funciona en Codex y Cursor. Pega el enlace junto a tu pregunta.</p>
+        </details>
+        <details>
+          <summary data-en="How do I find events nearby?">¿Cómo busco cerca de casa?</summary>
+          <p data-en="Tell your agent where you live and how far you want to travel. You can also search by province or ask for online events.">Dile desde dónde sales y hasta dónde quieres ir. También puedes buscar por provincia o pedir solo eventos en línea.</p>
+        </details>
+        <details>
+          <summary data-en="Can I find local groups?">¿Puedo buscar comunidades?</summary>
+          <p data-en="Yes. Tell your agent your city and what interests you. Ask for the group’s page and the date of its next meeting.">Sí. Dile a tu agente qué tema te interesa y en qué ciudad. Puedes pedirle el enlace del grupo y la fecha de su próxima reunión.</p>
+        </details>
+        <details>
+          <summary data-en="How do I sign up?">¿Cómo me apunto?</summary>
+          <p data-en="Open the organiser’s page. If your agent can fill out the form, it should ask you before submitting it. The organiser confirms your place.">Abre la página de quien organiza el evento. Si tu agente puede rellenar el formulario, debe pedirte permiso antes de enviarlo. La organización confirma tu plaza.</p>
+        </details>
+        <details>
+          <summary data-en="Where do the listings come from?">¿De dónde salen los eventos?</summary>
+          <p><span data-en="Every morning we check public calendars and organisers’ websites. Check the original listing for last-minute changes.">Cada mañana consultamos calendarios públicos y las páginas de quienes organizan los eventos. Comprueba los cambios de última hora en la ficha original.</span>
+            <a href="https://github.com/pugarte7/spain-tech-events#sources" data-en="See all sources">Ver todas las fuentes</a>.</p>
+        </details>
+        <details>
+          <summary data-en="What if my agent can’t open the link?">¿Y si mi agente no abre el enlace?</summary>
+          <p data-en="Ask it to read the full page. If it can’t browse the web, try a chat that can.">Pídele que lea la página completa. Si no puede consultar webs, prueba en un chat que sí pueda.</p>
+        </details>
+      </div>
     </section>
     <section id="listing" hidden>
       <a id="home" href="/">← Spain Tech Events <span>MCP</span></a>
@@ -154,13 +191,17 @@
     </section>
   </main>
   <footer>
-    <a id="tools" href="https://github.com/pugarte7/spain-tech-events#tools">Herramientas</a>
-    <button id="motion" type="button" hidden>
-      <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14"/></svg>
-      <span>Pausar animaciones</span>
-    </button>
-    <a id="language" href="?lang=en" lang="en" hidden>English</a>
+    <span>Spain Tech Events</span>
+    <div>
+      <span>
+        <a href="https://github.com/pugarte7/spain-tech-events#sources" data-en="Sources">Fuentes</a>
+        <a href="https://github.com/pugarte7/spain-tech-events">GitHub</a>
+      </span>
+      <span>
+        <a href="https://saraoia.com/">Sarao (CC BY 4.0)</a>
+        <a href="https://digest.hackbarna.com/">HackBarna Digest</a>
+      </span>
+    </div>
   </footer>
-  <div id="message" role="status"></div>
 </body>
 </html>
