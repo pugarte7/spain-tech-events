@@ -1,0 +1,176 @@
+{
+ "numActivities": 4,
+ "activities": [
+  {
+   "activityId": "1614688",
+   "title": "Blender Nivell 1: Introducció al modelatge 3D",
+   "category": "Formació tecnològica especialitzada",
+   "description": "",
+   "listEditions": [
+    {
+     "registrationCode": "DISP3",
+     "registrationDesc": "Sense places.",
+     "listSessions": [
+      {
+       "beginDateTime": "Mon Dec 28 09:30:00 CET 2026",
+       "endDateTime": "Mon Dec 28 12:30:00 CET 2026",
+       "centerType": "Sessió presencial",
+       "centerName": "Cibernàrium-22@",
+       "centerTown": "BARCELONA",
+       "centerAddress": "Carrer Roc Boronat, 117 - 127,"
+      },
+      {
+       "beginDateTime": "Tue Dec 29 09:30:00 CET 2026",
+       "endDateTime": "Tue Dec 29 12:30:00 CET 2026",
+       "centerType": "Sessió presencial",
+       "centerName": "Cibernàrium-22@",
+       "centerTown": "BARCELONA",
+       "centerAddress": "Carrer Roc Boronat, 117 - 127,"
+      },
+      {
+       "beginDateTime": "Wed Dec 30 09:30:00 CET 2026",
+       "endDateTime": "Wed Dec 30 12:30:00 CET 2026",
+       "centerType": "Sessió presencial",
+       "centerName": "Cibernàrium-22@",
+       "centerTown": "BARCELONA",
+       "centerAddress": "Carrer Roc Boronat, 117 - 127,"
+      }
+     ]
+    },
+    {
+     "registrationCode": "DISP0",
+     "registrationDesc": "Places disponibles: 37.",
+     "listSessions": [
+      {
+       "beginDateTime": "Fri Jan 15 09:30:00 CET 2027",
+       "endDateTime": "Fri Jan 15 13:30:00 CET 2027",
+       "centerType": "Sessió presencial",
+       "centerName": "Cibernàrium-22@",
+       "centerTown": "BARCELONA",
+       "centerAddress": "Carrer Roc Boronat, 117 - 127,"
+      },
+      {
+       "beginDateTime": "Fri Jan 22 09:30:00 CET 2027",
+       "endDateTime": "Fri Jan 22 13:30:00 CET 2027",
+       "centerType": "Sessió presencial",
+       "centerName": "Cibernàrium-22@",
+       "centerTown": "BARCELONA",
+       "centerAddress": "Carrer Roc Boronat, 117 - 127,"
+      },
+      {
+       "beginDateTime": "Fri Jan 29 09:30:00 CET 2027",
+       "endDateTime": "Fri Jan 29 13:30:00 CET 2027",
+       "centerType": "Sessió presencial",
+       "centerName": "Cibernàrium-22@",
+       "centerTown": "BARCELONA",
+       "centerAddress": "Carrer Roc Boronat, 117 - 127,"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "activityId": "1622160",
+   "title": "Enginyeria de prompts per a la intel·ligència artificial (IA)",
+   "category": "Formació tecnològica especialitzada",
+   "description": "",
+   "listEditions": [
+    {
+     "registrationCode": "DISP3",
+     "registrationDesc": "Sense places.",
+     "listSessions": [
+      {
+       "beginDateTime": "Mon Jan 04 09:30:00 CET 2027",
+       "endDateTime": "Mon Jan 04 12:30:00 CET 2027",
+       "centerType": "Zoom",
+       "centerName": "AULA VIRTUAL",
+       "centerTown": "--",
+       "centerAddress": "--, --,"
+      },
+      {
+       "beginDateTime": "Tue Jan 05 09:30:00 CET 2027",
+       "endDateTime": "Tue Jan 05 12:30:00 CET 2027",
+       "centerType": "Zoom",
+       "centerName": "AULA VIRTUAL",
+       "centerTown": "--",
+       "centerAddress": "--, --,"
+      },
+      {
+       "beginDateTime": "Thu Jan 07 09:30:00 CET 2027",
+       "endDateTime": "Thu Jan 07 12:30:00 CET 2027",
+       "centerType": "Zoom",
+       "centerName": "AULA VIRTUAL",
+       "centerTown": "--",
+       "centerAddress": "--, --,"
+      }
+     ]
+    },
+    {
+     "registrationCode": "DISP52",
+     "registrationDesc": "Obertura de la inscripció 03/01/2027 a les 08:30h.",
+     "listSessions": [
+      {
+       "beginDateTime": "Mon Jan 18 10:00:00 CET 2027",
+       "endDateTime": "Mon Jan 18 13:00:00 CET 2027",
+       "centerType": "Zoom",
+       "centerName": "AULA VIRTUAL",
+       "centerTown": "--",
+       "centerAddress": "--, --,"
+      },
+      {
+       "beginDateTime": "Wed Jan 20 10:00:00 CET 2027",
+       "endDateTime": "Wed Jan 20 13:00:00 CET 2027",
+       "centerType": "Zoom",
+       "centerName": "AULA VIRTUAL",
+       "centerTown": "--",
+       "centerAddress": "--, --,"
+      },
+      {
+       "beginDateTime": "Fri Jan 22 10:00:00 CET 2027",
+       "endDateTime": "Fri Jan 22 13:00:00 CET 2027",
+       "centerType": "Zoom",
+       "centerName": "AULA VIRTUAL",
+       "centerTown": "--",
+       "centerAddress": "--, --,"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "activityId": "1626752",
+   "title": "Canva en acció: Crea vídeos atractius sense complicacions",
+   "category": "Formació tecnològica especialitzada",
+   "description": "",
+   "listEditions": [
+    {
+     "registrationCode": "DISP0",
+     "registrationDesc": "Places disponibles: 10.",
+     "listSessions": [
+      {
+       "beginDateTime": "Mon Jan 04 15:00:00 CET 2027",
+       "endDateTime": "Mon Jan 04 18:00:00 CET 2027",
+       "centerType": "Sessió presencial",
+       "centerName": "Cibernàrium-22@",
+       "centerTown": "BARCELONA",
+       "centerAddress": "Carrer Roc Boronat, 117 - 127,"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "activityId": "1635703",
+   "title": "Python: Introducció a la programació",
+   "category": "Formació tecnològica especialitzada",
+   "description": "",
+   "listEditions": [
+    {
+     "registrationCode": "DISP52",
+     "registrationDesc": "Obertura de la inscripció 31/12/2026 a les 23:59h.",
+     "listSessions": []
+    }
+   ]
+  }
+ ]
+}

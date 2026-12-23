@@ -34,7 +34,7 @@ export function typeOf(text, fallback = "event") {
 
 // Coarse subjects, for browsing; the fine vocabulary is _classify.js KEYWORDS.
 const TOPICS = {
-  ai: /\b(ai|ia|llms?|genai|gen ai|machine learning|ml|deep learning|agents?|agentes?|claude|openai|chatgpt|gpt|gemini|copilot|rag|mcp|inteligencia artificial|artificial intelligence|mlops|nlp|computer vision|vibe ?coding)\b/,
+  ai: /\b(ai|ia|llms?|genai|gen ai|machine learning|ml|deep learning|agents?|agentes?|claude|openai|chatgpt|gpt|gemini|copilot|rag|mcp|inteligencia artificial|intel.ligencia artificial|adimen artifizial\w*|artificial intelligence|mlops|nlp|computer vision|vibe ?coding)\b/,
   data: /\b(data|datos|analytics|big data|sql|dbt|databricks|snowflake|spark|kafka|power bi|business intelligence|tableau|data ?science|data engineering|postgres(ql)?)\b/,
   web: /\b(javascript|typescript|react|vue|angular|svelte|node(js)?|frontend|front-end|css|html|web ?dev|next\.?js|wordpress|drupal|shopify|woocommerce|php|laravel|symfony|django|rails)\b/,
   mobile: /\b(android|ios|swift|kotlin|flutter|react native|mobile)\b/,
@@ -54,7 +54,7 @@ export function topicsOf(text) {
   return TOPIC_NAMES.filter((name) => TOPICS[name].test(t));
 }
 
-const GENERIC_TECH = /\b(tech|tecnolog\w+|software|developers?|desarrollador\w*|programa(cion|dor\w*)|coding|codigo|\bcode\b|engineer\w*|ingenier\w+ (de )?(software|datos)|open ?source|hackers?|devs?|api|geeks?|informatic\w+|github|gitlab|codex|finops|devfest|codemotion|it summit|cyber(?!punk)\w*|[a-z]*jug|pydata|linux|(fin|ed|health|deep|legal|prop|climate|clean|gov|insur|reg)tech|techies|xr|realidad (virtual|aumentada)|a11y|accesibilidad web|qa|testing|istqb|e-?commerce|opentelemetry|gophers?|go (ug|user group|meetup)|nis2|make(r)?spaces?)\b/;
+const GENERIC_TECH = /\b(tech|tecnolog\w+|software|developers?|desarrollador\w*|programa(cion?|dor\w*)|coding|codigo|\bcode\b|engineer\w*|ingenier\w+ (de )?(software|datos)|open ?source|hackers?|devs?|api|geeks?|informatic\w+|github|gitlab|codex|finops|devfest|codemotion|it summit|cyber(?!punk)\w*|[a-z]*jug|pydata|linux|(fin|ed|health|deep|legal|prop|climate|clean|gov|insur|reg)tech|techies|xr|realidad (virtual|aumentada)|a11y|accesibilidad web|qa|testing|istqb|e-?commerce|opentelemetry|gophers?|go (ug|user group|meetup)|nis2|make(r)?spaces?)\b/;
 const NOT_TECH = /\b(dj|tardeo|seguridad y expediente de producto|materials? sciences? and engineering|the unity reunion|tech house|techno|speed dating|pitch your friend|inversores sma|drinks club|running club|social run|run club|property deal network|spy soiree|experiencia culinaria|cuffing|yoga|tantra|wine|vino|kids|ninos|ninas|philosophy|filosofia|emotional intelligence|language exchange|intercambio de idiomas)\b/;
 /** A Luma rich-text document as plain text. */
 export function mirrorText(node) {

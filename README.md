@@ -143,6 +143,8 @@ determines which one provides the primary link.
 | Global Game Jam | [Spain jam directory](https://globalgamejam.org/jam-sites/2027?country=ES), then each local venue, date and sign-up page |
 | Student competitions | [FIRST LEGO League](https://firstlegoleague.soy/), programming olympiads and [Ciberliga qualifying windows](https://web.guardiacivil.es/es/destacados/national-cyberleague/fase-clasificatoria/index.html) |
 | Regional workshops | [CyL Digital](https://www.cyldigital.es/formacion), [CeMIT](https://cemit.xunta.gal/es/formacion/formacion-presencial) and [Acelera pyme](https://www.acelerapyme.gob.es/agenda) |
+| Public training centres | dated courses of up to a month and talks at [CNTG](https://cntg.xunta.gal/es/actividades/programacion-actual), [Cibernàrium](https://cibernarium.barcelonactiva.cat/), [KZgunea](https://www.kzgunea.eus/), [SPRI](https://www.spri.eus/) and [PalmaActiva](https://palmaactiva.empleactiva.com/), without office software or self-paced courses |
+| Regional agendas | tech events in the public calendars of 45 science parks, chambers of commerce, clusters and professional associations |
 | Trade associations | [AFE](https://www.afe.es/), [Red Seguridad](https://www.redseguridad.com/agenda) and [ISMS Forum](https://ismsforum.com/eventos/) |
 | Organisers | [ONE](https://one.gob.es/es/eventos), [DIM-EDU](https://peremarques.net/innovacioneventos.htm) and dated first-party conference pages |
 | Universities | tech events in the public calendars of 38 [Symposium](https://symposium.events/) portals, and the computing courses of [UNED](https://extension.uned.es/) centres |
