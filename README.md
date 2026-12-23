@@ -145,6 +145,8 @@ determines which one provides the primary link.
 | Regional workshops | [CyL Digital](https://www.cyldigital.es/formacion), [CeMIT](https://cemit.xunta.gal/es/formacion/formacion-presencial) and [Acelera pyme](https://www.acelerapyme.gob.es/agenda) |
 | Trade associations | [AFE](https://www.afe.es/), [Red Seguridad](https://www.redseguridad.com/agenda) and [ISMS Forum](https://ismsforum.com/eventos/) |
 | Organisers | [ONE](https://one.gob.es/es/eventos), [DIM-EDU](https://peremarques.net/innovacioneventos.htm) and dated first-party conference pages |
+| Universities | tech events in the public calendars of 38 [Symposium](https://symposium.events/) portals, and the computing courses of [UNED](https://extension.uned.es/) centres |
+| Campus contests | [Eurobot Spain](https://www.eurobot.es/), [ASTI Challenge](https://astichallenge.com/), [AdaByron](https://ada-byron.es/) regionals, the Catalan, Granada and Cádiz programming olympiads, and gatherings announced by [CODDII](https://www.coddii.org/) and informatics faculties |
 | Community calendars | [WordPress](https://api.wordpress.org/events/1.0/?country=ES), [Pica Pica HackLab](https://www.picahack.org/) and [CTFtime](https://ctftime.org/) |
 | Reviewed announcements | [individually verified listings](data/reviewed.json) retain their verification date and expire after their end date |
 | TEDx | [TED's Spain directory](https://www.ted.com/tedx/events?q=Spain) and individual venue, access and ticket details |

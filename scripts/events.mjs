@@ -125,7 +125,8 @@ export function linkKey(value) {
 }
 
 // "E-Show" and "X-Ops" are one word each, or "E-Show Madrid" reads as "Show Madrid".
-const titleWords = (title) => new Set(norm(title).replace(/(^|\s)#(?=[a-z])/g, "$1").replace(/(?<!\d)20\d\d\b/g, "").replace(/\b([a-z])-(?=[a-z])/g, "$1")
+// "10º EmpleaTECH" and "EmpleaTECH" are one event: the edition number says nothing else.
+const titleWords = (title) => new Set(norm(title).replace(/\b\d{1,3}(?:[oa]|st|nd|rd|th)\b/g, "").replace(/(^|\s)#(?=[a-z])/g, "$1").replace(/(?<!\d)20\d\d\b/g, "").replace(/\b([a-z])-(?=[a-z])/g, "$1")
   .split(/[^a-z0-9+#]+/).filter((w) => w.length > 2 || /^(ai|ia|ui|ux|js|go|c#)$/.test(w)));
 /** Two titles naming one event: "HackEPS" and "HackEPS 2026", or the same words reordered. */
 function sameTitle(a, b) {
