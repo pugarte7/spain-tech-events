@@ -152,7 +152,8 @@ determines which one provides the primary link.
 | Gancio | tech events in nine open [Gancio](https://gancio.org/) agendas, hacklabs included |
 | Exponential Fellowship | its events page, each event resolved on Luma |
 | Saraos | the events page of every community that its home page or Community Builders' directory links |
-| Eventbrite | core searches daily and additional cities and keywords on a four-day cycle, first pages before second pages |
+| Eventbrite | core searches daily and additional cities and keywords on a four-day cycle, first pages before second pages. An event that its organiser also publishes is read from there instead |
+| Organisers' own calendars | [Bitcanario](https://bitcanario.com/eventos/), [ULab](https://ulab.es/eventos/), [InnoDays madri+d](https://madrimasd.org/innodays-madrid), [Mallorca Minds](https://www.mallorcaminds.com/), [SEOFOMO](https://hub.seofomo.co/events/) (Spain only) and [Day Consulting](https://dayconsulting.es/) (ISTQB courses) |
 | Global Game Jam | [Spain jam directory](https://globalgamejam.org/jam-sites/2027?country=ES), then each local venue, date and sign-up page |
 | Student competitions | [FIRST LEGO League](https://firstlegoleague.soy/), programming olympiads and [Ciberliga qualifying windows](https://web.guardiacivil.es/es/destacados/national-cyberleague/fase-clasificatoria/index.html) |
 | Regional workshops | [CyL Digital](https://www.cyldigital.es/formacion), [CeMIT](https://cemit.xunta.gal/es/formacion/formacion-presencial) and [Acelera pyme](https://www.acelerapyme.gob.es/agenda) |
