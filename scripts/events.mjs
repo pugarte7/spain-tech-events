@@ -20,7 +20,8 @@ import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { client } from "../lib/http.mjs";
+import { client, learnedBrowserHosts } from "../lib/http.mjs";
+import { shutdownBrowser } from "../lib/camoufox.mjs";
 import { completeDeadlines } from "../lib/deadlines.mjs";
 import { inSpain } from "../lib/coverage.mjs";
 import { REGIONS, canonicalCity, dayOf, isTech, keywordsOf, knownScale, localIso, norm, regionIn, regionNamed, regionOf, sizeOf, topicsOf, typeOf } from "../lib/classify.mjs";
@@ -533,4 +534,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   writeFileSync(temp, JSON.stringify(index).replace(/\{"id":/g, '\n{"id":') + "\n");
   renameSync(temp, out);
   console.log(`${index.count} events -> ${out}`);
+  // The open browser holds this process past the end: let it go, and say
+  // which hosts needed it. Without this, Actions waits for the browser.
+  if (learnedBrowserHosts().length) console.log(`Read through Camoufox: ${learnedBrowserHosts().join(", ")}`);
+  await shutdownBrowser();
 }
