@@ -33,10 +33,12 @@ test("Odoo: lista de España y fichas con sede", async () => {
   const http = web([[/\/event\?date/, fixture("odoo-list.html")], [/contabilidad/, fixture("odoo-academy.html")], [/vigo/, fixture("odoo-show.html")]]);
   const events = (await brands.odoo(http)).map((event) => normalize(event));
   assert.deepEqual(events.map((e) => [e.title, e.date, e.city, e.type, e.registration]), [
-    ["Odoo · Contabilidad", "2027-01-13", "Valencia", "workshop", "full"], ["Odoo · Business Show Vigo", "2027-01-28", "Vigo", "event", "open"]]);
+    ["Odoo · Business Show Vigo", "2027-01-28", "Vigo", "event", "open"]]);
   assert.match(http.seen[0], /country=67/);
   assert.deepEqual([...http.agents], [AGENT]);
   assert.throws(() => brands.odooLinks("<html></html>"), /Missing Odoo/);
+  const technical = brands.odooEvent(fixture("odoo-academy.html").replaceAll("Contabilidad", "Desarrollo técnico"));
+  assert.deepEqual([technical.title, technical.fallback_type], ["Odoo · Desarrollo técnico", "workshop"]);
 });
 
 test("Global AI Community: solo España, y en línea solo si el capítulo es español", async () => {
@@ -111,6 +113,15 @@ test("Bevy nunca pide /api/", async () => {
   assert.deepEqual(await bevy.crawl(http, NOW), []);
   assert.ok(http.seen.length && http.seen.every((url) => !url.includes("/api/")));
   assert.deepEqual([...http.agents], [AGENT]);
+});
+
+test("Bevy avisa si un sitio se queda sin las citas que tenía", async () => {
+  const chapter = "[" + JSON.stringify({ url: "https://x.example/zaragoza/", city: "Zaragoza", city_name: "Zaragoza", country: "Spain" }).replace(/":/g, '": ').replace(/,"/g, ', "') + "]";
+  const http = web([[/\/chapters\/$/, chapter], [/sitemap/, "<sitemapindex></sitemapindex>"]]);
+  const had = ["a", "b"].map((id) => ({ source: "bevy", date: "2027-02-20", url: `https://gdg.community.dev/events/details/${id}/` }));
+  assert.match((await bevy.crawl(http, NOW, { events: had })).warning, /gdg\.community\.dev lists none of the 2 events it had/);
+  assert.deepEqual(await bevy.crawl(http, NOW, { events: [] }), []);
+  assert.throws(() => bevy.links("<urlset></urlset>", ["zaragoza"]), /Missing Bevy event sitemap/);
 });
 
 test("IEEE vTools: España por país o por sección, sin reuniones internas", async () => {

@@ -55,7 +55,7 @@ export function topicsOf(text) {
 }
 
 const GENERIC_TECH = /\b(tech|tecnolog\w+|software|developers?|desarrollador\w*|programa(cion?|dor\w*)|coding|codigo|\bcode\b|engineer\w*|ingenier\w+ (de )?(software|datos)|open ?source|hackers?|devs?|api|geeks?|informatic\w+|github|gitlab|codex|finops|devfest|codemotion|it summit|cyber(?!punk)\w*|[a-z]*jug|pydata|linux|(fin|ed|health|deep|legal|prop|climate|clean|gov|insur|reg)tech|techies|xr|realidad (virtual|aumentada)|a11y|accesibilidad web|qa|testing|istqb|e-?commerce|opentelemetry|gophers?|go (ug|user group|meetup)|nis2|make(r)?spaces?)\b/;
-const NOT_TECH = /\b(dj|tardeo|seguridad y expediente de producto|materials? sciences? and engineering|the unity reunion|tech house|techno|speed dating|pitch your friend|inversores sma|drinks club|running club|social run|run club|property deal network|spy soiree|experiencia culinaria|cuffing|yoga|tantra|wine|vino|kids|ninos|ninas|philosophy|filosofia|emotional intelligence|language exchange|intercambio de idiomas)\b/;
+const NOT_TECH = /\b(dj|tardeo|seguridad y expediente de producto|materials? sciences? and engineering|the unity reunion|tech house|techno|speed dating|pitch your friend|inversores sma|drinks club|running club|social run|run club|property deal network|spy soiree|experiencia culinaria|cuffing|yoga|tantra|wine|vino|hojas? de calculo|kids|ninos|ninas|philosophy|filosofia|emotional intelligence|language exchange|intercambio de idiomas)\b/;
 /** A Luma rich-text document as plain text. */
 export function mirrorText(node) {
   if (!node || typeof node !== "object") return "";
