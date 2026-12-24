@@ -6,12 +6,16 @@
 //
 // With formato=json it gives the same search to the cards at /tarjetas/ (web/cards.js),
 // twenty at a time, and with ids=… the events of a link that a chat made.
+//
+// With calendario=ID it gives that event as a calendar file: a phone offers to
+// save it, a computer downloads it.
 import { analytics, load, respond } from "./mcp.js";
 import { eventsPage, eventsUrl } from "./_open.js";
 import { cardsUrl } from "./_show.js";
 import { capture } from "./_track.js";
 import { EVENT_ID, findEvents } from "./_discovery.js";
 import { TOPIC_NAMES, TYPE_NAMES, norm } from "./_events.js";
+import { invite } from "../web/calendar.js";
 
 export const LINK_CLIENT = "ste-link", CARDS_CLIENT = "ste-cards";
 const PER_PAGE = 30, CARDS_PER_PAGE = 20, IDS_MAX = 50;
@@ -58,6 +62,13 @@ function byId(index, ids) {
   return { events, total: events.length, gone: wanted.length - events.length, generated_at: index.generated_at };
 }
 
+function calendar(index, id) {
+  const [found] = EVENT_ID.test(id) ? findEvents(index, { id }).events : [];
+  const headers = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" };
+  if (!found) return new Response("Este evento ya no está en la lista.\n", { status: 404, headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" } });
+  return new Response(invite(found), { headers: { ...headers, "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": `inline; filename="evento-${id}.ics"` } });
+}
+
 export default {
   async fetch(request) {
     if (!["GET", "HEAD"].includes(request.method))
@@ -69,9 +80,10 @@ export default {
     };
     // `private`, as the page: CloudFront's key leaves the query out.
     const cards = (answer, status = 200) => Response.json(answer, { status, headers: { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" } });
-    const forCards = url.searchParams.get("formato") === "json";
+    const forCards = url.searchParams.get("formato") === "json", dated = url.searchParams.get("calendario");
     try {
       const index = await load(url);
+      if (dated !== null) return calendar(index, dated);
       if (forCards) {
         const ids = url.searchParams.get("ids");
         if (ids) return cards({ structuredContent: byId(index, ids.slice(0, 11 * IDS_MAX)), asked: {} });

@@ -153,3 +153,14 @@ test("the deployed function carries every file the view reads", () => {
   for (const [, path] of app.matchAll(/"\.\.\/(web\/[^"$]+)/g))
     assert.ok(packed.split(" ").some((p) => path.startsWith(p)), path);
 });
+
+test("an event's calendar file opens on a phone and names nobody else's event", async () => {
+  const get = (id) => eventsApi.fetch(new Request(`https://spaintechevents.com/api/events?calendario=${id}`));
+  const found = await get("ab00000001"), file = await found.text();
+  assert.match(found.headers.get("content-type"), /^text\/calendar/);
+  assert.match(found.headers.get("content-disposition"), /^inline; filename="evento-ab00000001\.ics"$/);
+  assert.match(found.headers.get("cache-control"), /private/);
+  assert.match(file, /^BEGIN:VCALENDAR\r\n[^]*UID:ab00000001@spaintechevents\.com[^]*SUMMARY:.+[^]*DTSTART[^]*END:VCALENDAR\r\n$/);
+  assert.doesNotMatch(file, /undefined|null|\[object/);
+  for (const id of ["ffffffffff", "zz", ""]) assert.equal((await get(id)).status, 404);
+});
