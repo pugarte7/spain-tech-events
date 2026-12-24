@@ -73,6 +73,12 @@ variable "max_concurrency" {
   default     = 50
 }
 
+variable "posthog_project_token" {
+  description = "The PostHog project the function sends its MCP events to (public by design). Empty: it sends none."
+  type        = string
+  default     = ""
+}
+
 data "aws_caller_identity" "this" {}
 
 locals {
