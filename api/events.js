@@ -1,15 +1,24 @@
-// GET /api/events?q=ia&lugar=madrid: eight events of a search as a page of text,
+// GET /api/events?q=ia&lugar=madrid: thirty events of a search as a page of text,
 // for an agent that can open links and nothing else (api/_open.js). The same
 // search as find_events.
 //
 // It answers 200 even when it finds nothing: many chats show a page's text only then.
+//
+// With formato=json it gives the same search to the cards at /tarjetas/ (web/cards.js),
+// twenty at a time, and with ids=… the events of a link that a chat made.
+//
+// With calendario=ID it gives that event as a calendar file: a phone offers to
+// save it, a computer downloads it.
 import { analytics, load, respond } from "./mcp.js";
 import { eventsPage, eventsUrl } from "./_open.js";
+import { cardsUrl } from "./_show.js";
 import { capture } from "./_track.js";
-import { norm, TYPE_NAMES } from "./_events.js";
+import { EVENT_ID, findEvents } from "./_discovery.js";
+import { TOPIC_NAMES, TYPE_NAMES, norm } from "./_events.js";
+import { invite } from "../web/calendar.js";
 
-export const LINK_CLIENT = "ste-link";
-const PER_PAGE = 8;
+export const LINK_CLIENT = "ste-link", CARDS_CLIENT = "ste-cards";
+const PER_PAGE = 30, CARDS_PER_PAGE = 20, IDS_MAX = 50;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ONLINE = /^(online|on line|en linea|remoto|virtual)$/, SPAIN = /^(espana|spain|toda espana)$/;
 const YES = /^(si|yes|true|1)$/;
@@ -27,36 +36,77 @@ const typeIn = (text) => {
 const asDay = (iso) => (Number.isNaN(Date.parse(iso)) ? null
   : new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", timeZone: "Europe/Madrid" }).format(new Date(iso)));
 
+// What the address asks for, in its own words, and the same as find_events takes it.
+function searchIn(params) {
+  const at = (...names) => given(params, names, 80), topic = norm(at("tema", "topic"));
+  const day = (...names) => (ISO_DAY.test(at(...names)) ? at(...names) : "");
+  return { q: at("q", "query"), lugar: at("lugar", "region"), ciudad: at("ciudad", "city"), tipo: typeIn(at("tipo", "type")),
+    tema: TOPIC_NAMES.includes(topic) ? topic : "", gratis: YES.test(norm(at("gratis", "free"))) ? "si" : "",
+    desde: day("desde", "from"), hasta: day("hasta", "to") };
+}
+function argumentsOf(search) {
+  const place = norm(search.lugar);
+  return { series: "next", ...(search.q && { query: search.q }), ...(search.tema && { topic: search.tema }),
+    ...(ONLINE.test(place) ? { online: "true" } : place && !SPAIN.test(place) ? { region: search.lugar } : {}),
+    ...(search.ciudad && { city: search.ciudad }),
+    ...(search.tipo && { type: search.tipo }), ...(search.gratis && { free: "true" }),
+    ...(search.desde && { from: search.desde }), ...(search.hasta && { to: search.hasta }) };
+}
+const call = (client, args) => ({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "find_events", arguments: args,
+  _meta: { "io.modelcontextprotocol/clientInfo": { name: client, version: "1" } } } });
+
+// A chat's link names its events, so a newer index never changes which ones it shows.
+function byId(index, ids) {
+  const wanted = [...new Set(ids.split(","))].filter((id) => EVENT_ID.test(id)).slice(0, IDS_MAX);
+  const events = wanted.flatMap((id) => findEvents(index, { id }).events);
+  return { events, total: events.length, gone: wanted.length - events.length, generated_at: index.generated_at };
+}
+
+function calendar(index, id) {
+  const [found] = EVENT_ID.test(id) ? findEvents(index, { id }).events : [];
+  const headers = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" };
+  if (!found) return new Response("Este evento ya no está en la lista.\n", { status: 404, headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" } });
+  return new Response(invite(found), { headers: { ...headers, "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": `inline; filename="evento-${id}.ics"` } });
+}
+
 export default {
   async fetch(request) {
     if (!["GET", "HEAD"].includes(request.method))
       return new Response("GET only\n", { status: 405, headers: { Allow: "GET, HEAD", "Cache-Control": "no-store" } });
-    const url = new URL(request.url), started = Date.now(), at = (...names) => given(url.searchParams, names, 80);
-    const search = { q: at("q", "query"), lugar: at("lugar", "city", "region"), tipo: typeIn(at("tipo", "type")),
-      gratis: YES.test(norm(at("gratis", "free"))) ? "si" : "",
-      desde: ISO_DAY.test(at("desde", "from")) ? at("desde", "from") : "", hasta: ISO_DAY.test(at("hasta", "to")) ? at("hasta", "to") : "" };
-    const offset = /^\d{1,4}$/.test(at("salto")) ? Number(at("salto")) : 0;
-    const place = norm(search.lugar);
+    const url = new URL(request.url), started = Date.now(), search = searchIn(url.searchParams);
+    const salto = url.searchParams.get("salto") ?? "", offset = /^\d{1,4}$/.test(salto) ? Number(salto) : 0;
+    const count = async (msg, body) => {
+      try { await capture(analytics(Object.fromEntries(request.headers), msg, body, started)); } catch (e) { console.error(e); }
+    };
+    // `private`, as the page: CloudFront's key leaves the query out.
+    const cards = (answer, status = 200) => Response.json(answer, { status, headers: { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" } });
+    const forCards = url.searchParams.get("formato") === "json", dated = url.searchParams.get("calendario");
     try {
       const index = await load(url);
-      const msg = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "find_events", arguments: {
-        series: "next", limit: String(PER_PAGE), ...(offset && { offset: String(offset) }), ...(search.q && { query: search.q }),
-        ...(ONLINE.test(place) ? { online: "true" } : place && !SPAIN.test(place) ? { region: search.lugar } : {}),
-        ...(search.tipo && { type: search.tipo }), ...(search.gratis && { free: "true" }),
-        ...(search.desde && { from: search.desde }), ...(search.hasta && { to: search.hasta }) },
-      _meta: { "io.modelcontextprotocol/clientInfo": { name: LINK_CLIENT, version: "1" } } } };
+      if (dated !== null) return calendar(index, dated);
+      if (forCards) {
+        const ids = url.searchParams.get("ids");
+        if (ids) return cards({ structuredContent: byId(index, ids.slice(0, 11 * IDS_MAX)), asked: {} });
+        const asked = argumentsOf(search);
+        const msg = call(CARDS_CLIENT, { ...asked, limit: String(CARDS_PER_PAGE), ...(offset && { offset: String(offset) }) });
+        const body = await respond(index, msg, { cards: true });
+        await count(msg, body);
+        return cards({ isError: body.result?.isError, structuredContent: body.result?.structuredContent, asked });
+      }
+      const msg = call(LINK_CLIENT, { ...argumentsOf(search), limit: String(PER_PAGE), ...(offset && { offset: String(offset) }) });
       const body = await respond(index, msg);
       const found = body.result?.isError ? null : body.result?.structuredContent;
       const near = found?.no_match?.suggestions ?? [];
       const note = !found ? "Esta búsqueda no es válida. En q vale un tema o una tecnología, y en lugar una ciudad o una comunidad autónoma de España."
         : found.total ? null : near.length ? "No hay ningún evento que cumpla todo. Estos son los más parecidos." : "No hay eventos con esa búsqueda.";
       const events = found?.events?.length ? found.events : near;
-      const reply = eventsPage(url.origin, search, { events, total: found?.total || near.length, first: offset + 1, note, asOf: asDay(found?.generated_at),
+      const reply = eventsPage(url.origin, search, { events, total: found?.total || near.length, first: offset + 1, note, asOf: asDay(found?.generated_at), cards: cardsUrl(url.origin, search),
         next: found?.next_offset && eventsUrl(url.origin, { ...search, salto: String(found.next_offset) }) });
-      try { await capture(analytics(Object.fromEntries(request.headers), msg, body, started)); } catch (e) { console.error(e); }
+      await count(msg, body);
       return reply;
     } catch (e) {
       console.error(e);
+      if (forCards) return cards({ isError: true }, 503);
       return eventsPage(url.origin, search, { note: "Ahora no se pueden leer los eventos. Suele arreglarse en unos minutos." });
     }
   },

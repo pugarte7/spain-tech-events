@@ -10,7 +10,7 @@ const SITE = "https://spaintechevents.com";
 const day = (offset) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 const base = { type: "meetup", topics: ["ai"], keywords: ["ai"], city: "Madrid", region: "MD", region_name: "Madrid", online: false,
   organizer: "Grupo", source: "luma", first_seen: day(-3), last_seen: day(0) };
-const made = Array.from({ length: 10 }, (_, i) => ({ ...base, id: `aaaaaaaa${String(i).padStart(2, "0")}`, title: `Evento ${i} <script>x</script>`,
+const made = Array.from({ length: 32 }, (_, i) => ({ ...base, id: `aaaaaaaa${String(i).padStart(2, "0")}`, title: `Evento ${i} <script>x</script>`,
   organizer: `Grupo ${i}`, date: day(i + 1), start: `${day(i + 1)}T18:00:00+01:00`, url: `https://example.com/${i}`,
   register_url: i ? `https://example.com/${i}/apuntarse` : "javascript:alert(1)", ...(i === 1 ? { free: true, registration: "waitlist" } : {}) }));
 const index = { version: 3, generated_at: new Date().toISOString(), events: made, communities: [], sources: {} };
@@ -20,12 +20,19 @@ const open = async (server, path, headers) => {
   return [response, await response.text()];
 };
 
-test("the link opened as a page gives every way to use it and no order to add a connector", async () => {
+test("the link opened as a page starts with the search and has no command to install", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => Response.json(index));
   const [response, html] = await open(mcp, "/mcp", { accept: "text/html" });
   assert.equal(response.status, 200);
-  assert.match(html, /Nadie tiene que añadir un conector a mano/);
-  assert.match(html, /Nobody has to add a connector by hand/);
-  assert.ok(html.includes(`${SITE}/api/events?q=ia&#38;lugar=madrid`));
+  assert.doesNotMatch(html, /mcp add|mcpServers|tools\/call/);
+  assert.match(html, /no hay que instalar nada/);
+  assert.match(html, /there is nothing to install/);
+  assert.match(html, new RegExp(`${SITE}/api/events\\?q=ia&#38;lugar=madrid&#38;desde=\\d{4}-\\d\\d-01`));
+  assert.ok(html.includes(`${SITE}/tarjetas/?q=ia&#38;lugar=madrid`));
+  // An agent that reads about MCP clients or lands on the README offers to install it.
+  assert.doesNotMatch(html, /MCP|github\.com/);
+  assert.ok(html.includes(`"${SITE}/#faq"`) && html.includes(`"${SITE}/en/#faq"`));
+  assert.ok(html.includes("Evento 0 &#60;script&#62;"), "the next events are on the page");
   const [, script] = /<script>([\s\S]*?)<\/script>/.exec(html);
   assert.ok(response.headers.get("content-security-policy").includes(createHash("sha256").update(script).digest("base64")));
   const [anything] = await open(mcp, "/mcp", { accept: "*/*" });
@@ -34,17 +41,18 @@ test("the link opened as a page gives every way to use it and no order to add a 
     assert.equal((await open(mcp, "/mcp", headers))[0].status, 405);
 });
 
-test("a search opened as a page lists the events as text and links the next ones", async (t) => {
+test("a search opened as a page has whole answers, one line each, and links the next ones and the cards", async (t) => {
   t.mock.method(globalThis, "fetch", async () => Response.json(index));
   const [response, html] = await open(events, "/api/events?q=evento&lugar=madrid&tipo=meetups");
   assert.deepEqual([response.status, response.headers.get("cache-control"), response.headers.get("x-robots-tag")], [200, "private, no-store", "noindex"]);
-  assert.equal(html.match(/<li><strong>/g).length, 8);
+  assert.equal(html.match(/<li><strong>/g).length, 30);
   assert.doesNotMatch(html, /<script>|href="javascript/);
-  assert.match(html, /Gratis\. Con lista de espera/);
+  assert.match(html, /Evento 1 [^\n]*18:00 \| Madrid \| Gratis \| Con lista de espera \| <a href="https:\/\/example\.com\/1\/apuntarse">/);
+  assert.ok(html.includes(`${SITE}/tarjetas/?q=evento&#38;lugar=madrid&#38;tipo=meetup"`));
   const next = /href="([^"]*salto[^"]*)"/.exec(html)[1].replaceAll("&#38;", "&");
-  assert.match(next, /q=evento&lugar=madrid&tipo=meetup&salto=8$/);
+  assert.match(next, /q=evento&lugar=madrid&tipo=meetup&salto=30$/);
   const [, more] = await open(events, next.slice(SITE.length));
-  assert.match(more, /<ol start="9">/);
+  assert.match(more, /<ol start="31">/);
   assert.equal(more.match(/<li><strong>/g).length, 2);
 });
 

@@ -34,6 +34,9 @@ const call = (path, { method = "GET", body, headers = {} } = {}) => handler({ ra
 const read = (reply) => Buffer.from(reply.body, "base64");
 
 test("the function answers only the distribution, on its own addresses", async (t) => {
+  // The opened page lists the next events when it can read them, and works when it cannot.
+  t.mock.method(globalThis, "fetch", async () => { throw new Error("offline"); });
+  t.mock.method(console, "error", () => {});
   t.after(() => { delete process.env.ORIGIN_SECRET; });
   assert.equal((await call("/mcp")).statusCode, 403);
   process.env.ORIGIN_SECRET = "s3cret";
