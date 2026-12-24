@@ -5,8 +5,8 @@
 // leave the old one in READABLE for the conversations that still ask for it.
 import { readFileSync } from "node:fs";
 
-export const APP_URI = "ui://events/cards-v1.html";
-const READABLE = new Set([APP_URI]);
+export const APP_URI = "ui://events/cards-v2.html";
+const READABLE = new Set([APP_URI, "ui://events/cards-v1.html"]);
 const MIME = "text/html;profile=mcp-app";
 
 // What find_events and the list of resources say about it. No ui.domain: some
@@ -46,7 +46,7 @@ export function cardsPage() {
   return appHtml()
     .replace("<html lang=\"es\">", "<html lang=\"es\" data-page>")
     .replace("<title>Spain Tech Events</title>", `<title>Elige eventos tech | Spain Tech Events</title>
-<meta name="description" content="Eventos tech en España en tarjetas. Guarda los que te interesen y tu agente te apunta cuando le digas que sí.">
+<meta name="description" content="Eventos tech en España en tarjetas. Guarda los que te interesen, apúntate y añádelos a tu calendario.">
 <meta name="theme-color" content="#f9f6f0">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" type="image/png" href="/bit.png">`)

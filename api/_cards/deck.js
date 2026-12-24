@@ -7,14 +7,13 @@ const ID = /^[0-9a-f]{10}$/;
 
 // `events` is what the search found so far. `yes` and `no` hold ids, and `moves` is the way back.
 let events = [], known = new Map(), yes = new Set(), no = new Set(), moves = [];
-let result = null, asked = {}, context = {}, listing = false, handed = "", busy = false, started = false;
+let result = null, asked = {}, context = {}, listing = false, started = false;
 // What surrounds the cards. A chat sets its own in chat.js, and the web page in web/cards.js.
 let host = {
   open: null,         // (url) => Promise, or null when links work by themselves
-  hand: null,         // (events) => Promise<"sent" | "copied" | "manual">
+  site: "",           // same origin on the web, absolute in a chat
   more: null,         // () => Promise<tool result>
   save() {},
-  message: () => "",
 };
 const chosen = () => [...yes].map((id) => known.get(id)).filter(Boolean);
 const remaining = () => events.filter((e) => !yes.has(e.id) && !no.has(e.id));
@@ -23,8 +22,10 @@ const remaining = () => events.filter((e) => !yes.has(e.id) && !no.has(e.id));
 function present(answer, add = false) {
   const out = answer?.isError ? null : answer?.structuredContent, extra = answer?._meta?.["spaintechevents.com/cards"] ?? {};
   const closest = !out?.events?.length && out?.no_match?.suggestions;
-  const found = (closest || out?.events || []).filter((e) => ID.test(e.id)).map((e) => ({ ...extra[e.id], ...e, register_url: safe(e.register_url ?? extra[e.id]?.register_url) ?? safe(e.url) }));
-  if (!add) { stop(); clear(); events = []; no.clear(); moves = []; listing = false; handed = ""; coming = null; }
+  const found = (closest || out?.events || []).filter((e) => ID.test(e.id)).map((e) => ({
+    ...extra[e.id], ...e, register_url: e.register_url ?? extra[e.id]?.register_url,
+  }));
+  if (!add) { stop(); clear(); events = []; no.clear(); moves = []; listing = false; coming = null; }
   for (const e of found) if (!events.some((x) => x.id === e.id)) { events.push(e); known.set(e.id, e); }
   result = out ? { ...out, near: Boolean(closest) } : { failed: true };
   if (!add) for (const id of yes) if (!known.has(id)) yes.delete(id);
@@ -84,8 +85,10 @@ function render(focus = "") {
   undoButton.disabled = !moves.length;
   savedButton.innerHTML = `${art("heart")}${t("Guardados", "Saved")} (${yes.size})`;
   savedButton.setAttribute("aria-expanded", String(covered));
-  savedButton.hidden = !left.length;
+  savedButton.hidden = covered;
   $(".controls").hidden = !events.length;
+  // On a short screen the person had to scroll down to reach Saved. Start the new view at its top.
+  if (list.hidden === covered && window.scrollY) window.scrollTo(0, 0);
   list.hidden = !covered;
   deck.classList.toggle("covered", covered);
   const [e, next] = covered ? [] : left;
@@ -117,25 +120,12 @@ const nothing = () => (result.failed
   : `<h2 tabindex="-1">${t("No hay eventos con esa búsqueda", "No events match that search")}</h2><p class="empty">${t("Prueba con otro tema u otra ciudad.", "Try another subject or city.")}</p>`);
 
 function savedHtml(ended) {
-  const saved = chosen(), items = saved.map((e) => {
-    const where = e.online ? "Online" : place(e).city, date = text([where, when(e)].filter(Boolean).join(" · ")).replace(/\d\d:\d\d (?:a|to) \d\d:\d\d/, '<span class="clock">$&</span>');
-    const know = warning(e), inside = `${text(titleOf(e))}${e.register_url ? ` ${art("link")}` : ""}<span class="when">${date}</span>${know ? `<span class="warning">${esc(know)}</span>` : ""}`;
-    return `<li>${e.register_url ? `<a ${link(e)}>${inside}</a>` : `<span>${inside}</span>`}${creditOf(e)}</li>`;
-  }).join("");
+  const saved = chosen(), items = saved.map((e) => savedItem(e, host.site)).join("");
   const none = `<p class="empty">${art("heart")}${ended ? t("No has guardado ningún evento.", "You have not saved any event.") : t("Los eventos que marques con el corazón aparecerán aquí.", "The events you mark with the heart will appear here.")}</p>`;
   return `<h2 tabindex="-1">${t("Guardados", "Saved")} (${saved.length})</h2>
     ${items ? `<ol>${items}</ol>` : none}
-    <div class="actions">${saved.length && host.hand ? handHtml(saved) : ""}
+    <div class="actions">
       <button class="button" type="button" data-do="${ended ? "again" : "deck"}">${ended ? t("Empezar de nuevo", "Start again") : t("Seguir viendo eventos", "Keep looking")}</button></div>`;
-}
-// The agent signs the person up. Where the message cannot be sent, it is copied and the person pastes it.
-function handHtml(saved) {
-  if (handed === "sent") return `<p class="done" role="status">${t("Tu agente ya tiene la lista. Sigue en el chat.", "Your agent has the list. Carry on in the chat.")}</p>`;
-  const note = handed === "copied" ? `<p class="done" role="status">${t("Copiado. Pégalo en el chat con tu agente y te apuntará.", "Copied. Paste it into the chat with your agent and it will sign you up.")}</p>`
-    : handed === "manual" ? `<p class="done" role="status">${t("Copia este texto y pégalo en el chat con tu agente.", "Copy this text and paste it into the chat with your agent.")}</p><textarea readonly aria-label="${t("Mensaje para tu agente", "Message for your agent")}">${esc(host.message(saved))}</textarea>`
-    : `<p>${t("Tu agente rellena cada inscripción y no envía nada hasta que digas que sí.", "Your agent fills in each sign-up and sends nothing until you say yes.")}</p>`;
-  const label = saved.length === 1 ? t("Apúntame a este", "Sign me up for this one") : t(`Apúntame a estos ${saved.length}`, `Sign me up for these ${saved.length}`);
-  return `${note}<button class="button main" type="button" data-do="hand" ${busy ? "disabled" : ""}>${label}</button>`;
 }
 
 // --- Choosing --------------------------------------------------------------------------------
@@ -146,22 +136,27 @@ function settle(el) {
   el.classList.remove("leaving", "drag");
   el.style.removeProperty("transform");
 }
+function settleCards() {
+  for (const el of cards.values()) if (el !== gesture?.el) settle(el);
+}
 function choose(kept, dx = 0, focus = "", keyboard = false) {
   const el = onTop(), [e] = remaining();
   if (!el || el.querySelector(".reading")) return;
-  settle(el);
-  moves.push({ id: e.id, kept });
-  (kept ? yes : no).add(e.id);
-  handed = "";
-  host.save();
   const calm = reduced.matches || keyboard;
+  if (calm) settleCards(); // a previous swipe may still be leaving
+  else settle(el);
+  const at = Date.now(), previous = moves.at(-1);
+  const streak = previous && at - previous.at < 6000 ? previous.streak + 1 : 1;
+  moves.push({ id: e.id, kept, at, streak });
+  (kept ? yes : no).add(e.id);
+  host.save();
   if (!calm) {
     el.classList.add("leaving");
     el.animate([{ transform: moved(dx), opacity: 1 }, { transform: moved((kept ? 1 : -1) * (el.offsetWidth + 32)), opacity: 0 }],
       { duration: 185, easing: "cubic-bezier(.32,.72,0,1)" }).onfinish = () => el.classList.remove("leaving");
   }
   render(focus); // the next card takes the finger from this moment
-  combo.play(moves.length, { kept, calm });
+  combo.play(streak, { kept, calm, type: typeOf(e) });
   const [now] = remaining();
   notice.textContent = `${kept ? t("Guardado", "Saved") : t("Descartado", "Passed")}. ${now ? titleOf(now) : t("Fin de los eventos.", "No more events.")}`;
 }
@@ -169,14 +164,14 @@ function choose(kept, dx = 0, focus = "", keyboard = false) {
 function stop() {
   gesture = null;
   combo.stop();
-  for (const el of cards.values()) { closeText(el); settle(el); }
+  settleCards();
+  for (const el of cards.values()) closeText(el);
 }
 function undo() {
   const move = moves.pop();
   if (!move) return;
   stop();
   (move.kept ? yes : no).delete(move.id);
-  handed = "";
   listing = false;
   host.save();
   render();
@@ -192,17 +187,8 @@ function again() {
   stop();
   for (const e of events) { yes.delete(e.id); no.delete(e.id); }
   moves = [];
-  handed = "";
   host.save();
   render();
-}
-async function hand() {
-  busy = true;
-  render();
-  handed = await host.hand(chosen()).catch(() => "manual");
-  busy = false;
-  render();
-  $("textarea", list)?.select();
 }
 
 // --- The gesture --------------------------------------------------------------------------------
@@ -292,7 +278,7 @@ document.addEventListener("click", (event) => {
 });
 undoButton.addEventListener("click", undo);
 savedButton.addEventListener("click", toggleList);
-list.addEventListener("click", (event) => ({ deck: toggleList, again, hand })[event.target.closest("[data-do]")?.dataset.do]?.());
+list.addEventListener("click", (event) => ({ deck: toggleList, again })[event.target.closest("[data-do]")?.dataset.do]?.());
 addEventListener("keydown", (event) => {
   if (event.altKey || event.metaKey || event.ctrlKey || event.repeat || gesture || event.target.closest?.("input, textarea")) return;
   if (event.key === "Escape") { if (listing) toggleList(); else closeText(onTop()); }
@@ -323,7 +309,10 @@ addEventListener("resize", () => {
   wide = deck.offsetWidth;
   refit();
 });
-reduced.addEventListener("change", combo.stop);
+reduced.addEventListener("change", () => {
+  combo.stop();
+  if (reduced.matches) settleCards();
+});
 // The text is measured, so it waits for its fonts.
 Promise.allSettled(['400 24px Fraunces', '400 16px "DM Sans"', '700 16px "DM Sans"'].map((font) => document.fonts.load(font))).then(() => {
   started = true;
