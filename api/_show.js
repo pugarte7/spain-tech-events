@@ -22,8 +22,8 @@ export function showsCards({ capabilities, name, headers = {} } = {}) {
     AGENTS.test(String(headers["user-agent"] ?? "").trim());
 }
 
-export const SHOW_CARDS = "The person sees these events as cards in the chat, chooses there and can ask you from them for the " +
-  "sign-ups. There is no need to list them again: a sentence is enough. If the person says they see no cards, list them as text with their links.";
+export const SHOW_CARDS = "The person sees these events as cards in the chat. They can save events, open sign-up links and add them to their " +
+  "calendar. There is no need to list them again: a sentence is enough. If the person says they see no cards, list them as text with their links.";
 export const SHOW_TEXT = "This chat shows text. `message` is a short numbered list ready to send, with each event's link, and it opens " +
   "with a link to the same events as cards on our site, where the person can choose with a finger and nothing is installed. " +
   "It is in Spanish: translate it if the person writes in another language, and keep names and links as they are. When the person " +

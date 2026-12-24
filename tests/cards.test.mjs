@@ -77,6 +77,8 @@ test("the view is one document with nothing to fetch, in both protocol eras", as
   assert.deepEqual([listed.uri, listed.mimeType], [APP_URI, MIME]);
   const [view] = (await ask("resources/read", { uri: APP_URI })).result.contents;
   assert.equal(view.mimeType, MIME);
+  const [previous] = (await ask("resources/read", { uri: "ui://events/cards-v1.html" })).result.contents;
+  assert.equal(previous.text, view.text, "older conversations can still open the cards");
   assert.doesNotMatch(view.text, /<(?:script|link|img)[^>]+(?:src|href)="(?!data:)/);
   assert.doesNotMatch(view.text, /__[A-Z_]+__/);
   assert.equal((await ask("resources/read", { uri: "ui://events/other.html" })).error.code, -32002);
@@ -131,15 +133,67 @@ test("the effect of a choice can be replaced without touching the deck", () => {
   assert.doesNotMatch(piece("combo.js"), /\b(?:deck|yes|moves|gesture|choose|remaining)\b\s*[.(=[]/);
 });
 
-test("the agent offers the sign-up, and the view sends it ids and nothing else", async () => {
+test("a new choice cancels the previous emblem, including delayed pieces, and calm never animates", () => {
+  const nodes = [], running = new Set(), timers = new Set();
+  const layer = { append(node) { nodes.push(node); }, replaceChildren() { nodes.length = 0; } };
+  const document = {
+    querySelector: () => layer,
+    createElement: () => ({ style: {}, animate() {
+      const animation = { cancel() { running.delete(animation); } };
+      running.add(animation);
+      return animation;
+    } }),
+  };
+  const { combo, hackathon, ten } = vm.runInNewContext(`${piece("pixels.js")}; ${piece("scenes.js")}; ${piece("combo.js")};
+    ({ combo, hackathon: scene(SCENES.hackathon[1]), ten: lettering("×10", DIGITS).d })`,
+    { document, setTimeout(fn) { const id = { fn }; timers.add(id); return id; }, clearTimeout(id) { timers.delete(id); } });
+  combo.play(5, { kept: true, type: "hackathon" });
+  assert.ok(nodes.some((n) => n.innerHTML === hackathon));
+  assert.ok(nodes.some((n) => n.innerHTML.includes(ten)));
+  const previous = [...running];
+  assert.ok(previous.length);
+  combo.play(6, { kept: false, type: "meetup" });
+  assert.ok(previous.every((animation) => !running.has(animation)));
+  assert.ok(!nodes.some((n) => n.innerHTML === hackathon));
+  assert.equal(timers.size, 1);
+  combo.play(7, { kept: true, calm: true });
+  assert.equal(running.size, 0);
+  assert.equal(timers.size, 1);
+  combo.stop();
+  assert.equal(nodes.length, 0);
+  assert.equal(timers.size, 0);
+});
+
+test("saved events link to their own sign-up and calendar, without sending the list to a chat", () => {
+  const render = vm.runInNewContext(`${piece("pixels.js")}; ${piece("scenes.js")}; ${piece("words.js")}; ${piece("card.js")};
+    (e, site = "", spanish = true) => { es = spanish; return { card: cardHtml(e), saved: savedItem(e, site) }; }`, { URL });
+  const e = event(1, { register_url: "https://example.com/1/form", registration: "restricted", credits: [{ name: "Sarao", license: "CC BY 4.0" }] });
+  const { saved } = render(e);
+  assert.match(saved, /href="https:\/\/example\.com\/1\/form"[^>]+aria-label="Apuntarme, Noche de Python 1">Apuntarme<\/a>/);
+  assert.match(saved, /href="\/api\/events\?calendario=ab00000001"[^>]+aria-label="Al calendario, Noche de Python 1">Al calendario<\/a>/);
+  assert.match(saved, /Madrid.*11 abr.*18:00 a 20:00/);
+  assert.match(saved, /Con requisitos para participar/);
+  assert.match(saved, /Datos de Sarao, CC BY 4.0/);
+  const chat = render(e, "https://spaintechevents.com", false).saved;
+  assert.match(chat, /aria-label="Sign up, Noche de Python 1">Sign up<\/a>/);
+  assert.match(chat, /href="https:\/\/spaintechevents\.com\/api\/events\?calendario=ab00000001"[^>]+aria-label="Add to calendar, Noche de Python 1">Add to calendar<\/a>/);
+  for (const register_url of [undefined, "", "javascript:void(0)", "https://user:pass@example.com/"]) {
+    const view = render(event(2, { register_url, title: 'Python "en vivo" <b> & más' }));
+    assert.match(view.card, /href="https:\/\/example\.com\/2"/, "Web can still use the event page");
+    assert.doesNotMatch(view.saved, /Apuntarme|example\.com|javascript:|<b>/);
+    assert.match(view.saved, /aria-label="Al calendario, Python &#34;en vivo&#34; &#60;b&#62; &#38; más"/);
+    assert.equal(view.saved.match(/<a /g).length, 1);
+  }
+  assert.doesNotMatch(appHtml() + readFileSync("web/cards.js", "utf8"), /ui\/message|sendFollowUpMessage|clipboard|Apúntame a est|Sign me up for/);
+});
+
+test("the agent can still offer sign-up in a text conversation and must ask before submitting", async () => {
   const { structuredContent: out } = await call({ query: "python" });
   assert.match(out.message, /te ayudo a apuntarte/);
   assert.match(out.show_as, /offer to sign them up/);
-  assert.match(piece("chat.js"), /JSON\.stringify\(saved\.map\(\(e\) => e\.id\)\)/);
   const guide = (await handle(index, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "registration_guide", arguments: { client: "Claude Code" } } }, env)).result.structuredContent;
   assert.match(JSON.stringify(guide), /First the person's own Chrome/);
   assert.match(JSON.stringify(guide), /paid \(and the price\), full, closed or by invitation only/);
-  assert.match(appHtml(), /no envía nada hasta que digas que sí/);
   // An agent once took the person's details for the yes. The answer it always reads says which yes counts.
   const soon = { ...index, events: index.events.map((e) => ({ ...e, register_url: undefined })) };
   const form = (await handle(soon, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "event_registration", arguments: { id: "ab00000002" } } }, env)).result.structuredContent;

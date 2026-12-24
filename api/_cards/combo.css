@@ -1,3 +1,12 @@
-.combo { display:block; width:170px; height:116px; shape-rendering:crispEdges; filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 6px white); }
-#combo i { position:absolute; width:11px; height:11px; left:50%; top:50%; }
-@media (prefers-reduced-motion:reduce) { .combo { width:120px; height:96px; } }
+#combo {
+  position:absolute;
+  inset:0;
+  z-index:4;
+  overflow:hidden;
+  pointer-events:none;
+  display:grid;
+  grid-template:100% / 100%;
+  place-items:center;
+}
+#combo > div { grid-area:1/1; }
+#combo svg { display:block; width:100%; height:100%; overflow:visible; shape-rendering:crispEdges; }

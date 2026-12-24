@@ -77,7 +77,7 @@ function safe(value) {
   return null;
 }
 const hostOf = (url) => new URL(url).host.replace(/^www\./, "");
-const link = (e) => (e.register_url ? `href="${esc(e.register_url)}" target="_blank" rel="noopener noreferrer"` : "");
+const link = (url) => `href="${esc(url)}" target="_blank" rel="noopener noreferrer"`;
 
 // --- Dates, in the event's own time ----------------------------------------------------
 
@@ -155,7 +155,7 @@ function creditOf(e) {
   const lists = (e.credits ?? []).filter((c) => c.license).map((c) => `${plain(c.name)}, ${plain(c.license)}`);
   return lists.length ? `<p class="credit">${esc(`${t("Datos de", "Data from")} ${lists.join("; ")}`)}</p>` : "";
 }
-/** What to know before asking anybody to sign them up. */
+/** What to know before signing up. */
 function warning(e) {
   const closed = { closed: ["Inscripción cerrada", "Registration closed"], full: ["Sin plazas", "Full"], waitlist: ["Con lista de espera", "Waiting list"], invite_only: ["Solo con invitación", "Invite only"],
     members_only: ["Solo para socios", "Members only"], not_open_yet: ["Inscripción sin abrir", "Registration not open yet"], restricted: ["Con requisitos para participar", "Entry requirements"] };

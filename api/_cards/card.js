@@ -40,12 +40,13 @@ function cardHtml(e) {
   const type = typeOf(e), kind = named(TYPES, type), title = titleOf(e);
   const [color, drawing] = SCENES[type];
   const size = title.length > 95 ? 19 : title.length > 67 ? 20 : title.length > 40 ? 22 : 24;
-  const by = e.organizer && e.organizer !== title ? `${t("Organiza", "By")} ${e.organizer}` : e.register_url ? hostOf(e.register_url) : "";
+  const web = safe(e.register_url) ?? safe(e.url);
+  const by = e.organizer && e.organizer !== title ? `${t("Organiza", "By")} ${e.organizer}` : web ? hostOf(web) : "";
   return `<article class="card ${type}${e.description ? "" : " brief"}" data-id="${e.id}" aria-label="${esc(title)}" style="--color:${color}; --title:${size}px">
     <header>
       <div class="kind"><h2><span class="sr">${esc(kind)}</span>${pixelWord(kind)}</h2>${scene(drawing)}</div>
       <h3>${text(title)}</h3>
-      <div class="by"><p>${text(by)}</p>${e.register_url ? `<a class="web" ${link(e)}>Web ${art("link")}</a>` : ""}</div>
+      <div class="by"><p>${text(by)}</p>${web ? `<a class="web" ${link(web)}>Web ${art("link")}</a>` : ""}</div>
     </header>
     <div class="body">
       ${calendar(e)}
@@ -57,6 +58,24 @@ function cardHtml(e) {
       </div>
     </div>
   </article>`;
+}
+
+// The same event in the saved list. Only a registration URL is a sign-up.
+function savedItem(e, site) {
+  const name = titleOf(e), where = e.online ? "Online" : place(e).city, know = warning(e);
+  const date = text([where, when(e)].filter(Boolean).join(" · "))
+    .replace(/(?:(?:desde las|from) )?\d\d:\d\d(?: (?:a|to) \d\d:\d\d)?/, '<span class="clock">$&</span>');
+  const signup = safe(e.register_url), calendar = `${site}/api/events?calendario=${e.id}`;
+  const action = (label, url, main = false) => `<a class="button${main ? " main" : ""}" ${link(url)} aria-label="${label}, ${esc(name)}">${label}</a>`;
+  return `<li>
+    <h3>${text(name)}</h3>
+    <p class="when">${date}</p>
+    ${know ? `<p class="warning">${esc(know)}</p>` : ""}${creditOf(e)}
+    <div class="links">
+      ${signup ? action(t("Apuntarme", "Sign up"), signup, true) : ""}
+      ${action(t("Al calendario", "Add to calendar"), calendar)}
+    </div>
+  </li>`;
 }
 
 // The credit has its room before the text is cut. The type shrinks in two steps to leave three lines

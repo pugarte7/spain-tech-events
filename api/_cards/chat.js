@@ -16,21 +16,10 @@ if (!root.hasAttribute("data-page") && window.parent !== window) {
     if (!context.containerDimensions?.height) send({ method: "ui/notifications/size-changed", params: { height: Math.ceil(main.getBoundingClientRect().height) } });
   });
   const room = () => setHigh(context.containerDimensions?.height ?? context.containerDimensions?.maxHeight ?? window.openai?.maxHeight);
-  // Only ids go to the chat: a title is someone else's text and must not become part of a request.
-  const message = (saved) => t(
-    "Apúntame a los eventos que he guardado en Spain Tech Events. Lee registration_guide y usa event_registration con estos identificadores. Dime primero cuáles son de pago, están cerrados o sin plazas, o son solo con invitación. Pregúntame en un solo mensaje lo que falte y enséñame cada inscripción completa. No envíes nada hasta que te diga que sí.",
-    "Sign me up for the events I saved in Spain Tech Events. Read registration_guide and use event_registration with these ids. Tell me first which ones are paid, closed, full or by invitation only. Ask me for everything missing in one message and show me each complete sign-up. Do not send anything until I say yes.",
-  ) + "\n" + JSON.stringify(saved.map((e) => e.id));
   function connect() {
-    host = { message,
+    host = {
+      site: "https://spaintechevents.com",
       open: can.openLinks ? (url) => ask("ui/open-link", { url }) : window.openai?.openExternal ? async (url) => window.openai.openExternal({ href: url }) : null,
-      hand: async (saved) => {
-        const words = message(saved);
-        if (can.message) await ask("ui/message", { role: "user", content: [{ type: "text", text: words }] });
-        else if (window.openai?.sendFollowUpMessage) await window.openai.sendFollowUpMessage({ prompt: words });
-        else { await navigator.clipboard.writeText(words); return "copied"; }
-        return "sent";
-      },
       more: can.serverTools ? () => ask("tools/call", { name: "find_events", arguments: { ...asked, offset: String(result.next_offset) } }) : null,
       save() { try { window.openai?.setWidgetState?.({ yes: [...yes] }); } catch {} },
     };
