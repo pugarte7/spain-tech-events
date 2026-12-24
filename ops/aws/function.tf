@@ -74,9 +74,10 @@ resource "aws_lambda_function" "web" {
   source_code_hash               = data.archive_file.placeholder.output_base64sha256
   environment {
     variables = {
-      STE_ENV       = "production"
-      SITE_HOST     = var.site_host
-      ORIGIN_SECRET = random_password.origin.result
+      STE_ENV               = "production"
+      SITE_HOST             = var.site_host
+      ORIGIN_SECRET         = random_password.origin.result
+      POSTHOG_PROJECT_TOKEN = var.posthog_project_token
     }
   }
   depends_on = [aws_cloudwatch_log_group.web, aws_iam_role_policy.web]
