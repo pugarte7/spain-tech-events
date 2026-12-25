@@ -27,6 +27,7 @@ upload() {
 upload --exclude "*" --include "*.html" --content-type "text/html; charset=utf-8"
 upload --exclude "*" --include "*.json" --content-type "application/json; charset=utf-8"
 upload --exclude "*" --include "*.txt" --content-type "text/plain; charset=utf-8"
+upload --exclude "*" --include "*.xml" --content-type "application/xml; charset=utf-8"
 upload --exclude "*" --include "*.md" --content-type "text/markdown; charset=utf-8"
 upload --exclude "*" --include "*.js" --content-type "text/javascript; charset=utf-8"
 upload --exclude "*" --include "*.css" --content-type "text/css; charset=utf-8"

@@ -4,18 +4,23 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { endDay, findEvents, validDay } from "../api/_discovery.js";
+import { endDay, findEvents, SITE, validDay } from "../api/_discovery.js";
+import { llms } from "../scripts/discovery.mjs";
 import { english, landing } from "../scripts/landing.mjs";
 import { invite, shift } from "../web/calendar.js";
 import { lookup } from "../web/listing.js";
 import mcp, { respond } from "../api/mcp.js";
 import stars, { githubStars } from "../api/stars.js";
 
-test("the setup page has one MCP link, one rotating agent slot and a discoverable skill", async (t) => {
+function build(t) {
   const output = mkdtempSync(join(tmpdir(), "ste-build-"));
   t.after(() => rmSync(output, { recursive: true, force: true }));
   execFileSync(process.execPath, ["scripts/site.mjs", output]);
-  const read = (file) => readFileSync(join(output, file), "utf8");
+  return { output, read: file => readFileSync(join(output, file), "utf8") };
+}
+
+test("the setup page has one MCP link, one rotating agent slot and a discoverable skill", async (t) => {
+  const { output, read } = build(t);
   assert.equal(read("api/v1/events.json"), readFileSync("data/events.json", "utf8"));
   assert.deepEqual(readdirSync(join(output,"api")), ["v1"]);
   assert.ok(!readdirSync(output).includes("shared"));
@@ -72,6 +77,64 @@ const event = { type: "meetup", city: "Bilbao", start: "2027-01-03T19:00:00+01:0
   title: "Meetup", url: "https://example.com/meetup" };
 const now = Date.parse("2027-01-03T17:00:00Z");
 const visibleText = html => html.replace(/<[^>]+>/g, "");
+
+test("crawlers can reach both canonical homepages and their language alternatives", (t) => {
+  const { read } = build(t);
+  const index = JSON.parse(read("api/v1/events.json"));
+  const urls = { es: SITE + "/", en: SITE + "/en/" };
+  assert.deepEqual(read("robots.txt").trim().split(/\n+/), ["User-agent: *", "Allow: /", "Sitemap: " + SITE + "/sitemap.xml"]);
+  const xml = read("sitemap.xml");
+  assert.match(xml, /xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9"/);
+  assert.match(xml, /xmlns:xhtml="http:\/\/www.w3.org\/1999\/xhtml"/);
+  const entries = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(m => m[1]);
+  for (const [lang, url] of Object.entries(urls)) {
+    const entry = entries.find(s => s.includes(`<loc>${url}</loc>`));
+    assert.match(entry, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
+    const html = read(lang === "es" ? "index.html" : "en/index.html");
+    const head = html.split("</head>")[0];
+    assert.ok(head.includes(`<link rel="canonical" href="${url}">`));
+    const description = head.match(/<meta name="description" content="([^"]+)"/)[1];
+    assert.match(description, lang === "es" ? /España/ : /Spain/);
+    for (const [code, href] of Object.entries(urls)) {
+      const alternate = `rel="alternate" hreflang="${code}" href="${href}"`;
+      assert.ok(entry.includes("<xhtml:link " + alternate));
+      assert.ok(head.includes("<link " + alternate));
+    }
+    const site = JSON.parse(head.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(site["@context"], "https://schema.org");
+    assert.equal(site["@type"], "WebSite");
+    assert.equal(site.name, "Spain Tech Events");
+    assert.equal(site.url, urls.es);
+    assert.deepEqual(site.inLanguage, ["es", "en"]);
+    assert.doesNotMatch(html, /"@type"\s*:\s*"Event"/);
+  }
+  const guide = read("llms.txt");
+  assert.match(guide, /^# Spain Tech Events\n/);
+  assert.ok(guide.includes(SITE + "/mcp"));
+  assert.doesNotMatch(guide, /connector|mcp add|mcpServers/i);
+  assert.ok(guide.includes(`${index.events.filter(e => !e.training).length} events and ${index.communities.length} communities`));
+});
+
+test("the approved homepage links the agenda in its footer, and the notices credit all six open lists", () => {
+  const es = readFileSync("web/index.html", "utf8"), notices = readFileSync("data/NOTICES.md", "utf8");
+  for (const [i, html] of [es, english(es)].entries()) {
+    const source = html.split("<footer>")[1];
+    assert.ok(source.includes(`href="${i ? "/en/events/" : "/eventos/"}"`));
+    assert.match(source, /spain-tech-events#sources"/);
+    assert.doesNotMatch(source, /notices\.txt|madrid|barcelona|hackathons/i);
+  }
+  for (const domain of ["saraoia.com", "digest.hackbarna.com", "eventos.wiki", "techconf.es", "developers.events", "confs.tech"])
+    assert.ok(notices.includes(domain), domain);
+});
+
+test("site discovery separates courses in both index formats", () => {
+  const index = { generated_at: "2027-01-03T19:00:00Z", events: [event, { ...event, training: true }], communities: [{}] };
+  assert.match(llms(index), /1 event and 1 community/);
+  index.count = 2;
+  index.counts = { events: 0, training: 2 };
+  assert.match(llms(index), /0 events and 1 community/);
+  assert.match(visibleText(landing(template, index, { now })), /^0 eventos y 1 comunidad/);
+});
 
 test("the homepage counts the snapshot, omitting only flagged courses from the total", () => {
   const data = { events: [event, { ...event, title: "Curso" }], communities: [{}] };
@@ -209,4 +272,28 @@ test("offline reports can count the whole snapshot without lifting MCP paginatio
   const report = findEvents(index, {}, { ...env, all:true });
   assert.equal(report.events.length, 62);
   assert.equal(report.next_offset, undefined);
+});
+
+test("the privacy page is in both languages, linked from every page, and true to what the pages load", (t) => {
+  const output = mkdtempSync(join(tmpdir(), "ste-build-"));
+  t.after(() => rmSync(output, { recursive: true, force: true }));
+  execFileSync(process.execPath, ["scripts/site.mjs", output]);
+  const page = (path) => readFileSync(join(output, path, "index.html"), "utf8");
+  const es = page("privacidad"), en = page("en/privacy");
+  assert.match(page("."), /<a href="\/privacidad\/">Privacidad<\/a>|<a href="\/privacidad\/" data-en="Privacy">Privacidad<\/a>/);
+  assert.match(page("en"), /<a href="\/en\/privacy\/">Privacy<\/a>/);
+  for (const html of [es, en]) {
+    assert.match(html, /hreflang="es" href="https:\/\/spaintechevents\.com\/privacidad\/"/);
+    assert.match(html, /hreflang="en" href="https:\/\/spaintechevents\.com\/en\/privacy\/"/);
+    assert.ok(html.includes('href="/notices.txt"'));
+    assert.ok(html.includes('href="https://x.com/pugarte7"'));
+    assert.ok(html.includes('href="https://github.com/pugarte7/spain-tech-events/issues"'));
+    assert.doesNotMatch(html, /mailto:|[\w.+-]+@[\w.-]+\.[a-z]+/i);
+    assert.equal(html.match(/<h1>/g).length, 1);
+  }
+  assert.equal(es.match(/<h2>/g).length, en.match(/<h2>/g).length);
+  const count = readFileSync(join(output, "count.js"), "utf8");
+  assert.match(count, /^if \(location\.hostname === "spaintechevents\.com" && !navigator\.globalPrivacyControl/m);
+  assert.match(count, /cookieless_mode: "always", disable_session_recording: true/);
+  for (const path of [".", "en", "tarjetas", "privacidad", "en/privacy", "eventos/madrid", "en/hackathons"]) assert.match(page(path), /<script src="\/count\.js"/, path);
 });

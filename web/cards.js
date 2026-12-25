@@ -1,11 +1,12 @@
-// The view of the chats (api/_events_app.html) as a page. Two ways in:
+// The view of the chats (api/_events_app.html) as a page.
 //   /tarjetas/?q=ia&lugar=madrid   a search, with the same words as /api/events
+//   /tarjetas/?ciudad=Madrid&agenda=1   every date on that agenda, in order
 //   /tarjetas/#<ids>               the events a chat found, five bytes for each id
 // It runs after the view's own script and gives it what a chat would.
 {
   const form = document.createElement("form");
   const NAMES = ["q", "lugar", "ciudad", "tipo", "tema", "gratis", "desde", "hasta"];
-  let search = {}, asking = null;
+  let search = {}, asking = null, selection;
 
   const key = "ste-cards";
   function save() {
@@ -17,12 +18,33 @@
     try { for (const e of JSON.parse(sessionStorage.getItem(key)) ?? []) if (ID.test(e.id) && (e.end ?? e.date) >= today) { known.set(e.id, e); yes.add(e.id); } } catch {}
   }
 
+  async function json(path, signal) {
+    const response = await fetch(path, { credentials: "omit", signal });
+    if (!response.ok) throw new Error(`events answered ${response.status}`);
+    return response.json();
+  }
   async function load(query) {
     asking?.abort();
     asking = new AbortController();
-    const response = await fetch(`/api/events?${new URLSearchParams({ ...query, formato: "json" })}`, { credentials: "omit", signal: asking.signal });
-    if (!response.ok) throw new Error(`events answered ${response.status}`);
-    return response.json();
+    const { signal } = asking;
+    const cards = params => json(`/api/events?${new URLSearchParams({ ...params, formato: "json" })}${privacyQuery()}`, signal);
+    if (query.ids || new URLSearchParams(location.search).get("agenda") !== "1") return cards(query);
+    // Regular searches collapse repeated dates. The agenda deliberately lists them all.
+    if (!selection) {
+      const lists = await json("/api/v1/agenda.json", signal);
+      selection = lists[new URLSearchParams(search)];
+      if (!Array.isArray(selection)) return cards(query);
+    }
+    let offset = Number(query.salto ?? 0);
+    const found = [];
+    while (!found.length && offset < selection.length) {
+      const ids = selection.slice(offset, offset + 20);
+      offset += ids.length;
+      const page = await cards({ ids: ids.join(",") });
+      found.push(...page.structuredContent.events);
+    }
+    return { asked: { city: search.ciudad, online: search.lugar === "online" },
+      structuredContent: { events: found, total: selection.length, next_offset: offset < selection.length ? offset : undefined } };
   }
   async function open(query) {
     stop();
@@ -41,7 +63,8 @@
     }
   }
 
-  host = { ...host, save, more: () => load({ ...search, salto: String(result.next_offset) }) };
+  const count = (step, about) => window.posthog?.capture?.("card_step", { step, surface: "web", ...about });
+  host = { ...host, save, count, more: () => load({ ...search, salto: String(result.next_offset) }) };
 
   // Five bytes for each ten-digit id, so that twenty events make a link that a person can send.
   function idsIn(hash) {
@@ -52,6 +75,7 @@
     } catch { return null; }
   }
   function start() {
+    selection = null;
     const ids = location.hash.length > 1 ? idsIn(location.hash.slice(1)) : null;
     const params = new URLSearchParams(location.search);
     search = ids ? { ids: ids.join(",") } : Object.fromEntries(NAMES.map((n) => [n, params.get(n)?.trim().slice(0, 80)]).filter(([, v]) => v));
@@ -70,7 +94,11 @@
   home.className = "home";
   home.href = "/";
   home.textContent = "Spain Tech Events";
-  document.querySelector("main").append(form, home);
+  const privacy = document.createElement("a");
+  privacy.className = "home privacy";
+  privacy.href = t("/privacidad/", "/en/privacy/");
+  privacy.textContent = t("Privacidad", "Privacy");
+  document.querySelector("main").append(form, home, privacy);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const typed = Object.fromEntries(["q", "lugar"].map((n) => [n, form.elements[n].value.trim()]).filter(([, v]) => v));

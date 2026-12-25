@@ -9,4 +9,5 @@ main { padding:max(12px,env(safe-area-inset-top)) env(safe-area-inset-right) max
 #search input::-webkit-search-cancel-button { display:none; }
 #search .button { grid-column:1/-1; }
 .home { display:block; width:fit-content; margin:20px auto 0; padding:12px; color:var(--soft); font-size:15px; }
+.home.privacy { margin-top:0; }
 @media (min-width:800px) { main { padding-block:clamp(16px,3.8vh,44px) 40px; } }

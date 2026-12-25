@@ -9,7 +9,7 @@
 //
 // With calendario=ID it gives that event as a calendar file: a phone offers to
 // save it, a computer downloads it.
-import { analytics, load, respond } from "./mcp.js";
+import { analytics, countOpened, load, respond } from "./mcp.js";
 import { eventsPage, eventsUrl } from "./_open.js";
 import { cardsUrl } from "./_show.js";
 import { capture } from "./_track.js";
@@ -75,7 +75,9 @@ export default {
       return new Response("GET only\n", { status: 405, headers: { Allow: "GET, HEAD", "Cache-Control": "no-store" } });
     const url = new URL(request.url), started = Date.now(), search = searchIn(url.searchParams);
     const salto = url.searchParams.get("salto") ?? "", offset = /^\d{1,4}$/.test(salto) ? Number(salto) : 0;
+    const privateVisit = url.searchParams.get("dnt") === "1" || request.headers.get("dnt") === "1" || request.headers.get("sec-gpc") === "1";
     const count = async (msg, body) => {
+      if (privateVisit) return;
       try { await capture(analytics(Object.fromEntries(request.headers), msg, body, started)); } catch (e) { console.error(e); }
     };
     // `private`, as the page: CloudFront's key leaves the query out.
@@ -83,7 +85,11 @@ export default {
     const forCards = url.searchParams.get("formato") === "json", dated = url.searchParams.get("calendario");
     try {
       const index = await load(url);
-      if (dated !== null) return calendar(index, dated);
+      if (dated !== null) {
+        const file = calendar(index, dated);
+        if (!privateVisit && file.ok && request.method === "GET") await countOpened("calendar_added", request, { event_id: dated });
+        return file;
+      }
       if (forCards) {
         const ids = url.searchParams.get("ids");
         if (ids) return cards({ structuredContent: byId(index, ids.slice(0, 11 * IDS_MAX)), asked: {} });

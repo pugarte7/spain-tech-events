@@ -435,3 +435,42 @@ test("meetup search answers, and a luma description read when the title does not
   assert.equal(plain.description, null);
   assert.ok(normalize(vague), "its description makes it tech");
 });
+
+test("dedupe: one evening counted from the welcome and from the first talk, and a conference named two ways", () => {
+  const owasp = { city: "Madrid", organizer: "OWASP Madrid" };
+  const page = normalize(raw({ ...owasp, source: "sarao", source_id: "s", url: "https://a.test/s2", title: "Seguridad en la era de la IA - Sesión 2 (OWASP Madrid)",
+    start: "2027-01-22T16:00:00+01:00", address: "Calle Manuel Tovar, 33, Madrid" }));
+  const group = (over) => normalize(raw({ ...owasp, source: "meetup", source_id: "m", url: "https://b.test/s2", title: "Seguridad en la era de la IA - Modo práctico (OWASP Madrid)",
+    start: "2027-01-22T17:00:00+01:00", address: "C. de Manuel Tovar 33, 28034 Madrid", ...over }));
+  assert.equal(dedupe([page, group()]).length, 1);
+  assert.equal(dedupe([page, group({ address: "Calle de Alcalá 45, Madrid" })]).length, 2, "another door");
+  assert.equal(dedupe([page, group({ organizer: "Hackers Madrid" })]).length, 2, "another organiser");
+  assert.equal(dedupe([page, group({ start: "2027-01-22T19:00:00+01:00" })]).length, 2, "a later session of the same day");
+  assert.equal(dedupe([page, group({ title: "Taller de lockpicking" })]).length, 2, "another talk in the same place");
+
+  const listed = (over) => normalize(raw({ source: "techconf", source_id: "t", url: "https://c.test/1", title: "Gen AI Summit 2027", city: "Valencia", start: "2027-04-13", ...over }));
+  const wiki = { source: "eventos.wiki", source_id: "w", url: "https://d.test/1", start: "2027-04-13T09:00:00+02:00" };
+  assert.equal(dedupe([listed(), listed({ ...wiki, title: "GenAI Summit EU 2027" })]).length, 1);
+  assert.equal(dedupe([listed(), listed({ ...wiki, title: "Data Summit EU 2027" })]).length, 2);
+});
+
+test("dedupe: one evening sold under three names, and one conference listed on two days", () => {
+  const sold = (n, first, over) => normalize(raw({ source: "eventbrite", source_id: n, url: `https://www.eventbrite.com/e/${n}`, organizer: undefined, city: "Madrid",
+    title: `${first} and Business Networking | Elevating Your Potential - Madrid`, address: "92 Calle de Hortaleza, 28004, Madrid", start: "2027-01-13T18:00:00+01:00", ...over }));
+  assert.equal(dedupe([sold("1", "Tech"), sold("2", "Blockchain"), sold("3", "Engineering")]).length, 1);
+  assert.equal(dedupe([sold("1", "Tech"), sold("2", "Blockchain", { address: "1 Gran Vía, 28013, Madrid" })]).length, 2);
+  assert.equal(dedupe([sold("1", "Tech"), sold("2", "Tech", { title: "Taller de robots" })]).length, 2);
+
+  const conf = (source, title, start, end) => normalize(raw({ source, source_id: source, url: `https://${source}.test/1`, title, city: "A Coruña", organizer: "Pintega Conf", start, end }));
+  const first = conf("techconf", "Píntega Conf 2027", "2027-04-09", "2027-04-10");
+  assert.equal(dedupe([first, conf("confwatch", "Píntega Conf 2027 — Píntega Conf '27", "2027-04-10", "2027-04-10")]).length, 1);
+  assert.equal(dedupe([first, conf("confwatch", "Píntega Conf 2027", "2027-10-10", "2027-10-10")]).length, 2, "an edition later in the year");
+});
+
+test("a date years away is not an upcoming event, and Spark is a tool only when it says so", () => {
+  const at = (start) => ({ start, date: start.slice(0, 10) });
+  assert.ok(upcoming(at("2028-06-01T19:00:00+02:00"), "2026-12-24"));
+  assert.ok(!upcoming(at("2030-05-10T19:00:00+02:00"), "2026-12-24"));
+  assert.ok(!normalize(raw({ title: "Spark social Madrid", description: "Grupo para quedar" })).topics.includes("data"));
+  assert.ok(normalize(raw({ title: "Apache Spark en producción", description: "Pipelines" })).topics.includes("data"));
+});

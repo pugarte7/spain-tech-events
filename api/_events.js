@@ -35,7 +35,7 @@ export function typeOf(text, fallback = "event") {
 // Coarse subjects, for browsing; the fine vocabulary is _classify.js KEYWORDS.
 const TOPICS = {
   ai: /\b(ai|ia|llms?|genai|gen ai|machine learning|ml|deep learning|agents?|agentes?|claude|openai|chatgpt|gpt|gemini|copilot|rag|mcp|inteligencia artificial|artificial intelligence|mlops|nlp|computer vision|vibe ?coding)\b/,
-  data: /\b(data|datos|analytics|big data|sql|dbt|databricks|snowflake|spark|kafka|power bi|business intelligence|tableau|data ?science|data engineering|postgres(ql)?)\b/,
+  data: /\b(data|datos|analytics|big data|sql|dbt|databricks|snowflake|apache spark|pyspark|spark (?:sql|streaming|meetup|summit)|kafka|power bi|business intelligence|tableau|data ?science|data engineering|postgres(ql)?)\b/,
   web: /\b(javascript|typescript|react|vue|angular|svelte|node(js)?|frontend|front-end|css|html|web ?dev|next\.?js|wordpress|drupal|shopify|woocommerce|php|laravel|symfony|django|rails)\b/,
   mobile: /\b(android|ios|swift|kotlin|flutter|react native|mobile)\b/,
   cloud: /\b(cloud|aws|azure|gcp|google cloud|kubernetes|k8s|docker|devops|sre|platform engineering|serverless|terraform|observability|cloud ?native|infra(structure)?)\b/,

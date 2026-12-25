@@ -14,7 +14,9 @@ let host = {
   site: "",           // same origin on the web, absolute in a chat
   more: null,         // () => Promise<tool result>
   save() {},
+  count() {},         // (step, about the event): what is counted, never who
 };
+const tally = (step, e, named) => host.count(step, { event_type: typeOf(e), ...(named && { event_id: e.id }) });
 const chosen = () => [...yes].map((id) => known.get(id)).filter(Boolean);
 const remaining = () => events.filter((e) => !yes.has(e.id) && !no.has(e.id));
 
@@ -150,6 +152,7 @@ function choose(kept, dx = 0, focus = "", keyboard = false) {
   moves.push({ id: e.id, kept, at, streak });
   (kept ? yes : no).add(e.id);
   host.save();
+  tally(kept ? "saved" : "passed", e);
   if (!calm) {
     el.classList.add("leaving");
     el.animate([{ transform: moved(dx), opacity: 1 }, { transform: moved((kept ? 1 : -1) * (el.offsetWidth + 32)), opacity: 0 }],
@@ -272,6 +275,8 @@ deck.addEventListener("click", (event) => {
 });
 document.addEventListener("click", (event) => {
   const anchor = event.target.closest("a[href]");
+  const step = anchor?.dataset.step, about = known.get(anchor?.closest("[data-id]")?.dataset.id);
+  if (step && about) tally(step, about, true);
   if (!anchor || !host.open) return;
   event.preventDefault();
   host.open(anchor.href).catch(() => { notice.textContent = t("El chat no ha podido abrir el enlace.", "The chat could not open the link."); });

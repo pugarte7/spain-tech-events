@@ -1,5 +1,8 @@
 // One event as a card of 358 by 640 px, and how its text is made to fit.
 
+// CloudFront forwards query parameters but strips the browser's privacy headers.
+const privacyQuery = () => navigator.doNotTrack === "1" || navigator.globalPrivacyControl ? "&dnt=1" : "";
+
 function calendar(e) {
   const { days, hours, long } = dates(e), [first, last] = days;
   const across = last && first.slice(0, 7) !== last.slice(0, 7);
@@ -46,7 +49,7 @@ function cardHtml(e) {
     <header>
       <div class="kind"><h2><span class="sr">${esc(kind)}</span>${pixelWord(kind)}</h2>${scene(drawing)}</div>
       <h3>${text(title)}</h3>
-      <div class="by"><p>${text(by)}</p>${web ? `<a class="web" ${link(web)}>Web ${art("link")}</a>` : ""}</div>
+      <div class="by"><p>${text(by)}</p>${web ? `<a class="web" data-step="page" ${link(web)}>Web ${art("link")}</a>` : ""}</div>
     </header>
     <div class="body">
       ${calendar(e)}
@@ -65,9 +68,9 @@ function savedItem(e, site) {
   const name = titleOf(e), where = e.online ? "Online" : place(e).city, know = warning(e);
   const date = text([where, when(e)].filter(Boolean).join(" · "))
     .replace(/(?:(?:desde las|from) )?\d\d:\d\d(?: (?:a|to) \d\d:\d\d)?/, '<span class="clock">$&</span>');
-  const signup = safe(e.register_url), calendar = `${site}/api/events?calendario=${e.id}`;
-  const action = (label, url, main = false) => `<a class="button${main ? " main" : ""}" ${link(url)} aria-label="${label}, ${esc(name)}">${label}</a>`;
-  return `<li>
+  const signup = safe(e.register_url), calendar = `${site}/api/events?calendario=${e.id}${privacyQuery()}`;
+  const action = (label, url, main = false) => `<a class="button${main ? " main" : ""}"${main ? ' data-step="signup"' : ""} ${link(url)} aria-label="${label}, ${esc(name)}">${label}</a>`;
+  return `<li data-id="${e.id}">
     <h3>${text(name)}</h3>
     <p class="when">${date}</p>
     ${know ? `<p class="warning">${esc(know)}</p>` : ""}${creditOf(e)}

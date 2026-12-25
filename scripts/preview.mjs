@@ -11,7 +11,8 @@ const { default: mcp } = await import("../api/mcp.js");
 const { default: events } = await import("../api/events.js");
 const root = fileURLToPath(new URL("../_site/public", import.meta.url));
 const types = { ".html":"text/html; charset=utf-8", ".js":"text/javascript", ".css":"text/css", ".png":"image/png",
-  ".jpg":"image/jpeg", ".woff2":"font/woff2", ".json":"application/json", ".txt":"text/plain", ".md":"text/markdown; charset=utf-8" };
+  ".jpg":"image/jpeg", ".woff2":"font/woff2", ".json":"application/json", ".txt":"text/plain; charset=utf-8",
+  ".xml":"application/xml; charset=utf-8", ".md":"text/markdown; charset=utf-8" };
 const server = createServer(async (req, res) => {
   try {
     const origin = "http://127.0.0.1:" + server.address().port;
@@ -30,7 +31,8 @@ const server = createServer(async (req, res) => {
     const mime = types[extname(path)];
     if (!mime || !path.startsWith(root + sep)) return res.writeHead(404).end();
     const data = await readFile(path);
-    res.writeHead(200, { "Content-Type": mime, "Cache-Control":"no-store", "X-Content-Type-Options":"nosniff" });
+    res.writeHead(200, { "Content-Type": mime, "Cache-Control":"no-store", "X-Content-Type-Options":"nosniff",
+      ...(pathname.startsWith("/api/v1/") && { "X-Robots-Tag":"noindex" }) });
     res.end(data);
   } catch (error) {
     if (!res.headersSent) res.writeHead(error.code === "ENOENT" ? 404 : 400);
