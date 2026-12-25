@@ -193,7 +193,7 @@ test("the streak counts one by one up to ×10, a new choice replaces the last on
   assert.deepEqual([shown.length, timers.size], [0, 0]);
 });
 
-test("saved events link to their own sign-up and calendar, without sending the list to a chat", () => {
+test("saved events link to their own page and calendar", () => {
   const navigator = {};
   const render = vm.runInNewContext(`${piece("pixels.js")}; ${piece("scenes.js")}; ${piece("words.js")}; ${piece("card.js")};
     (e, site = "", spanish = true) => { es = spanish; return { card: cardHtml(e), saved: savedItem(e, site) }; }`, { URL, navigator });
@@ -202,36 +202,75 @@ test("saved events link to their own sign-up and calendar, without sending the l
   assert.match(render(e).saved, /dnt=1/);
   delete navigator.doNotTrack;
   const { saved } = render(e);
-  assert.match(saved, /href="https:\/\/example\.com\/1\/form"[^>]+aria-label="Apuntarme, Noche de Python 1">Apuntarme<\/a>/);
+  assert.match(saved, /href="https:\/\/example\.com\/1\/form"[^>]+aria-label="Abrir la web, Noche de Python 1">Abrir la web<\/a>/);
   assert.match(saved, /href="\/api\/events\?calendario=ab00000001"[^>]+aria-label="Al calendario, Noche de Python 1">Al calendario<\/a>/);
   assert.match(saved, /Madrid.*11 abr.*18:00 a 20:00/);
   assert.match(saved, /Con requisitos para participar/);
   assert.match(saved, /Datos de Sarao, CC BY 4.0/);
   const chat = render(e, "https://spaintechevents.com", false).saved;
-  assert.match(chat, /aria-label="Sign up, Noche de Python 1">Sign up<\/a>/);
+  assert.match(chat, /aria-label="Open page, Noche de Python 1">Open page<\/a>/);
   assert.match(chat, /href="https:\/\/spaintechevents\.com\/api\/events\?calendario=ab00000001"[^>]+aria-label="Add to calendar, Noche de Python 1">Add to calendar<\/a>/);
   for (const register_url of [undefined, "", "javascript:void(0)", "https://user:pass@example.com/"]) {
     const view = render(event(2, { register_url, title: 'Python "en vivo" <b> & más' }));
     assert.match(view.card, /href="https:\/\/example\.com\/2"/, "Web can still use the event page");
-    assert.doesNotMatch(view.saved, /Apuntarme|example\.com|javascript:|<b>/);
+    assert.match(view.saved, /data-step="page" href="https:\/\/example\.com\/2"/, "and so can the saved list");
+    assert.doesNotMatch(view.saved, /javascript:|user:pass|<b>/);
     assert.match(view.saved, /aria-label="Al calendario, Python &#34;en vivo&#34; &#60;b&#62; &#38; más"/);
-    assert.equal(view.saved.match(/<a /g).length, 1);
+    assert.equal(view.saved.match(/<a /g).length, 2);
   }
-  assert.doesNotMatch(appHtml() + readFileSync("web/cards.js", "utf8"), /ui\/message|sendFollowUpMessage|clipboard|Apúntame a est|Sign me up for/);
+});
+
+test("the saved list goes to the agent as a message in the chat, with ids and never a title", async () => {
+  const sent = [], listeners = {}, node = () => ({ getBoundingClientRect: () => ({ height: 1 }) });
+  const run = (can, more = {}) => {
+    sent.length = 0;
+    const frame = { postMessage: (m) => sent.push(m) };
+    const world = { crypto, URL, Promise, setTimeout, clearTimeout, console, navigator: { clipboard: { writeText: async (words) => sent.push({ copied: words }) } },
+      ResizeObserver: class { observe() {} disconnect() {} }, addEventListener: (name, fn) => { listeners[name] = fn; }, window: { parent: frame, ...more } };
+    const host = vm.runInNewContext(`const ID = /^[0-9a-f]{10}$/, root = { hasAttribute: () => false }, $ = () => (${node})();
+      let es = true, host = {}, asked = {}, context = {}, result = {}, yes = new Set(["ab00000001"]);
+      const t = (a, b) => (es ? a : b), render = () => {}, setHigh = () => {}, privacyQuery = () => "", present = () => {}, stop = () => {}, clear = () => {};
+      ${piece("chat.js")}; () => host`, world);
+    const [hello] = sent.splice(0);
+    listeners.message({ origin: "x", data: { jsonrpc: "2.0", id: hello.id, result: { hostCapabilities: can, hostContext: {} } } });
+    sent.length = 0;
+    return host();
+  };
+  const answer = (error) => { const { id } = sent.at(-1); listeners.message({ origin: "x", data: { jsonrpc: "2.0", id, ...(error ? { error: {} } : { result: {} }) } }); };
+  let host = run({ message: {} });
+  const words = host.message(["ab00000001", "ab00000002"]);
+  assert.match(words, /^Apúntame a estos eventos de Spain Tech Events: ab00000001, ab00000002\. .*envíala solo cuando te diga que sí\.$/);
+  assert.match(host.message(["ab00000001"]), /^Apúntame a este evento /);
+  let how = host.hand(words);
+  assert.deepEqual(JSON.parse(JSON.stringify([sent[0].method, sent[0].params])), ["ui/message", { role: "user", content: [{ type: "text", text: words }] }]);
+  answer();
+  assert.equal(await how, "sent");
+  how = host.hand(words);
+  answer(true);
+  await assert.rejects(how, /refused/, "the view then shows the text to copy");
+  host = run({}, { openai: { sendFollowUpMessage: async (m) => sent.push(m) } });
+  assert.equal(await host.hand(words), "sent");
+  assert.equal(sent[0].prompt, words);
+  host = run({});
+  assert.equal(await host.hand(words), "copied");
+  assert.equal(sent[0].copied, words);
+  assert.match(readFileSync("web/cards.js", "utf8"), /\/api\/events\?apuntar=\$\{ids\.join\(","\)\}/, "on the site it is an address that any agent can open");
 });
 
 test("the agent can still offer sign-up in a text conversation and must ask before submitting", async () => {
   const { structuredContent: out } = await call({ query: "python" });
-  assert.match(out.message, /te ayudo a apuntarte/);
-  assert.match(out.show_as, /offer to sign them up/);
+  assert.match(out.message, /Te preparo la inscripción y no envío nada sin tu sí\./);
+  assert.match(out.show_as, /offers to sign the person up/);
+  const drawn = (await call({ query: "python" }, {}, { "io.modelcontextprotocol/clientInfo": { name: "claude-ai" } })).structuredContent;
+  assert.match(drawn.show_as, /offer in it to sign them up/);
   const guide = (await handle(index, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "registration_guide", arguments: { client: "Claude Code" } } }, env)).result.structuredContent;
   assert.match(JSON.stringify(guide), /First the person's own Chrome/);
   assert.match(JSON.stringify(guide), /paid \(and the price\), full, closed or by invitation only/);
-  // An agent once took the person's details for the yes. The answer it always reads says which yes counts.
+  // Agents took the person's details, and "I accept the terms", for the yes. The answer they always read says which yes counts.
   const soon = { ...index, events: index.events.map((e) => ({ ...e, register_url: undefined })) };
   const form = (await handle(soon, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "event_registration", arguments: { id: "ab00000002" } } }, env)).result.structuredContent;
   assert.equal(Object.keys(form)[0], "before_sending");
-  assert.match(form.before_sending, /giving you their details, is not that yes/);
+  assert.match(form.before_sending, /giving you their details, or accepting the terms or the photos, is not that yes/);
 });
 
 test("the deployed function carries every file the view reads", () => {

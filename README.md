@@ -1,8 +1,9 @@
 # spain-tech-events
 
 Spain Tech Events is an MCP server for finding tech events, communities and open
-calls for speakers in Spain. Your agent can check registration details and take
-you to the organiser's page. The server requires no account or API key.
+calls for speakers in Spain, and for signing up to them. You pick the events, and your
+agent fills in each form with what it knows of you, shows it to you and sends it when you
+say yes. The server requires no account or API key.
 
 Paste `https://spaintechevents.com/mcp` into your agent's chat and ask. There is
 nothing to install and no connector to add. Opened as a page, the link tells any agent
@@ -19,8 +20,9 @@ and the pieces in `api/_cards/` make the one document behind both, the view in t
 the page. `combo.js` and `combo.css` hold the effect of each choice and nothing else, so
 another one can take their place.
 
-The person saves events with a swipe and asks the agent to sign them up. The view sends the
-chat only the ids. Nothing is submitted without an explicit yes.
+The person saves events with a swipe and presses "Apúntame a estos". The view sends the chat
+only the ids. On the site the button copies an address, `/api/events?apuntar=ID,ID`, which any
+agent can open to read what each sign-up asks. Nothing is submitted without an explicit yes.
 
 An agent that takes MCP servers can also keep the tools for later conversations, over
 Streamable HTTP. The [agent skill](skills/spain-tech-events/SKILL.md) has the command
@@ -107,8 +109,20 @@ Canarian venues. Price and sign-up status can be unknown. Confirm details at the
 | `registration_guide` | The procedure and the notes an agent keeps for the person |
 | `list_filters` | Available filters, live counts, source health and community coverage |
 
-The agent signs the person up with its own browser, after they say yes. The server stores
-nothing about them.
+The agent signs the person up in a browser, after they say yes. The server never sends a
+sign-up and stores nothing about the person. The agent writes the answers from the person's
+notes, their CV or profile and the event's description, open questions such as "why do you want
+to come?" included. It asks once for what is missing and keeps the answer for the next form.
+Consents, dietary needs, age, gender and ID numbers are the person's to answer, and an ID number
+stays out of the notes unless they ask to keep it. In the person's own Chrome, with their
+permission, it uses the sessions they have open. How far it gets depends on the site:
+
+| Sign-up on | What the agent does | What is left to the person |
+|---|---|---|
+| Luma | Fills in the form, open questions included. With no browser, gives a link with the name and email already written | Say yes, and pay if there is a price |
+| Google Forms and similar | Fills in the form, open questions included | Say yes |
+| Eventbrite | Picks the ticket and stops at a CAPTCHA, which comes before the form | Solve the CAPTCHA, then say yes to the form |
+| Meetup and other sites with accounts | Uses the session open in the person's Chrome | Say yes. Sign in, or create the account, only if no session is open |
 
 Each line shows the parameters for one `tools/call` request.
 

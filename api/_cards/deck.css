@@ -101,10 +101,14 @@ main { overflow-x:clip; padding:12px 0 max(12px,env(safe-area-inset-bottom)); }
 #list .links a { flex:1; padding-inline:8px; text-decoration:none; white-space:nowrap; }
 .empty { margin:auto var(--side); text-align:center; text-wrap:balance; }
 .empty .heart { width:42px; margin:0 auto 20px; color:var(--ink); }
-.actions { flex:none; display:grid; padding:16px var(--side); }
+.actions { flex:none; display:grid; gap:8px; padding:16px var(--side); }
+.actions .done { display:grid; place-content:center; min-height:46px; font-weight:600; text-align:center; text-wrap:balance; }
+.actions .done:focus { outline:none; }
+.actions textarea { width:100%; padding:10px 12px; border:2px solid; border-radius:14px; background:var(--paper); color:inherit; font:inherit; resize:none; user-select:text; -webkit-user-select:text; }
 ol + .actions { border-top:1px solid var(--hairline); }
-.button { justify-content:center; padding:10px 18px; border:2px solid; border-radius:30px; transition:transform 160ms cubic-bezier(.23,1,.32,1); }
+.button { justify-content:center; padding:10px 18px; border:2px solid; border-radius:30px; transition:transform 160ms cubic-bezier(.23,1,.32,1), opacity 160ms ease; }
 .button.main { background:var(--blue); }
+.button:disabled { opacity:.6; cursor:default; }
 .button:active { transform:scale(.97); transition-duration:100ms; }
 /* Nothing moves with the keyboard. The id wins over the press in card.css, which comes later. */
 #deck .choices button:focus-visible .key, .button:focus-visible { transform:none; transition:none; }

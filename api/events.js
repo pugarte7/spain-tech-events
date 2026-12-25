@@ -7,10 +7,13 @@
 // With formato=json it gives the same search to the cards at /tarjetas/ (web/cards.js),
 // twenty at a time, and with ids=… the events of a link that a chat made.
 //
+// With apuntar=ID,ID it says how to sign up for those events, as event_registration does,
+// for an agent that has only the link.
+//
 // With calendario=ID it gives that event as a calendar file: a phone offers to
 // save it, a computer downloads it.
 import { analytics, countOpened, load, respond } from "./mcp.js";
-import { eventsPage, eventsUrl } from "./_open.js";
+import { eventsPage, eventsUrl, signupPage } from "./_open.js";
 import { cardsUrl } from "./_show.js";
 import { capture } from "./_track.js";
 import { EVENT_ID, findEvents } from "./_discovery.js";
@@ -18,7 +21,7 @@ import { TOPIC_NAMES, TYPE_NAMES, norm } from "./_events.js";
 import { invite } from "../web/calendar.js";
 
 export const LINK_CLIENT = "ste-link", CARDS_CLIENT = "ste-cards";
-const PER_PAGE = 30, CARDS_PER_PAGE = 20, IDS_MAX = 50;
+const PER_PAGE = 30, CARDS_PER_PAGE = 20, IDS_MAX = 50, SIGNUPS_MAX = 10;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ONLINE = /^(online|on line|en linea|remoto|virtual)$/, SPAIN = /^(espana|spain|toda espana)$/;
 const YES = /^(si|yes|true|1)$/;
@@ -52,7 +55,7 @@ function argumentsOf(search) {
     ...(search.tipo && { type: search.tipo }), ...(search.gratis && { free: "true" }),
     ...(search.desde && { from: search.desde }), ...(search.hasta && { to: search.hasta }) };
 }
-const call = (client, args) => ({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "find_events", arguments: args,
+const call = (client, args, name = "find_events", id = 1) => ({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args,
   _meta: { "io.modelcontextprotocol/clientInfo": { name: client, version: "1" } } } });
 
 // A chat's link names its events, so a newer index never changes which ones it shows.
@@ -60,6 +63,18 @@ function byId(index, ids) {
   const wanted = [...new Set(ids.split(","))].filter((id) => EVENT_ID.test(id)).slice(0, IDS_MAX);
   const events = wanted.flatMap((id) => findEvents(index, { id }).events);
   return { events, total: events.length, gone: wanted.length - events.length, generated_at: index.generated_at };
+}
+
+// The events and what each form asks. One request reads a few live forms (respond), and the rest say where theirs is.
+async function signups(index, ids) {
+  const { events, gone } = byId(index, ids);
+  const shown = events.slice(0, SIGNUPS_MAX);
+  const msg = shown.map((e, i) => call(LINK_CLIENT, { id: e.id }, "event_registration", i + 1));
+  const body = shown.length ? await respond(index, msg) : [];
+  return { msg, body, gone, forms: shown.map((event, i) => {
+    const { isError, structuredContent } = body[i]?.result ?? {};
+    return { event, form: isError ? null : structuredContent };
+  }) };
 }
 
 function calendar(index, id) {
@@ -83,7 +98,8 @@ export default {
     };
     // `private`, as the page: CloudFront's key leaves the query out.
     const cards = (answer, status = 200) => Response.json(answer, { status, headers: { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" } });
-    const forCards = url.searchParams.get("formato") === "json", dated = url.searchParams.get("calendario");
+    const forCards = url.searchParams.get("formato") === "json", dated = url.searchParams.get("calendario"),
+      picked = url.searchParams.get("apuntar");
     try {
       const index = await load(url);
       if (dated !== null) {
@@ -99,6 +115,12 @@ export default {
         const body = await respond(index, msg, { cards: true });
         await count(msg, body);
         return cards({ isError: body.result?.isError, structuredContent: body.result?.structuredContent, asked });
+      }
+      if (picked !== null) {
+        const { msg, body, gone, forms } = await signups(index, picked.slice(0, 11 * IDS_MAX));
+        const reply = signupPage(url.origin, forms, { gone, note: forms.length || gone ? "" : "Falta el id de un evento. Está en la dirección de «Apuntarse» de cada evento de una búsqueda." });
+        if (msg.length) await count(msg, body);
+        return reply;
       }
       const msg = call(LINK_CLIENT, { ...argumentsOf(search), limit: String(PER_PAGE), ...(offset && { offset: String(offset) }) });
       const body = await respond(index, msg);

@@ -30,13 +30,15 @@ export function showsCards({ capabilities, name, headers = {} } = {}) {
 
 const NEXT = "Another subject, place, date or price is another search, and its events open as cards too.";
 export const SHOW_CARDS = "The person already sees these events as cards in the chat. Every search opens them by itself, so there is " +
-  "nothing to offer or ask about them, and no list to write beside them: a sentence is enough. From the cards the person can save " +
-  `events, open sign-up links and add them to their calendar. ${NEXT} If they say they see no cards, list the events as text with their links.`;
-export const SHOW_TEXT = "A chat that draws MCP Apps already shows these events as cards, by itself. There a sentence is enough, with no list " +
-  `beside them and nothing to ask about them. ${NEXT} In a chat that shows only text, or when in doubt, \`message\` is a short numbered list ready to send, with each event's link, and it opens ` +
+  "no list to write beside them and nothing to ask about them. Write one sentence, and offer in it to sign them up for the ones " +
+  "they like: you fill in each form, show it to them and send it when they say yes. They save events in the cards and press the " +
+  "button under Saved (Guardados), which writes you their ids, or tell you which ones. Then call event_registration with each id. " +
+  `${NEXT} If they say they see no cards, list the events as text with their links.`;
+export const SHOW_TEXT = "A chat that draws MCP Apps already shows these events as cards, by itself. There write one sentence that offers to sign the person " +
+  `up for the ones they like, with no list beside the cards and nothing to ask about them. ${NEXT} In a chat that shows only text, or when in doubt, \`message\` is a short numbered list ready to send, with each event's link, and it opens ` +
   "with a link to the same events as cards on our site, where the person can choose with a finger and nothing is installed. " +
   "It is in Spanish: translate it if the person writes in another language, and keep names and links as they are. When the person " +
-  "answers with numbers, they are positions in `events`, counted from `offset`: offer to sign them up, with registration_guide. The " +
+  "answers with numbers, they are positions in `events`, counted from `offset`: sign them up, with registration_guide. The " +
   "message has the first five and `events` has the rest.";
 
 // --- The words of an event ----------------------------------------------------------
@@ -105,6 +107,7 @@ const line = (text, most) => {
   return clean.length > most ? clean.slice(0, most - 1).trimEnd() + "…" : clean;
 };
 const credit = (names) => (names.length ? `${names.length === 1 ? "Fuente" : "Fuentes"}: ${names.join(", ")}` : null);
+export const OFFER = "Te preparo la inscripción y no envío nada sin tu sí.";
 /** `near`: nothing met the whole search, and these are the closest. */
 export function textMessage(events, { total, first = 1, link, near }) {
   const shown = events.slice(0, PER_MESSAGE), last = first + shown.length - 1;
@@ -114,10 +117,10 @@ export function textMessage(events, { total, first = 1, link, near }) {
     e.register_url ?? e.url].join("\n"));
   const credits = [...new Map(shown.flatMap((e) => e.credits ?? []).map((c) => [c.name, `${c.name} (${c.url})`])).values()];
   if (near) return [`No hay ningún evento que cumpla todo. Puedes ver los más parecidos en tarjetas: ${link.url}`, ...list, credit(credits),
-    "¿Te interesa alguno? Puedo ayudarte a apuntarte."].filter(Boolean).join("\n\n");
+    `¿Te interesa alguno? ${OFFER}`].filter(Boolean).join("\n\n");
   const which = link.all || events.length === total ? "verlos" : `ver ${events.length}`;
   return [total > 1 ? `${count} Puedes ${which} en tarjetas y quedarte con los que te interesen: ${link.url}` : count,
     ...(total > shown.length ? [first === 1 ? `Los ${shown.length} primeros:` : `Del ${first} al ${last}:`] : []), ...list,
     credit(credits),
-    total === 1 ? "¿Te interesa? Puedo ayudarte a apuntarte." : `Dime los números de los que te interesen y te ayudo a apuntarte.${last < total ? " Si quieres ver más, pídemelos." : ""}`].filter(Boolean).join("\n\n");
+    total === 1 ? `¿Te interesa? ${OFFER}` : `Dime los números de los que te interesen. ${OFFER}${last < total ? " Si quieres ver más, pídemelos." : ""}`].filter(Boolean).join("\n\n");
 }

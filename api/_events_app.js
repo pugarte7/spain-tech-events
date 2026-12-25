@@ -6,8 +6,8 @@
 import { readFileSync } from "node:fs";
 import { APP_HOST, appToken } from "./_track.js";
 
-export const APP_URI = "ui://events/cards-v5.html";
-const READABLE = new Set([APP_URI, "ui://events/cards-v1.html", "ui://events/cards-v2.html", "ui://events/cards-v3.html", "ui://events/cards-v4.html"]);
+export const APP_URI = "ui://events/cards-v6.html";
+const READABLE = new Set([APP_URI, "ui://events/cards-v1.html", "ui://events/cards-v2.html", "ui://events/cards-v3.html", "ui://events/cards-v4.html", "ui://events/cards-v5.html"]);
 const MIME = "text/html;profile=mcp-app";
 
 // What find_events and the list of resources say about it. No ui.domain: some

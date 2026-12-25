@@ -16,7 +16,7 @@ const base = { type: "meetup", topics: ["ai"], keywords: ["ai"], city: "Madrid",
   organizer: "Grupo", source: "luma", first_seen: day(-3), last_seen: day(0) };
 const made = Array.from({ length: 32 }, (_, i) => ({ ...base, id: `aaaaaaaa${String(i).padStart(2, "0")}`, title: `Evento ${i} <script>x</script>`,
   organizer: `Grupo ${i}`, date: day(i + 1), start: `${day(i + 1)}T18:00:00+01:00`, url: `https://example.com/${i}`,
-  register_url: i ? `https://example.com/${i}/apuntarse` : "javascript:alert(1)", ...(i === 1 ? { free: true, registration: "waitlist" } : {}) }));
+  register_url: ["javascript:alert(1)", , "https://luma.com/tres", "https://www.meetup.com/x/events/1/"][i] ?? `https://example.com/${i}/apuntarse`, ...(i === 1 ? { free: true, registration: "waitlist" } : {}) }));
 const index = { version: 3, generated_at: new Date().toISOString(), events: made, communities: [], sources: {} };
 
 const open = async (server, path, headers) => {
@@ -75,12 +75,34 @@ test("a search opened as a page brings its cards for a chat that draws HTML, and
   const piece = code.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n));
   assert.match(piece, /^<style>[^]*<div class="ste">\n(?:<a [^\n]*<\/a>\n){9}<\/div>$/, "eight events and the way to all of them");
   assert.match(piece, /<a href="https:\/\/spaintechevents\.com\/tarjetas\/\?q=evento&amp;lugar=madrid"[^>]*><i>32 eventos<\/i><b>Verlos todos<\/b><\/a>\n<\/div>$/);
-  assert.match(piece, /<a href="https:\/\/example\.com\/1\/apuntarse"[^>]*><i>Meetup<\/i><b>Evento 1 &lt;script&gt;x&lt;\/script&gt;<\/b><span>[^<]*18:00<\/span><span>Madrid<\/span><em>Gratis, con lista de espera<\/em>/);
+  assert.match(piece, /<a href="https:\/\/example\.com\/1\/apuntarse"[^>]*><i>2\. Meetup<\/i><b>Evento 1 &lt;script&gt;x&lt;\/script&gt;<\/b><span>[^<]*18:00<\/span><span>Madrid<\/span><em>Gratis, con lista de espera<\/em>/);
   // An agent copies it word by word into a chat: short, with nothing to run and nothing to load.
   assert.ok(piece.length < 6000, `${piece.length} letters`);
   assert.doesNotMatch(piece, /<script|javascript:|url\(|@import|<(?:img|link|iframe)/i);
   assert.ok(html.indexOf(`>${SITE}/tarjetas/?q=evento`) < html.indexOf("<ol start"));
   assert.doesNotMatch(inlineCards(made.slice(2, 4), { total: 2, all: "" }), /Verlos todos/);
+});
+
+test("an agent with only the link reads how to sign up for the events the person picked", async (t) => {
+  const asked = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (!String(url).startsWith("https://api.lu.ma/")) return Response.json(index);
+    asked.push(String(url));
+    return Response.json({ kind: "event", data: { ticket_info: { is_free: true, require_approval: true }, registration_questions: [{ id: "q", label: "¿Por qué <b>vienes</b>?", question_type: "text", required: true },
+      { id: "s", label: "Talla de camiseta", question_type: "text", required: false },
+      { id: "n", label: "Newsletter", question_type: "agree-check", required: false }] } });
+  });
+  const [, list] = await open(events, "/api/events?q=evento&lugar=madrid");
+  assert.ok(list.includes(`Apuntarse: <a href="${SITE}/api/events?apuntar=aaaaaaaa02">`), "each event of a search has its address");
+  const [response, html] = await open(events, "/api/events?apuntar=aaaaaaaa02,aaaaaaaa03,ffffffffff");
+  assert.deepEqual([response.status, response.headers.get("cache-control"), asked.length], [200, "private, no-store", 1]);
+  assert.match(html, /<h1>Apuntarse a 2 eventos<\/h1>\n<p>Un evento ya no está en la lista/);
+  assert.match(html, /La envía si entonces dice que la envíe: pedir que la apunten, dar sus datos o aceptar las condiciones y las fotos no es ese sí\./);
+  assert.match(html, /Inscripción: <a href="https:\/\/luma\.com\/tres">/);
+  assert.match(html, /<li>Nombre<\/li>\n<li>Correo<\/li>\n<li>¿Por qué &#60;b&#62;vienes&#60;\/b&#62;\?<\/li>\n<li>Talla de camiseta \(opcional\)\. Lo contesta la persona\.<\/li>\n<li>Newsletter \(opcional\)\. Se deja sin marcar\.<\/li>/);
+  assert.match(html, /También las abiertas, como por qué quiere ir o en qué trabaja\.[^<]+No inventa datos\./);
+  assert.match(html, /Meetup pide una cuenta\. En el Chrome de la persona se usa la sesión que ya tiene abierta/);
+  for (const path of ["/api/events?apuntar=", "/api/events?apuntar=nada"]) assert.match((await open(events, path))[1], /Falta el id de un evento/);
 });
 
 test("the cards an agent draws have the names and colours of ours", () => {
