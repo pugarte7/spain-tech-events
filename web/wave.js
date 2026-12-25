@@ -108,11 +108,13 @@ function play() {
   const letters = measure(ctx, box, size, parseFloat(css.letterSpacing) || 0);
   if (!letters.length) return;
 
+  const bounceStart = 354;
+  const bounceDuration = 122;
   function draw(time) {
     ctx.clearRect(0, -top, canvas.width/scale, canvas.height/scale);
     for (const letter of letters) {
       const age = time - letter.start;
-      const jump = arc((age - 112)/242) + .22 * arc((age - 354)/122);
+      const jump = arc((age - 112)/242) + .22 * arc((age - bounceStart)/bounceDuration);
       const y = letter.baseline - letter.height * jump;
       const form = part((age - 115)/75);
       if (form < 1) {
@@ -135,9 +137,7 @@ function play() {
     resize.disconnect();
     motion.disconnect();
     title.removeEventListener("pointerdown", finish);
-    title.removeEventListener("animationend", finish);
-    title.removeEventListener("animationcancel", finish);
-    title.classList.remove("entering");
+    title.style.removeProperty("--reveal");
     canvas.remove();
   }
   const resize = new ResizeObserver(([{ contentRect }]) => {
@@ -150,19 +150,22 @@ function play() {
   resize.observe(title);
   motion.observe(setup, { attributes: true, attributeFilter: ["class"] });
   title.addEventListener("pointerdown", finish);
-  title.addEventListener("animationend", finish);
-  title.addEventListener("animationcancel", finish);
-  title.style.setProperty("--wave", duration + "ms");
   title.append(canvas);
-  title.classList.add("entering");
+
+  const settled = letters.at(-1).start + bounceStart + bounceDuration;
   const start = performance.now();
   function tick(now) {
-    if (now - start >= duration) {
-      // The final 200 ms belong to the underline on the real text.
-      canvas.remove();
+    const time = now - start;
+    if (time >= duration) {
+      finish();
       return;
     }
-    try { draw(now - start); }
+    // Crossfade after the last bounce, leaving the final frame on real text.
+    if (time > settled) {
+      const t = part((time - settled) / 100);
+      title.style.setProperty("--reveal", t * t * (3 - 2 * t));
+    }
+    try { draw(time); }
     catch { finish(); return; }
     frame = requestAnimationFrame(tick);
   }

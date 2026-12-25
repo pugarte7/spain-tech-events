@@ -144,21 +144,13 @@ main { width: 100%; flex: 1 }
 
 /* The real text keeps its place under the temporary layer of pixels. */
 #title { position:relative; margin:min(24px,var(--gap)) auto 0; font:400 clamp(38px,5.2vw,68px)/1.14 var(--display);
-  letter-spacing:-.032em; white-space-collapse:preserve }
-#title:has(canvas) > span { color:transparent }
-#title canvas { position:absolute; left:0; pointer-events:none; user-select:none; max-width:none }
-#subject { isolation:isolate; display:inline-block; position:relative }
-#country { display:inline-block }
-#subject::after { content: ""; z-index: -1; position: absolute; inset: auto -.04em .04em -.02em; height: .16em;
-  background: var(--yellow); border-radius: 70% 48% 58% 38%; rotate: -2deg;
-  clip-path: polygon(0 40%,6% 12%,47% 3%,73% 10%,95% 16%,100% 30%,97% 60%,100% 81%,70% 72%,36% 88%,16% 88%,1% 100%,4% 78%) }
-@media (prefers-reduced-motion:no-preference) {
-  .entering #subject::after { animation:underline 200ms var(--ease) var(--wave) backwards }
-  @keyframes underline {
-    from { transform:translateX(-49.5%) scaleX(.01); opacity:0 }
-    8% { opacity:1 }
-  }
-}
+  letter-spacing:-.032em; white-space-collapse:preserve; isolation:isolate; --reveal:0 }
+/* Add the two fading layers without dimming the ink where they overlap. */
+#title > span { mix-blend-mode:plus-lighter }
+#title:has(canvas) > span { opacity:var(--reveal) }
+#title canvas { opacity:calc(1 - var(--reveal)); z-index:-1;
+  position:absolute; left:0; pointer-events:none; user-select:none; max-width:none }
+#subject,#country { display:inline-block }
 .lead,.facts { width:var(--column); margin-inline:auto }
 .lead { margin-top:var(--gap); font-size:clamp(17px,2vw,21px); text-wrap:balance }
 #free { display:inline-block }
