@@ -156,7 +156,7 @@ function choose(kept, dx = 0, focus = "", keyboard = false) {
       { duration: 185, easing: "cubic-bezier(.32,.72,0,1)" }).onfinish = () => el.classList.remove("leaving");
   }
   render(focus); // the next card takes the finger from this moment
-  combo.play(streak, { kept, calm, type: typeOf(e) });
+  combo.play(streak, { kept, calm });
   const [now] = remaining();
   notice.textContent = `${kept ? t("Guardado", "Saved") : t("Descartado", "Passed")}. ${now ? titleOf(now) : t("Fin de los eventos.", "No more events.")}`;
 }

@@ -21,7 +21,6 @@ test("the setup page has one MCP link, one rotating agent slot and a discoverabl
   assert.ok(!readdirSync(output).includes("shared"));
   const html = read("index.html");
   const url = "https://spaintechevents.com/mcp";
-  assert.equal(html.split(url).length,2);
   assert.doesNotMatch(html, /role="tab|mcp add|mcpServers/);
   const [lead, rest] = html.split('<div class="connect">');
   const clients = [...lead.matchAll(/<img src="\/agents\/[^"]+" alt="([^"]+)"/g)].map(m => m[1]);
@@ -45,6 +44,7 @@ test("the setup page has one MCP link, one rotating agent slot and a discoverabl
     assert.match(footer, /href="https:\/\/digest.hackbarna.com\/">HackBarna Digest<\/a>/);
     assert.match(footer, /spain-tech-events#sources"/);
     assert.equal(page.split(url).length, 2);
+    assert.ok(page.includes(`<code id="address" data-copy="${url}">spaintechevents.com/mcp</code>`));
   }
   assert.doesNotMatch(html, /<article|id="(agenda|filters|results)"|type="search"/);
   assert.match(html, /data-stars/);

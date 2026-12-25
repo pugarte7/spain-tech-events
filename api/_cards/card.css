@@ -5,7 +5,7 @@
   --body:calc(16px - 1px * var(--tight));
   --small:calc(14px - 1px * var(--tight));
   --line:calc(22px - 3px * var(--tight));
-  --button:calc(76px - 12px * var(--tight));
+  --button:calc(66px - 2px * var(--tight));
   width:100%;
   height:var(--high);
   display:flex;
@@ -113,6 +113,7 @@
 }
 .more::after { content:""; position:absolute; inset:0; }
 .credit { margin-top:6px; color:var(--soft); font-size:13px; line-height:17px; }
+.body > .credit { margin-top:0; } /* alone, it has the same gap as the rest */
 .facts {
   display:flex;
   justify-content:space-between;
@@ -142,23 +143,39 @@
 .brief .address { font-size:16px; }
 .brief .facts { padding-block:20px; border-bottom:1px solid var(--hairline); }
 .brief .facts dd { font-size:17px; }
-.choices { display:flex; justify-content:center; gap:40px; }
-.choices button {
-  -webkit-tap-highlight-color:transparent;
+.choices { display:flex; justify-content:center; gap:48px; }
+.choices button { -webkit-tap-highlight-color:transparent; width:80px; height:var(--button); }
+/* A key in three layers with stepped corners: its dark edge, its side and its face. */
+.key {
+  --corner:polygon(0 11px,5px 11px,5px 5px,11px 5px,11px 0,calc(100% - 11px) 0,calc(100% - 11px) 5px,calc(100% - 5px) 5px,calc(100% - 5px) 11px,100% 11px,
+    100% calc(100% - 11px),calc(100% - 5px) calc(100% - 11px),calc(100% - 5px) calc(100% - 5px),calc(100% - 11px) calc(100% - 5px),calc(100% - 11px) 100%,
+    11px 100%,11px calc(100% - 5px),5px calc(100% - 5px),5px calc(100% - 11px),0 calc(100% - 11px));
+  position:relative;
   display:grid;
   place-items:center;
-  width:var(--button);
-  height:var(--button);
-  border:3px solid var(--ink);
-  border-radius:50%;
-  background:white;
+  height:100%;
+  background:var(--ink);
+  clip-path:var(--corner);
   transition:transform 160ms cubic-bezier(.23,1,.32,1);
 }
-.choices .keep { background:var(--blue); }
-.choices .cross { width:29px; }
-.choices .heart { width:36px; }
-.choices button:active { transform:scale(.97); transition-duration:100ms; background:var(--paper); }
-.choices .keep:active { background:#00bce9; }
+.key::before, .key::after { content:""; position:absolute; inset:3px; clip-path:var(--corner); }
+.key::before { background:var(--side-ink); }
+.key::after { bottom:10px; background:var(--face); box-shadow:inset 0 5px #ffffff63, inset 0 -4px #2c17202c; }
+.key svg {
+  position:relative;
+  z-index:1;
+  width:45px;
+  margin-bottom:6px;
+  overflow:visible;
+  shape-rendering:crispEdges;
+  fill:#fffdf4;
+  stroke:var(--ink);
+  stroke-width:1.64;
+  paint-order:stroke;
+}
+.pass .key { --face:#ff545a; --side-ink:#941c32; }
+.keep .key { --face:#23d992; --side-ink:#0a7755; }
+.choices button:active .key { transform:translateY(2px) scale(.97); transition-duration:100ms; filter:brightness(.92); }
 .reading { flex:1; display:flex; flex-direction:column; min-height:0; padding:var(--side); }
 .whole {
   flex:1;
@@ -191,6 +208,6 @@
 }
 @media (hover:hover) and (pointer:fine) {
   .web:hover, .more:hover { text-decoration-thickness:2px; }
-  .choices button:hover:not(:active) { transform:translateY(-2px); }
+  .choices button:hover:not(:active) .key { transform:translateY(-2px); }
   .back:hover { background:var(--paper); }
 }
