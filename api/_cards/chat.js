@@ -11,6 +11,16 @@ if (!root.hasAttribute("data-page") && window.parent !== window) {
     waiting.set(id, (reply) => { clearTimeout(timer); reply.error || reply.result?.isError ? reject(new Error("refused")) : resolve(reply.result); });
     send({ id, method, params });
   });
+  // One random number for this view, gone with it. The token is empty outside production.
+  const token = "__COUNT_TOKEN__", view = `view_${hello}`;
+  function count(step, about) {
+    if (!token || privacyQuery()) return;
+    fetch("https://eu.i.posthog.com/batch/", { method: "POST", credentials: "omit", referrerPolicy: "no-referrer", keepalive: true,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ api_key: token, batch: [{ event: "card_step", distinct_id: view,
+        properties: { step, surface: "chat", $mcp_server_name: "spain-tech-events", ...about, $geoip_disable: true, $process_person_profile: false } }] }),
+    }).catch(() => {});
+  }
   const main = $("main");
   const size = new ResizeObserver(() => {
     if (!context.containerDimensions?.height) send({ method: "ui/notifications/size-changed", params: { height: Math.ceil(main.getBoundingClientRect().height) } });
@@ -18,7 +28,7 @@ if (!root.hasAttribute("data-page") && window.parent !== window) {
   const room = () => setHigh(context.containerDimensions?.height ?? context.containerDimensions?.maxHeight ?? window.openai?.maxHeight);
   function connect() {
     host = {
-      site: "https://spaintechevents.com",
+      site: "https://spaintechevents.com", count,
       open: can.openLinks ? (url) => ask("ui/open-link", { url }) : window.openai?.openExternal ? async (url) => window.openai.openExternal({ href: url }) : null,
       more: can.serverTools ? () => ask("tools/call", { name: "find_events", arguments: { ...asked, offset: String(result.next_offset) } }) : null,
       save() { try { window.openai?.setWidgetState?.({ yes: [...yes] }); } catch {} },

@@ -162,7 +162,7 @@ function sameTitle(a, b) {
   // two organisers' pages the longer title is another event, a talk at that conference.
   const directory = DIRECTORIES.has(a.source) || DIRECTORIES.has(b.source);
   if (directory && ((telling.length && shared >= 2 && shared === Math.min(x.size, y.size)) || telling.length >= 2 ||
-    compactTitle(a.title) === compactTitle(b.title))) return true;
+    compactTitle(a.title) === compactTitle(b.title) || (brandOf(a).length >= 8 && brandOf(a) === brandOf(b)))) return true;
   // Starting the same minute in the same city, two titles that share a telling
   // word are one event listed twice, often once translated.
   if (timed && a.city && b.city && shared >= 2 && telling.length >= 1) return true;
@@ -182,6 +182,9 @@ const COMMON = new Set(["meetup", "charla", "charlas", "taller", "talleres", "ev
   "del", "los", "las", "una", "how", "como"]);
 const DIRECTORIES = new Set(["developers.events", "confs.tech", "dev.events", "eventos.wiki", "hackathonhub", "mlh", "wordcamp", "conference-sites", "confwatch", "techconf"]);
 const compactTitle = (title) => norm(title).replace(/artificial intelligence/g, "ai").replace(/machine learning/g, "ml").replace(/[^a-z0-9+#]/g, "");
+// "Gen AI Summit 2027" and "GenAI Summit EU 2027": one directory adds where it is held, or the year.
+const brandOf = (e) => compactTitle(norm(e.title).replace(/\b(?:eu|europe|europa|spain|espana|iberia|20\d\d)\b/g, " ")
+  .replace(e.city ? norm(e.city) : /$^/, " "));
 const minute = (iso) => Math.floor(Date.parse(iso) / 60_000);
 const slot = (e) => e.start.includes("T") ? minute(e.start) : e.date;
 const sameTime = (a, b) => !a.start.includes("T") || !b.start.includes("T") || slot(a) === slot(b);
@@ -209,6 +212,33 @@ function sameCrossPost(a,b) {
     norm(b.title).replace(/\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)s? /g, "");
 }
 
+// The organiser's page counts the welcome and its Meetup group the first talk,
+// so one evening starts an hour apart. The same organiser at the same door,
+// under one title, is that evening and not a second one.
+const doorOf = (e) => {
+  const [, street, number] = /([a-z]{4,}),? (?:n[ºo]\.? ?)?(\d{1,4})\b/.exec(norm(e.address ?? e.venue ?? "")) ?? [];
+  return street && `${street} ${number}`;
+};
+function sameEvening(a, b) {
+  return a.source !== b.source && !a.online && !b.online && a.city && a.city === b.city &&
+    a.start.includes("T") && b.start.includes("T") && Math.abs(minute(a.start) - minute(b.start)) <= 60 &&
+    a.organizer && b.organizer && norm(a.organizer) === norm(b.organizer) &&
+    doorOf(a) && doorOf(a) === doorOf(b) && sameTitle(a, b);
+}
+
+// One organiser sells the same evening under several names: "Tech and Business
+// Networking | X - Madrid", "Blockchain and Business Networking | X - Madrid".
+// Same page, same minute, same address, and all but the first word the same.
+function sameListing(a, b) {
+  if (a.source !== b.source || a.start !== b.start || !a.start.includes("T") || a.end !== b.end || !a.address || a.address !== b.address) return false;
+  const rest = (e) => norm(e.title).split(" ").slice(1).join(" ");
+  return rest(a).split(" ").length >= 5 && rest(a) === rest(b);
+}
+
+// A directory may give the first day of a conference and another the main one.
+const editionOf = (e) => DIRECTORIES.has(e.source) && e.city ? compactTitle(norm(e.title).split(/\s[-–—]\s/)[0]) + "|" + norm(e.city) : null;
+const overlap = (a, b) => a.date <= dayOf(b.end ?? b.start) && b.date <= dayOf(a.end ?? a.start);
+
 // Prefer a precise deadline over a calendar day. When providers disagree,
 // leave the link available for verification but do not claim the call is open.
 function mergeCall(first, event) {
@@ -234,7 +264,7 @@ const FILL = ["description", "organizer", "venue", "address", "lat", "lon", "end
  * The first seen wins (callers pass sources in precedence order) and takes
  * what it lacks from the others, whose links it keeps in `also`. */
 export function dedupe(events, carried = new Set()) {
-  const byId = new Map(), byDay = new Map(), out = [];
+  const byId = new Map(), byDay = new Map(), byEdition = new Map(), out = [];
   for (const event of events) {
     const day = byDay.get(event.date) ?? byDay.set(event.date, []).get(event.date);
     const links = linksOf(event);
@@ -247,7 +277,8 @@ export function dedupe(events, carried = new Set()) {
       return event.online || !event.region || !other.region || event.region === other.region;
     };
     const match = byId.get(event.id) ?? day.find(({ item, keys }) => compatible(item) && sameTime(item, event) && links.some((k) => keys.has(k)))
-      ?? day.find(({item}) => sameJam(item,event) || sameCrossPost(item,event))
+      ?? day.find(({item}) => sameJam(item,event) || sameCrossPost(item,event) || sameEvening(item,event) || sameListing(item,event))
+      ?? (editionOf(event)?.length >= 12 ? byEdition.get(editionOf(event))?.find(({ item }) => overlap(item, event)) : undefined)
       ?? day.find(({ item }) => (sameTime(item, event) || (item.source !== event.source && norm(item.title) === norm(event.title)
           && Math.abs(Date.parse(item.start) - Date.parse(event.start)) <= 30 * 60_000))
         && compatible(item) && (!item.city || !event.city || norm(item.city) === norm(event.city))
@@ -260,6 +291,8 @@ export function dedupe(events, carried = new Set()) {
     if (!first) {
       out.push(event);
       day.push(record);
+      const edition = editionOf(event);
+      if (edition) byEdition.set(edition, [...(byEdition.get(edition) ?? []), record]);
       continue;
     }
     // Only an explicit sign-up link can replace a homepage. A secondary
@@ -298,7 +331,8 @@ export function dedupe(events, carried = new Set()) {
   return out;
 }
 
-export const upcoming = (event, today) => dayOf(event.end ?? event.start) >= today;
+// A date more than two years away is a page left open (a chat group, a waiting list), not an event.
+export const upcoming = (event, today) => dayOf(event.end ?? event.start) >= today && dayOf(event.start) < `${+today.slice(0, 4) + 2}${today.slice(4)}`;
 
 // A jam can be published by another organiser with the provincial capital
 // as its city. Keep the official site for that occurrence through outages,

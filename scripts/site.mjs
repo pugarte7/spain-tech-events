@@ -1,29 +1,57 @@
-// Bake a few expiring examples into the landing page. The full index stays
-// on the server until an agent requests it.
+// Build the two homepages, the agendas and the cards from one local snapshot.
 import { cpSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cardsPage } from "../api/_events_app.js";
 import { CARDS_PATH } from "../api/_show.js";
 import { githubStars } from "../api/stars.js";
+import { agendas } from "./agenda.mjs";
+import { agendaHtml } from "./agenda-html.mjs";
+import { llms, revision, sitemap } from "./discovery.mjs";
 import { landing, english } from "./landing.mjs";
+import { privacyPages } from "./privacy.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const dest = process.argv[2] ?? join(root, "_site/public");
+const record = process.argv.includes("--record");
+const dest = process.argv.slice(2).find(arg => arg !== "--record") ?? join(root, "_site/public");
 const data = join(root, "data/events.json");
+const historyFile = join(root, "data/search-pages.json");
+const previous = JSON.parse(readFileSync(historyFile, "utf8"));
+const now = new Date(), day = now.toISOString().slice(0, 10);
+const history = {}, pairs = [], selections = {};
 const index = JSON.parse(readFileSync(data, "utf8"));
 if (!index.events?.length) throw new Error("Missing event data");
 cpSync(join(root, "web"), dest, { recursive: true });
 const stars = process.env.HOSTED === "1" ? await githubStars() : null;
-const home = join(dest, "index.html");
-const html = landing(readFileSync(home, "utf8"), index, { stars });
-writeFileSync(home, html);
-mkdirSync(join(dest, "en"), { recursive: true });
-writeFileSync(join(dest, "en/index.html"), english(html));
+function publishPair(paths, render, indexable = true) {
+  for (const [lang, path] of Object.entries(paths)) {
+    const html = render(lang);
+    if (history[path]) throw new Error(`Duplicate page ${path}`);
+    history[path] = revision(html, previous[path], day);
+    mkdirSync(join(dest, path), { recursive: true });
+    writeFileSync(join(dest, path, "index.html"), html);
+  }
+  if (indexable) pairs.push(paths);
+}
+const html = landing(readFileSync(join(dest, "index.html"), "utf8"), index, { now: now.getTime(), stars });
+publishPair({ es: "/", en: "/en/" }, lang => lang === "en" ? english(html) : html);
+const pages = agendas(index, previous, { now });
+for (const page of pages) {
+  publishPair(page.path, lang => agendaHtml(page, pages, lang), page.indexable);
+  selections[new URLSearchParams(page.search)] = page.rows.map(row => row.e.id);
+}
+writeFileSync(join(dest, "sitemap.xml"), sitemap(pairs, history));
+writeFileSync(join(dest, "llms.txt"), llms(index));
+copyFileSync(join(root, "data/NOTICES.md"), join(dest, "notices.txt"));
 mkdirSync(join(dest, CARDS_PATH), { recursive: true });
 writeFileSync(join(dest, CARDS_PATH, "index.html"), cardsPage());
+for (const [path, page] of privacyPages()) {
+  mkdirSync(join(dest, path), { recursive: true });
+  writeFileSync(join(dest, path, "index.html"), page);
+}
 mkdirSync(join(dest, "api/v1"), { recursive: true });
 copyFileSync(data, join(dest, "api/v1/events.json"));
+writeFileSync(join(dest, "api/v1/agenda.json"), JSON.stringify(selections));
 const skills = join(dest, ".well-known/skills");
 const name = "spain-tech-events";
 const skill = join(root, "skills", name, "SKILL.md");
@@ -33,4 +61,6 @@ copyFileSync(skill, join(skills, name, "SKILL.md"));
 writeFileSync(join(skills, "index.json"), JSON.stringify({
   skills: [{ name, description, files: ["SKILL.md"] }],
 }, null, 2) + "\n");
+// Only the index refresh records new routes. A preview or a test never edits source data.
+if (record) writeFileSync(historyFile, JSON.stringify(history, null, 2) + "\n");
 console.log(dest);

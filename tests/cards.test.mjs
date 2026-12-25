@@ -1,6 +1,7 @@
 // The cards: who sees them, what the others get, and the page and the view that draw them.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { TOPIC_NAMES, TYPE_NAMES } from "../api/_events.js";
@@ -161,9 +162,13 @@ test("the streak counts one by one up to ×10, a new choice replaces the last on
 });
 
 test("saved events link to their own sign-up and calendar, without sending the list to a chat", () => {
+  const navigator = {};
   const render = vm.runInNewContext(`${piece("pixels.js")}; ${piece("scenes.js")}; ${piece("words.js")}; ${piece("card.js")};
-    (e, site = "", spanish = true) => { es = spanish; return { card: cardHtml(e), saved: savedItem(e, site) }; }`, { URL });
+    (e, site = "", spanish = true) => { es = spanish; return { card: cardHtml(e), saved: savedItem(e, site) }; }`, { URL, navigator });
   const e = event(1, { register_url: "https://example.com/1/form", registration: "restricted", credits: [{ name: "Sarao", license: "CC BY 4.0" }] });
+  navigator.doNotTrack = "1";
+  assert.match(render(e).saved, /dnt=1/);
+  delete navigator.doNotTrack;
   const { saved } = render(e);
   assert.match(saved, /href="https:\/\/example\.com\/1\/form"[^>]+aria-label="Apuntarme, Noche de Python 1">Apuntarme<\/a>/);
   assert.match(saved, /href="\/api\/events\?calendario=ab00000001"[^>]+aria-label="Al calendario, Noche de Python 1">Al calendario<\/a>/);
@@ -213,4 +218,21 @@ test("an event's calendar file opens on a phone and names nobody else's event", 
   assert.match(file, /^BEGIN:VCALENDAR\r\n[^]*UID:ab00000001@spaintechevents\.com[^]*SUMMARY:.+[^]*DTSTART[^]*END:VCALENDAR\r\n$/);
   assert.doesNotMatch(file, /undefined|null|\[object/);
   for (const id of ["ffffffffff", "zz", ""]) assert.equal((await get(id)).status, 404);
+});
+
+test("the calendar file is counted once, and the cards of a chat reach only the counter", async (t) => {
+  const run = (code) => new Promise((done, fail) => execFile(process.execPath, ["--input-type=module", "-e", code],
+    { env: { ...process.env, STE_ENV: "production", POSTHOG_PROJECT_TOKEN: "phc_test" } }, (error, out) => (error ? fail(error) : done(JSON.parse(out)))));
+  const seen = await run(`
+    const index = ${JSON.stringify(index)}, sent = [];
+    globalThis.fetch = async (url, options) => { if (String(url).includes("posthog")) sent.push(...JSON.parse(options.body).batch); return Response.json(index); };
+    const { default: events } = await import("./api/events.js"), { appHtml, appResource, cardsPage } = await import("./api/_events_app.js");
+    const get = (id, method = "GET") => events.fetch(new Request("https://spaintechevents.com/api/events?calendario=" + id, { method }));
+    await get("ab00000001&dnt=1");
+    await events.fetch(new Request("https://spaintechevents.com/api/events?formato=json&dnt=1"));
+    const states = [(await get("ab00000001")).status, (await get("ab00000001", "HEAD")).status, (await get("ffffffffff")).status];
+    console.log(JSON.stringify({ states, sent: sent.map((e) => [e.event, e.properties.event_id, e.properties.$mcp_server_name]),
+      reach: appResource._meta.ui.csp.connectDomains, token: appHtml().includes('token = "phc_test"') }));`);
+  assert.deepEqual(seen, { states: [200, 200, 404], sent: [["calendar_added", "ab00000001", "spain-tech-events"]], reach: ["https://eu.i.posthog.com"], token: true });
+  assert.match(appHtml(), /token = ""/, "outside production the view counts nothing");
 });

@@ -897,12 +897,17 @@ const wantsStream = (headers) => {
     ["mcp-session-id", "mcp-protocol-version", "last-event-id"].some((name) => headers.has(name));
 };
 
-async function opened(request, url) {
+// Something a person or an agent did by opening an address, not by calling a tool.
+export async function countOpened(name, request, about = {}) {
   const headers = Object.fromEntries(request.headers);
   try {
-    await capture([event("link_opened", { ...origin(headers), internal: internalRequest(headers),
-      $mcp_server_name: SERVER.name, $mcp_client_user_agent: cut(headers["user-agent"]) })]);
+    await capture([event(name, { ...origin(headers), internal: internalRequest(headers),
+      $mcp_server_name: SERVER.name, $mcp_client_user_agent: cut(headers["user-agent"]), ...about })]);
   } catch (e) { console.error(e); }
+}
+
+async function opened(request, url) {
+  await countOpened("link_opened", request);
   // The next events are worth a moment, not a wait: without them the page still tells how to search.
   const index = await Promise.race([load(url), new Promise((done) => { setTimeout(done, 2000).unref?.(); })]).catch(() => null);
   return guidePage(url.origin, index ? search(index, { series: "next", limit: "6" }).events : []);

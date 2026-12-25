@@ -22,6 +22,7 @@ if (en && document.documentElement.lang !== "en") {
     else el.textContent = el.dataset.en;
   }
   language.setAttribute("aria-label", "Language");
+  for (const link of document.querySelectorAll("[data-en-href]")) link.href = link.dataset.enHref;
   $("brand").href = home;
   $("examples").setAttribute("aria-label", "Sample conversation");
   $("agents").querySelector('[alt="Muse"]').title = "Muse from Meta";
@@ -90,6 +91,7 @@ function setupCopy() {
       await navigator.clipboard.writeText(address.dataset.copy);
       if (current !== attempt) return;
       copy.setAttribute("data-ok", "");
+      window.posthog?.capture?.("link_copied");
       message.textContent = t("Enlace copiado. Pégalo en tu chat.", "Link copied. Paste it in your chat.");
       react();
     } catch {

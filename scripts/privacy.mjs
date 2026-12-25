@@ -1,0 +1,111 @@
+// /privacidad/ and /en/privacy/: who runs the site and what it counts. The text
+// has to match web/count.js, api/_track.js, api/_cards/chat.js and ops/aws.
+const SITE = "https://spaintechevents.com";
+const PATHS = { es: "/privacidad/", en: "/en/privacy/" };
+const X = "https://x.com/pugarte7", REPO = "https://github.com/pugarte7/spain-tech-events";
+const a = (href, label) => `<a href="${href}">${label}</a>`;
+
+const TEXT = {
+  es: {
+    title: "Privacidad y aviso legal", home: "/", back: "Volver al inicio", skip: "Saltar al contenido", language: "Idioma",
+    description: "Quién está detrás de Spain Tech Events, qué se cuenta cuando usas la web o el agente y cómo pedir que se corrija un evento.",
+    sections: [
+      ["Quién está detrás", [
+        `Spain Tech Events es un proyecto personal, gratuito y de código abierto de Pablo Ugarte. Puedes escribir a ${a(X, "@pugarte7 en X")} o abrir una ${a(REPO + "/issues", "incidencia en GitHub")}. Las incidencias son públicas. Para consultas sobre datos personales, envía un mensaje directo por X.`]],
+      ["Los eventos", [
+        `Salen de calendarios públicos y de las páginas de quienes los organizan. De cada uno publicamos sus datos (título, fecha, lugar, precio, organizador), su descripción si la tiene y el enlace a la página original. Consulta ${a(REPO + "#sources", "las fuentes")} y ${a("/notices.txt", "sus licencias")}.`,
+        "No organizamos los eventos ni tenemos relación con quienes los organizan. Los datos pueden cambiar o tener errores, así que compruébalos en la página original antes de ir.",
+        `Si organizas un evento, o apareces en uno, y quieres corregir o quitar algo, envía un mensaje directo a ${a(X, "@pugarte7 en X")}.`]],
+      ["Cuando visitas la web", [
+        "No hace falta cuenta y no usamos cookies. Amazon Web Services aloja la web y procesa tu dirección IP para responder. CloudFront no guarda registros de acceso.",
+        "Contamos las visitas con PostHog, en la Unión Europea: qué página se abre, desde qué web se llega, el tipo de navegador, el país y la ciudad aproximada, si se copia el enlace o se va a GitHub, y los errores. La dirección de la página puede incluir lo que buscas en las tarjetas, así que no escribas ahí datos personales. No grabamos la pantalla.",
+        "Para no contar dos veces a la misma persona, PostHog calcula un código con la IP, el navegador y el dominio. Ese código cambia cada día y no guarda nada en tu dispositivo.",
+        "Si tu navegador pide que no te rastreen (Global Privacy Control o Do Not Track), la web y las tarjetas no cuentan nada en él."]],
+      ["Las tarjetas y las agendas", [
+        "Contamos si guardas o pasas una tarjeta, y de qué tipo de evento era. Si abres la página de un evento, su inscripción o su cita para el calendario, contamos también cuál. En un chat, un número al azar agrupa los pasos de esas tarjetas y desaparece con ellas.",
+        "En la web, los eventos que guardas se quedan en tu navegador hasta que cierras la pestaña. No nos llegan."]],
+      ["Cuando preguntas a tu agente", [
+        "El servidor recibe lo que tu agente le pide y envía a PostHog la herramienta usada, el programa cliente, el país, los filtros y las palabras de la búsqueda, el motivo que escribe el agente, cuántos resultados hubo, los errores y lo que tardó. Antes de enviarlo borra lo que parece un correo, un teléfono, una IP o una clave. No envía tu IP.",
+        "Lo que hablas con tu agente se queda con tu agente y se rige por sus condiciones."]],
+      ["Cuando te apuntas", [
+        "La inscripción se hace en la página de quien organiza, con sus condiciones. Tu nombre, tu correo y tus respuestas no pasan por aquí. Si tu agente te apunta, solo nos dice cómo ha ido: el evento, el resultado y qué ha hecho falta."]],
+      ["Tus derechos", [
+        `Contamos estos datos porque necesitamos saber si la web funciona y se usa (interés legítimo). Puedes oponerte, o pedir acceso, corrección o borrado, por mensaje directo a ${a(X, "@pugarte7 en X")}. Con lo que guardamos no podemos saber qué visitas son tuyas, así que danos algún detalle para encontrarlas. También puedes reclamar ante la ${a("https://www.aepd.es/", "Agencia Española de Protección de Datos")}.`]],
+    ],
+    updated: "Última revisión: 25 de diciembre de 2026.",
+  },
+  en: {
+    title: "Privacy and legal notice", home: "/en/", back: "Back to home", skip: "Skip to content", language: "Language",
+    description: "Who runs Spain Tech Events, what is counted when you use the site or the agent, and how to have an event corrected.",
+    sections: [
+      ["Who runs this", [
+        `Spain Tech Events is a free, open source, personal project by Pablo Ugarte. Contact ${a(X, "@pugarte7 on X")} or open an ${a(REPO + "/issues", "issue on GitHub")}. Issues are public. For personal data requests, send a direct message on X.`]],
+      ["The events", [
+        `They come from public calendars and organisers’ websites. For each one we publish its details (title, date, place, price, organiser), its description if it has one, and the link to the original page. See ${a(REPO + "#sources", "the sources")} and ${a("/notices.txt", "their licences")}.`,
+        "We do not run the events and are not connected to their organisers. Details can change or be wrong, so check the original page before you go.",
+        `If you run an event, or appear in one, and want something corrected or removed, send a direct message to ${a(X, "@pugarte7 on X")}.`]],
+      ["When you visit the site", [
+        "You need no account and we use no cookies. Amazon Web Services hosts the site and processes your IP address to answer. CloudFront does not keep access logs.",
+        "We count visits with PostHog, in the European Union: which page is opened, which site you came from, the type of browser, the country and approximate city, whether the link is copied or GitHub is opened, and errors. The page’s address may include what you search for in the cards, so do not type personal details there. We do not record the screen.",
+        "To avoid counting the same person twice, PostHog works out a code from the IP, the browser and the domain. That code changes every day and stores nothing on your device.",
+        "If your browser asks not to be tracked (Global Privacy Control or Do Not Track), the site and the cards count nothing in it."]],
+      ["The cards and the calendars", [
+        "We count whether you save or pass a card, and what type of event it was. If you open an event’s page, its sign-up or its calendar file, we also count which one. In a chat, a random number groups the steps of those cards and is gone with them.",
+        "On the site, the events you save stay in your browser until you close the tab. They do not reach us."]],
+      ["When you ask your agent", [
+        "The server receives what your agent asks for and sends PostHog the tool used, the client program, the country, the filters and search words, the reason the agent writes, how many results there were, errors and how long it took. Before sending it, the server removes whatever looks like an email, a phone number, an IP or a key. It does not send your IP.",
+        "What you discuss with your agent stays with your agent, under its terms."]],
+      ["When you sign up", [
+        "You sign up on the organiser’s page, under their terms. Your name, email and answers do not pass through here. If your agent signs you up, it only tells us how it went: the event, the outcome and what it took."]],
+      ["Your rights", [
+        `We count this because we need to know whether the site works and is used (legitimate interest). You can object, or ask for access, correction or deletion, by direct message to ${a(X, "@pugarte7 on X")}. We cannot tell which visits are yours from what we keep, so give us some detail to find them. You can also complain to the ${a("https://www.aepd.es/", "Spanish Data Protection Agency")}.`]],
+    ],
+    updated: "Last reviewed: 25 December 2026.",
+  },
+};
+
+export function privacyPages() {
+  return Object.keys(PATHS).map((lang) => {
+    const t = TEXT[lang];
+    const other = (code, name) => `<a lang="${code}" hreflang="${code}"${code === lang ? ' aria-current="true"' : ""} href="${PATHS[code]}" aria-label="${code.toUpperCase()}, ${name}">${code.toUpperCase()}</a>`;
+    return [PATHS[lang], `<!doctype html>
+<html lang="${lang}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>${t.title} | Spain Tech Events</title>
+  <meta name="description" content="${t.description}">
+  <meta name="theme-color" content="#faf6ee">
+  <link rel="canonical" href="${SITE}${PATHS[lang]}">
+  <link rel="alternate" hreflang="es" href="${SITE}${PATHS.es}">
+  <link rel="alternate" hreflang="en" href="${SITE}${PATHS.en}">
+  <link rel="icon" type="image/png" href="/bit.png">
+  <link rel="preload" href="/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/count.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">${t.skip}</a>
+  <header>
+    <a class="brand" href="${t.home}">Spain Tech Events</a>
+    <nav class="language" aria-label="${t.language}">
+      ${other("es", "Español")}
+      <span aria-hidden="true">/</span>
+      ${other("en", "English")}
+    </nav>
+  </header>
+  <main id="main" class="legal">
+    <h1>${t.title}</h1>
+${t.sections.map(([name, paragraphs]) => `    <section>
+      <h2>${name}</h2>
+${paragraphs.map((p) => `      <p>${p}</p>`).join("\n")}
+    </section>`).join("\n")}
+    <p class="reviewed">${t.updated}</p>
+  </main>
+  <footer><div><a href="${t.home}">${t.back}</a></div></footer>
+</body>
+</html>
+`];
+  });
+}
