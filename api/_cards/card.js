@@ -4,7 +4,7 @@
 const privacyQuery = () => navigator.doNotTrack === "1" || navigator.globalPrivacyControl ? "&dnt=1" : "";
 
 function calendar(e) {
-  const { days, hours, long } = dates(e), [first, last] = days;
+  const { days, hours, long, month: monthOnly } = dates(e), [first, last] = days;
   const across = last && first.slice(0, 7) !== last.slice(0, 7);
   const numbers = days.map((d) => Number(d.slice(8))).join("–");
   const month = across ? days.map((d) => onDay(d, { month: "short" })).join(" / ") : onDay(first, { month: last || !e.description ? "long" : "short" });
@@ -13,10 +13,12 @@ function calendar(e) {
   const { city, full } = place(e), where = e.online && e.city ? t(`Online en ${city}`, `Online in ${city}`) : city || t("Lugar sin confirmar", "Place to be confirmed");
   const address = full || (e.region_name !== city ? e.region_name : "");
   const length = long && !last && hours && facts(e).length ? `, <span class="length">${esc(long)}</span>` : "";
+  const sheet = monthOnly ? `<div class="sheet range" role="img" aria-label="${esc(monthOnly)}"><b>${esc(onDay(first, { year: "numeric" }))}</b><span>${esc(onDay(first, { month: "long" }))}</span></div>`
+    : `<div class="sheet${last ? " range" : ""}" role="img" aria-label="${esc(whole)}"><b>${esc(month)}</b><span>${numbers}</span><small>${esc(week)}</small></div>`;
   return `<div class="date">
-    <div class="sheet${last ? " range" : ""}" role="img" aria-label="${esc(whole)}"><b>${esc(month)}</b><span>${numbers}</span><small>${esc(week)}</small></div>
+    ${sheet}
     <div class="where">
-      ${hours ? `<p class="hour"><strong>${esc(hours)}</strong>${length}</p>` : ""}
+      ${monthOnly ? `<p class="hour"><strong>${upper(noDay())}</strong></p>` : ""}${hours ? `<p class="hour"><strong>${esc(hours)}</strong>${length}</p>` : ""}
       <p class="city">${text(where)}</p>
       ${address ? `<p class="address">${text(address)}</p>` : ""}
     </div>
@@ -24,7 +26,7 @@ function calendar(e) {
 }
 
 function columns(e) {
-  const list = facts(e), { days, hours, long } = dates(e), topics = topicsOf(e);
+  const list = facts(e), { days, hours, long, month } = dates(e), topics = topicsOf(e);
   if (!list.length && long && hours && days.length === 1) list.push({ value: long, name: t("duración", "length") });
   if (!list.length && days.length > 1) {
     const n = Math.round((Date.parse(days[1]) - Date.parse(days[0])) / 864e5) + 1;
@@ -35,7 +37,7 @@ function columns(e) {
     const some = topics.slice(0, 2);
     list.push({ value: some.join(", "), name: some.length > 1 ? t("temas", "topics") : t("tema", "topic") });
   }
-  if (!e.description && !hours && days.length === 1) list.push({ value: upper(onDay(e.date, { weekday: "long" })), name: t("día", "day") });
+  if (!e.description && !hours && !month && days.length === 1) list.push({ value: upper(onDay(e.date, { weekday: "long" })), name: t("día", "day") });
   return list.length ? `<dl class="facts">${list.slice(0, 3).map((d) => `<div><dt>${text(d.name)}</dt><dd>${text(d.value)}</dd></div>`).join("")}</dl>` : "";
 }
 
@@ -76,7 +78,7 @@ function savedItem(e, site) {
     ${know ? `<p class="warning">${esc(know)}</p>` : ""}${creditOf(e)}
     <div class="links">
       ${signup ? action(t("Apuntarme", "Sign up"), signup, true) : ""}
-      ${action(t("Al calendario", "Add to calendar"), calendar)}
+      ${dates(e).month ? "" : action(t("Al calendario", "Add to calendar"), calendar)}
     </div>
   </li>`;
 }

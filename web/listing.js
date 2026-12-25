@@ -65,7 +65,11 @@ export async function listing(container, query, t) {
       timeZone: timed ? zone : "UTC", dateStyle:"long", ...(timed ? { timeStyle:"short" } : {}),
     });
   };
-  if (!group) {
+  const month = record.date_precision === "month";
+  if (month) {
+    const name = new Date(record.date).toLocaleDateString(t("es-ES","en-GB"), { timeZone:"UTC", month:"long", year:"numeric" });
+    container.append(node("p", name[0].toUpperCase() + name.slice(1) + t(", día por confirmar", ", day to be confirmed")));
+  } else if (!group) {
     const end = record.end && record.end !== record.start ? " – " + date(record.end) : "";
     container.append(node("p", date(record.start) + end));
   }
@@ -79,10 +83,12 @@ export async function listing(container, query, t) {
     if (record.register_url && record.register_url !== record.url)
       links.append(link(t("Inscripción","Registration"),record.register_url));
     if (record.cfp_status === "open") links.append(link(t("Proponer una charla","Submit a talk"),record.cfp_url));
-    const ics = node("a", t("Descargar .ics","Download .ics"));
-    ics.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(invite(record));
-    ics.download = "spain-tech-events-" + record.id + ".ics";
-    links.append(ics);
+    if (!month) {
+      const ics = node("a", t("Descargar .ics","Download .ics"));
+      ics.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(invite(record));
+      ics.download = "spain-tech-events-" + record.id + ".ics";
+      links.append(ics);
+    }
   }
   container.append(links);
 }

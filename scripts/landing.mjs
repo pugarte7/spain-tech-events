@@ -51,7 +51,7 @@ function examples(index, now) {
   const time = clock(new Date(now));
   // Older snapshots include courses in public training calendars without a flag.
   const course = /\b(cursos?|courses?|training|bootcamp|certifica[tc]i[oó]n|formaci[oó]n)\b/i;
-  const candidates = index.events.filter(e => e.training !== true && e.title && e.title.length <= 48 && e.city && !e.online &&
+  const candidates = index.events.filter(e => e.training !== true && e.title && e.title.length <= 48 && e.city && !e.online && !e.date_precision &&
     !course.test([e.type, e.title, e.url, e.register_url].join(" ")))
     .map(e => eventDetails(index, e, time))
     .filter(e => !e.source_stale && !["closed", "full", "cancelled"].includes(e.registration))

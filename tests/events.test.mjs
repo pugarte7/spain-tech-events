@@ -244,6 +244,14 @@ test("sarao and opentechevents feeds merge with the page people sign up on", () 
   assert.deepEqual([merged[0].url, merged[0].register_url, merged[0].also, merged[0].spots_left], ["https://saraoia.com/evento/x", "https://luma.com/k8s", [], 3]);
 });
 
+test("sarao gives the town and not the capital that lists it, and a district stays in its city", () => {
+  const towns = [["Pontevedra", "Vigo"], ["Madrid", "Leganés"], ["A Coruña", "Santiago de Compostela"], ["Valencia", "Gandia"],
+    ["Madrid", "Salamanca"], ["Barcelona", "Gràcia"], ["Madrid", "Por confirmar"], ["Pontevedra", "Pontevedra"], ["Sevilla", undefined]];
+  const events = sarao({ eventos: towns.map(([ciudad, barrio], i) => ({ titulo: "IA", ficha: `https://saraoia.com/evento/${i}`, ciudad, barrio, inicio: "2027-01-28" })) });
+  assert.deepEqual(events.map((e) => normalize(e).city),
+    ["Vigo", "Leganés", "Santiago de Compostela", "Gandia", "Madrid", "Barcelona", "Madrid", "Pontevedra", "Sevilla"]);
+});
+
 test("build keeps a failed source's events and the day each was first seen", async () => {
   const sources = { good: { crawl: async () => [raw(), raw({ source_id: "2", url: "https://luma.com/new", title: "Rust Night" })] },
     bad: { crawl: async () => { throw new Error("403"); } } };

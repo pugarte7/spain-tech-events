@@ -46,6 +46,7 @@ const day = (iso, options) => new Intl.DateTimeFormat("es-ES", { ...options, tim
 const LONG = { weekday: "long", day: "numeric", month: "long", year: "numeric" };
 
 export function when(event, options = LONG) {
+  if (event.date_precision === "month") return `${day(event.date, { month: "long", year: "numeric" })}, día por confirmar`;
   const zone = zoneOf(event), timed = (v) => (/T/.test(v ?? "") ? new Date(v) : null);
   const start = timed(event.start), end = timed(event.end);
   const clock = (d) => new Intl.DateTimeFormat("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: zone }).format(d);

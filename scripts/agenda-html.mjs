@@ -110,10 +110,13 @@ function eventRow({ e, url, started }, language) {
   const last = end ? clock.date.format(new Date(end - 1)) : e.end;
   const multiple = last > e.date && !(start && end && end - Date.parse(e.start) < 16 * 3600e3);
   const duration = multiple ? t("Hasta el ", "Until ") + day(last) : "";
-  const date = `<time datetime="${escape(e.start || e.date)}"><span>${weekday(e.date).replace(".", "")}</span><b>${Number(e.date.slice(8))}</b>${start}</time>`;
+  const undated = e.date_precision === "month";
+  // The heading of the section already says the month.
+  const date = undated ? `<time datetime="${e.date.slice(0, 7)}"><b aria-hidden="true">–</b></time>`
+    : `<time datetime="${escape(e.start || e.date)}"><span>${weekday(e.date).replace(".", "")}</span><b>${Number(e.date.slice(8))}</b>${start}</time>`;
   const type = t(...(kinds[e.type] ?? kinds.event));
   const place = e.online ? "Online" : where(e) || e.address;
-  const status = started ? t("En curso", "In progress") + (multiple ? t(" hasta el ", " until ") + day(last) : "") : duration;
+  const status = undated ? t("Día por confirmar", "Day to be confirmed") : started ? t("En curso", "In progress") + (multiple ? t(" hasta el ", " until ") + day(last) : "") : duration;
   const details = [type, cost(e, language), place].filter(Boolean).map(escape).join(" · ");
   const credit = creditsOf(e).map(c => `<a href="${c.url}">${escape(c.name)}</a> (${c.license.replaceAll(" ", " ")})`);
   const source = credit.length ? `<small>${t("Datos de", "Data from")} ${credit.join(", ")}</small>` : "";

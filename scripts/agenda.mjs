@@ -68,8 +68,10 @@ function upcoming(index, time, excluded) {
     const url = publicLink(e.register_url) ?? publicLink(e.url);
     if (!url) continue;
     const places = e.online ? [] : (e.cities?.length ? e.cities : [e.city]).map(canonicalCity);
-    const started = e.start?.includes("T") ? Date.parse(e.start) <= time.now : e.date < time.today;
-    rows.push({ e, url, places, started });
+    // With only its month announced, an event has neither begun nor can it be named as the next one.
+    const undated = e.date_precision === "month";
+    const started = !undated && (e.start?.includes("T") ? Date.parse(e.start) <= time.now : e.date < time.today);
+    rows.push({ e, url, places, started, undated });
   }
   return rows.sort((a, b) => a.e.date.localeCompare(b.e.date) ||
     Date.parse(a.e.start) - Date.parse(b.e.start) || a.e.id.localeCompare(b.e.id));
@@ -86,7 +88,7 @@ export function agendas(index, previous = {}, { now = new Date(), excluded = EXC
     if (city && filter && !indexable && !Object.hasOwn(previous, path.es)) return;
     const search = city === "online" ? { lugar: "online" } : city ? { ciudad: city } : {};
     if (filter) search[filter.kind] = filter.key;
-    pages.push({ path, city, filter, search, rows, indexable, next: future[0]?.e,
+    pages.push({ path, city, filter, search, rows, indexable, next: future.find(row => !row.undated)?.e,
       free: rows.filter(row => row.e.free === true).length });
   }
 
