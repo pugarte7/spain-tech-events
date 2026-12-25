@@ -24,18 +24,19 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 const cut = (s, most) => (s.length > most ? s.slice(0, most - 1).trimEnd() + "…" : s);
 const SHORT = { weekday: "short", day: "numeric", month: "short" };
 
-function card(event) {
+function card(event, number) {
   const [kind, color] = KINDS[event.training ? "course" : event.type] ?? KINDS.event;
   const url = [event.register_url, event.url].find((u) => /^https?:\/\//i.test(u));
-  return `<a${url ? ` href="${esc(url)}" target="_blank"` : ""} style="--c:${color}"><i>${kind}</i><b>${esc(cut(event.title.replace(/\s+/g, " ").trim(), 80))}</b>` +
+  return `<a${url ? ` href="${esc(url)}" target="_blank"` : ""} style="--c:${color}"><i>${number}. ${kind}</i><b>${esc(cut(event.title.replace(/\s+/g, " ").trim(), 80))}</b>` +
     `<span>${esc(when(event, SHORT))}</span><span>${esc(cut(where(event) ?? "Sin sitio", 60))}</span>` +
     `<em>${esc([price(event) ?? "Sin precio publicado", STATUS[event.registration]?.toLowerCase()].filter(Boolean).join(", "))}</em></a>`;
 }
 
-/** `all` is the address of the whole search as cards, and `total` how many it has. */
-export function inlineCards(events, { total, all }) {
+/** `all` is the address of the whole search as cards, and `total` how many it has. Numbered as the list is, from `first`,
+ * since there is no script to choose with: the person answers with a number. */
+export function inlineCards(events, { total, all, first = 1 }) {
   const shown = events.slice(0, PER_CHAT);
-  return [`<style>${CSS}</style>`, `<div class="ste">`, ...shown.map(card),
+  return [`<style>${CSS}</style>`, `<div class="ste">`, ...shown.map((e, i) => card(e, first + i)),
     ...(total > shown.length ? [`<a href="${esc(all)}" target="_blank" style="--c:#fffdf8"><i>${total.toLocaleString("es-ES")} eventos</i><b>Verlos todos</b></a>`] : []),
     "</div>"].join("\n");
 }

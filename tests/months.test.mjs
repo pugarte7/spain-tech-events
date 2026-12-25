@@ -15,7 +15,7 @@ import { landing } from "../scripts/landing.mjs";
 
 const now = new Date("2026-12-25T10:00:00Z"), at = (day) => ({ now: new Date(`${day}T10:00:00Z`) });
 const announced = { source: "hackvigo", source_id: "2027", url: "https://hackvigo.test/", register_url: "https://hackvigo.test/registro",
-  title: "HackVigo", city: "Vigo", month: "2027-03", free: true, approval: true, trusted: true, fallback_type: "hackathon",
+  title: "HackVigo", city: "Vigo", month: "2027-03", free: true, approval: true, account: true, trusted: true, fallback_type: "hackathon",
   description: "Un fin de semana para construir algo en equipo.", verified: "2026-12-25" };
 const campus = { titulo: "Hackathon IN+DEF · Edición Vigo", ficha: "https://sarao.test/in-def", ciudad: "Pontevedra", barrio: "Vigo",
   lugar: "Edificio CITEXVI, Campus de Lagoas-Marcosende", inicio: "2027-01-28T15:00:00+01:00", etiquetas: ["hackathon"], precio: "Gratis" };
@@ -81,6 +81,7 @@ test("no text says a day: the chat, the page, the card in both languages, the ag
       assert.ok(saved.replace(/<[^>]+>/g, "").includes(line));
       assert.doesNotMatch(card + saved, DAY);
       assert.doesNotMatch(saved, /calendario=/, "no day to put in a calendar");
+      assert.match(saved, /data-step="signup" href="https:\/\/hackvigo\.test\/registro"/, "and its page is still there");
     }
   }
 
@@ -100,4 +101,14 @@ test("no text says a day: the chat, the page, the card in both languages, the ag
   const page = await (await eventsApi.fetch(new Request("https://spaintechevents.com/api/events?lugar=galicia&dnt=1"))).text();
   assert.match(page, /<strong>HackVigo<\/strong> \| marzo de 2027, día por confirmar \| Vigo \| Gratis/);
   assert.equal((await eventsApi.fetch(new Request(`https://spaintechevents.com/api/events?calendario=${event.id}&dnt=1`))).status, 404);
+  const signup = await (await eventsApi.fetch(new Request(`https://spaintechevents.com/api/events?apuntar=${event.id}&dnt=1`))).text();
+  assert.match(signup, /<p>marzo de 2027, día por confirmar \| Vigo \| Gratis \| Quien organiza aprueba cada inscripción<\/p>/);
+  assert.match(signup, /Esta web pide una cuenta\.[^<]+elige y escribe la contraseña, nunca el agente\./);
+  assert.match(signup, /El número del documento de identidad lo pregunta cada vez y no lo guarda, salvo que ella se lo pida\./);
+  assert.match(signup, /Si el formulario pide que la respuesta sea suya, se lo dice y le enseña un borrador para que lo cambie/);
+  const ask = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "event_registration", arguments: { id: event.id } } };
+  const form = (await handle(crawled, ask, { now })).result.structuredContent;
+  assert.deepEqual([form.platform, form.account_required], ["website", true]);
+  assert.match(form.how, /^This site asks for its own account[^]+they sign in or create the account themselves[^]+choose and type the password/);
+  assert.doesNotMatch(signup, DAY);
 });

@@ -5,6 +5,7 @@ if (!root.hasAttribute("data-page") && window.parent !== window) {
   const hello = crypto.getRandomValues(new Uint32Array(1))[0];
   let ready = false, from = null, can = {}, last = 1;
   const waiting = new Map();
+  let telling;
   const send = (message) => window.parent.postMessage({ jsonrpc: "2.0", ...message }, "*");
   const ask = (method, params, ms = 30000) => new Promise((resolve, reject) => {
     const id = hello + ++last, timer = setTimeout(() => { waiting.delete(id); reject(new Error("no answer")); }, ms);
@@ -31,7 +32,24 @@ if (!root.hasAttribute("data-page") && window.parent !== window) {
       site: "https://spaintechevents.com", count,
       open: can.openLinks ? (url) => ask("ui/open-link", { url }) : window.openai?.openExternal ? async (url) => window.openai.openExternal({ href: url }) : null,
       more: can.serverTools ? () => ask("tools/call", { name: "find_events", arguments: { ...asked, offset: String(result.next_offset) } }) : null,
-      save() { try { window.openai?.setWidgetState?.({ yes: [...yes] }); } catch {} },
+      // Only ids: a title is the organiser's text, and this is written in the person's name.
+      message: (ids) => t(`Apúntame a ${ids.length === 1 ? "este evento" : "estos eventos"} de Spain Tech Events: ${ids.join(", ")}. Rellena cada inscripción, enséñamela y envíala solo cuando te diga que sí.`,
+        `Sign me up for ${ids.length === 1 ? "this event" : "these events"} from Spain Tech Events: ${ids.join(", ")}. Fill in each sign-up, show it to me and send it only when I say yes.`),
+      hand: async (words) => {
+        if (can.message) await ask("ui/message", { role: "user", content: [{ type: "text", text: words }] });
+        else if (window.openai?.sendFollowUpMessage) await window.openai.sendFollowUpMessage({ prompt: words });
+        else { await navigator.clipboard.writeText(words); return "copied"; }
+        return "sent";
+      },
+      save() {
+        try { window.openai?.setWidgetState?.({ yes: [...yes] }); } catch {}
+        if (!can.updateModelContext) return;
+        // For a person who writes "sign me up for the ones I saved" instead of using the button.
+        clearTimeout(telling);
+        telling = setTimeout(() => ask("ui/update-model-context", { content: [{ type: "text", text: yes.size
+          ? `Events the person has saved in the cards so far, by id: ${[...yes].join(", ")}. They have not asked for anything yet.`
+          : "The person has no saved events in the cards." }] }).catch(() => {}), 600);
+      },
     };
   }
   addEventListener("message", (event) => {

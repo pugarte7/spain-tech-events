@@ -64,7 +64,13 @@
   }
 
   const count = (step, about) => window.posthog?.capture?.("card_step", { step, surface: "web", ...about });
-  host = { ...host, save, count, more: () => load({ ...search, salto: String(result.next_offset) }) };
+  const message = (ids) => {
+    const address = `${location.origin}/api/events?apuntar=${ids.join(",")}`;
+    return t(`Apúntame a ${ids.length === 1 ? "este evento" : "estos eventos"}: ${address}\nRellena cada inscripción, enséñamela y envíala solo cuando te diga que sí.`,
+      `Sign me up for ${ids.length === 1 ? "this event" : "these events"}: ${address}\nFill in each sign-up, show it to me and send it only when I say yes.`);
+  };
+  const hand = async (words) => { await navigator.clipboard.writeText(words); return "copied"; };
+  host = { ...host, save, count, message, hand, more: () => load({ ...search, salto: String(result.next_offset) }) };
 
   // Five bytes for each ten-digit id, so that twenty events make a link that a person can send.
   function idsIn(hash) {

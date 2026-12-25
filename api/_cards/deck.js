@@ -7,12 +7,14 @@ const ID = /^[0-9a-f]{10}$/;
 
 // `events` is what the search found so far. `yes` and `no` hold ids, and `moves` is the way back.
 let events = [], known = new Map(), yes = new Set(), no = new Set(), moves = [];
-let result = null, asked = {}, context = {}, listing = false, started = false;
+let result = null, asked = {}, context = {}, listing = false, handed = "", busy = false, started = false;
 // What surrounds the cards. A chat sets its own in chat.js, and the web page in web/cards.js.
 let host = {
   open: null,         // (url) => Promise, or null when links work by themselves
   site: "",           // same origin on the web, absolute in a chat
   more: null,         // () => Promise<tool result>
+  message: null,      // (ids) => what the person asks their agent
+  hand: null,         // (text) => Promise<"sent" | "copied">
   save() {},
   count() {},         // (step, about the event): what is counted, never who
 };
@@ -27,7 +29,7 @@ function present(answer, add = false) {
   const found = (closest || out?.events || []).filter((e) => ID.test(e.id)).map((e) => ({
     ...extra[e.id], ...e, register_url: e.register_url ?? extra[e.id]?.register_url,
   }));
-  if (!add) { stop(); clear(); events = []; no.clear(); moves = []; listing = false; coming = null; }
+  if (!add) { stop(); clear(); events = []; no.clear(); moves = []; listing = false; handed = ""; coming = null; }
   for (const e of found) if (!events.some((x) => x.id === e.id)) { events.push(e); known.set(e.id, e); }
   result = out ? { ...out, near: Boolean(closest) } : { failed: true };
   if (!add) for (const id of yes) if (!known.has(id)) yes.delete(id);
@@ -126,8 +128,20 @@ function savedHtml(ended) {
   const none = `<p class="empty">${art("heart")}${ended ? t("No has guardado ningún evento.", "You have not saved any event.") : t("Los eventos que marques con el corazón aparecerán aquí.", "The events you mark with the heart will appear here.")}</p>`;
   return `<h2 tabindex="-1">${t("Guardados", "Saved")} (${saved.length})</h2>
     ${items ? `<ol>${items}</ol>` : none}
-    <div class="actions">
-      <button class="button" type="button" data-do="${ended ? "again" : "deck"}">${ended ? t("Empezar de nuevo", "Start again") : t("Seguir viendo eventos", "Keep looking")}</button></div>`;
+    <div class="actions">${actionsHtml(saved, ended)}</div>`;
+}
+const actionsHtml = (saved, ended) => `${saved.length ? handHtml(saved) : ""}
+  <button class="button" type="button" data-do="${ended ? "again" : "deck"}">${ended ? t("Empezar de nuevo", "Start again") : t("Seguir viendo eventos", "Keep looking")}</button>`;
+
+/** The way to the agent: a message in the chat or, where the view cannot write one, a text to paste. */
+function handHtml(saved) {
+  const done = (words) => `<p class="done" tabindex="-1">${words}</p>`;
+  if (handed === "sent") return done(t("Tu agente ya tiene la lista. Sigue en el chat.", "Your agent has the list. Carry on in the chat."));
+  if (handed === "copied") return done(t("Copiado. Pégalo en el chat con tu agente.", "Copied. Paste it into the chat with your agent."));
+  if (handed === "manual") return done(t("Copia este texto y pégalo en el chat con tu agente.", "Copy this text and paste it into the chat with your agent.")) +
+    `<textarea readonly rows="6" aria-label="${t("Mensaje para tu agente", "Message for your agent")}">${esc(host.message(saved.map((e) => e.id)))}</textarea>`;
+  const label = saved.length === 1 ? t("Apúntame a este", "Sign me up for this one") : t(`Apúntame a estos ${saved.length}`, `Sign me up for these ${saved.length}`);
+  return `<button class="button main" type="button" data-do="hand">${label}</button>`;
 }
 
 // --- Choosing --------------------------------------------------------------------------------
@@ -151,6 +165,7 @@ function choose(kept, dx = 0, focus = "", keyboard = false) {
   const streak = previous && at - previous.at < 6000 ? previous.streak + 1 : 1;
   moves.push({ id: e.id, kept, at, streak });
   (kept ? yes : no).add(e.id);
+  handed = "";
   host.save();
   tally(kept ? "saved" : "passed", e);
   if (!calm) {
@@ -176,6 +191,7 @@ function undo() {
   stop();
   (move.kept ? yes : no).delete(move.id);
   listing = false;
+  handed = "";
   host.save();
   render();
   notice.textContent = titleOf(known.get(move.id));
@@ -190,8 +206,24 @@ function again() {
   stop();
   for (const e of events) { yes.delete(e.id); no.delete(e.id); }
   moves = [];
+  handed = "";
   host.save();
   render();
+}
+async function hand() {
+  if (busy) return;
+  const saved = chosen(), was = [...yes].join(), button = $('[data-do="hand"]', list);
+  busy = button.disabled = true;
+  const how = await host.hand(host.message(saved.map((e) => e.id))).catch(() => "manual");
+  busy = button.disabled = false;
+  if (how !== "manual") for (const e of saved) tally("asked", e, true);
+  if (was !== [...yes].join()) return; // the list changed while the chat answered
+  handed = how;
+  const actions = $(".actions", list); // and not the whole list, which would lose its place
+  if (!actions) return;
+  actions.innerHTML = actionsHtml(saved, !remaining().length);
+  $(".done", actions).focus({ preventScroll: true });
+  notice.textContent = $(".done", actions).textContent;
 }
 
 // --- The gesture --------------------------------------------------------------------------------
@@ -283,7 +315,7 @@ document.addEventListener("click", (event) => {
 });
 undoButton.addEventListener("click", undo);
 savedButton.addEventListener("click", toggleList);
-list.addEventListener("click", (event) => ({ deck: toggleList, again })[event.target.closest("[data-do]")?.dataset.do]?.());
+list.addEventListener("click", (event) => ({ deck: toggleList, again, hand })[event.target.closest("[data-do]")?.dataset.do]?.());
 addEventListener("keydown", (event) => {
   if (event.altKey || event.metaKey || event.ctrlKey || event.repeat || gesture || event.target.closest?.("input, textarea")) return;
   if (event.key === "Escape") { if (listing) toggleList(); else closeText(onTop()); }

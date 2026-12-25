@@ -65,19 +65,19 @@ function cardHtml(e) {
   </article>`;
 }
 
-// The same event in the saved list. Only a registration URL is a sign-up.
+// The same event in the saved list.
 function savedItem(e, site) {
   const name = titleOf(e), where = e.online ? "Online" : place(e).city, know = warning(e);
   const date = text([where, when(e)].filter(Boolean).join(" · "))
     .replace(/(?:(?:desde las|from) )?\d\d:\d\d(?: (?:a|to) \d\d:\d\d)?/, '<span class="clock">$&</span>');
-  const signup = safe(e.register_url), calendar = `${site}/api/events?calendario=${e.id}${privacyQuery()}`;
-  const action = (label, url, main = false) => `<a class="button${main ? " main" : ""}"${main ? ' data-step="signup"' : ""} ${link(url)} aria-label="${label}, ${esc(name)}">${label}</a>`;
+  const signup = safe(e.register_url), web = signup ?? safe(e.url), calendar = `${site}/api/events?calendario=${e.id}${privacyQuery()}`;
+  const action = (label, url, step) => `<a class="button"${step ? ` data-step="${step}"` : ""} ${link(url)} aria-label="${label}, ${esc(name)}">${label}</a>`;
   return `<li data-id="${e.id}">
     <h3>${text(name)}</h3>
     <p class="when">${date}</p>
     ${know ? `<p class="warning">${esc(know)}</p>` : ""}${creditOf(e)}
     <div class="links">
-      ${signup ? action(t("Apuntarme", "Sign up"), signup, true) : ""}
+      ${web ? action(t("Abrir la web", "Open page"), web, signup ? "signup" : "page") : ""}
       ${dates(e).month ? "" : action(t("Al calendario", "Add to calendar"), calendar)}
     </div>
   </li>`;

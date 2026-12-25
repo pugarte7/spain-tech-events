@@ -22,8 +22,8 @@ const TEXT = {
         "Para no contar dos veces a la misma persona, PostHog calcula un código con la IP, el navegador y el dominio. Ese código cambia cada día y no guarda nada en tu dispositivo.",
         "Si tu navegador pide que no te rastreen (Global Privacy Control o Do Not Track), la web y las tarjetas no cuentan nada en él."]],
       ["Las tarjetas y las agendas", [
-        "Contamos si guardas o pasas una tarjeta, y de qué tipo de evento era. Si abres la página de un evento, su inscripción o su cita para el calendario, contamos también cuál. En un chat, un número al azar agrupa los pasos de esas tarjetas y desaparece con ellas.",
-        "En la web, los eventos que guardas se quedan en tu navegador hasta que cierras la pestaña. No nos llegan."]],
+        "Contamos si guardas o pasas una tarjeta, y de qué tipo de evento era. Si abres la página de un evento, su inscripción o su cita para el calendario, o pides a tu agente que te apunte, contamos también cuál. En un chat, un número al azar agrupa los pasos de esas tarjetas y desaparece con ellas.",
+        "En la web, los eventos que guardas se quedan en tu navegador hasta que cierras la pestaña. No nos llegan. En un chat, tu agente ve cuáles has guardado para poder apuntarte."]],
       ["Cuando preguntas a tu agente", [
         "El servidor recibe lo que tu agente le pide y envía a PostHog la herramienta usada, el programa cliente, el país, los filtros y las palabras de la búsqueda, el motivo que escribe el agente, cuántos resultados hubo, los errores y lo que tardó. Antes de enviarlo borra lo que parece un correo, un teléfono, una IP o una clave. No envía tu IP.",
         "Lo que hablas con tu agente se queda con tu agente y se rige por sus condiciones."]],
@@ -50,8 +50,8 @@ const TEXT = {
         "To avoid counting the same person twice, PostHog works out a code from the IP, the browser and the domain. That code changes every day and stores nothing on your device.",
         "If your browser asks not to be tracked (Global Privacy Control or Do Not Track), the site and the cards count nothing in it."]],
       ["The cards and the calendars", [
-        "We count whether you save or pass a card, and what type of event it was. If you open an event’s page, its sign-up or its calendar file, we also count which one. In a chat, a random number groups the steps of those cards and is gone with them.",
-        "On the site, the events you save stay in your browser until you close the tab. They do not reach us."]],
+        "We count whether you save or pass a card, and what type of event it was. If you open an event’s page, its sign-up or its calendar file, or ask your agent to sign you up, we also count which one. In a chat, a random number groups the steps of those cards and is gone with them.",
+        "On the site, the events you save stay in your browser until you close the tab. They do not reach us. In a chat, your agent sees which ones you saved so that it can sign you up."]],
       ["When you ask your agent", [
         "The server receives what your agent asks for and sends PostHog the tool used, the client program, the country, the filters and search words, the reason the agent writes, how many results there were, errors and how long it took. Before sending it, the server removes whatever looks like an email, a phone number, an IP or a key. It does not send your IP.",
         "What you discuss with your agent stays with your agent, under its terms."]],
