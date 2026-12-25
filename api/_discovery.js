@@ -6,7 +6,9 @@ import { REGIONS, SIZES, TOPIC_NAMES, TYPE_NAMES, canonicalCity as cityName, day
 import { distanceKm, municipality, municipalitiesNamed, provinceOf } from "./_municipalities.js";
 
 export const SITE = "https://spaintechevents.com";
-export const EVENT_DEFAULT = 20, EVENT_MAX = 50;
+// Claude draws no cards for an answer over some 150,000 letters, and fifty whole events reach 160,000:
+// https://claude.com/docs/connectors/building/mcp-apps/troubleshooting
+export const EVENT_DEFAULT = 20, EVENT_MAX = 50, FULL_EVENT_MAX = 40;
 export const EVENT_ID = /^[0-9a-f]{10}$/;
 export const CFP_FILTERS = ["open", "upcoming", "listed"];
 export const GROUP_FORMATS = ["in-person", "online", "hybrid", "unknown"];
@@ -87,12 +89,12 @@ function flag(value, name) {
   throw new QueryError(name + " must be true or false");
 }
 
-function page(args) {
+function page(args, most) {
   const offset = blank(args.offset) ? 0 : Number(args.offset);
   const limit = blank(args.limit) ? EVENT_DEFAULT : Number(args.limit);
   if (!Number.isSafeInteger(offset) || offset < 0) throw new QueryError("offset must be a non-negative integer");
   if (!Number.isSafeInteger(limit) || limit < 1) throw new QueryError("limit must be a positive integer");
-  return { offset, limit: Math.min(EVENT_MAX, limit) };
+  return { offset, limit: Math.min(most, limit) };
 }
 
 export const validDay = (s) => typeof s === "string" && DAY.test(s) && Number.isFinite(Date.parse(s)) &&
@@ -304,7 +306,7 @@ function representatives(rows) {
 // Offline coverage reports can inspect all results. Tool arguments can
 // never lift the MCP response cap.
 function results(index, time, args, name, records, filters, compare, format, all, area) {
-  const { offset, limit } = all ? { offset: 0, limit: records.length } : page(args);
+  const { offset, limit } = all ? { offset: 0, limit: records.length } : page(args, name === "events" && norm(args.view) !== "summary" ? FULL_EVENT_MAX : EVENT_MAX);
   const active = filters.filter(([, set]) => set);
   const passing = (skip) => records.filter((r) => active.every(([key, , test]) => key === skip || test(r)));
   const matches = passing(null);

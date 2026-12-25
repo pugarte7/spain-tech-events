@@ -3,6 +3,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import { TYPE_NAMES } from "../api/_events.js";
+import { KINDS, inlineCards } from "../api/_inline.js";
 import events from "../api/events.js";
 import mcp from "../api/mcp.js";
 import { llms } from "../scripts/discovery.mjs";
@@ -25,21 +28,29 @@ test("the link opened as a page starts with the search and has no command to ins
   t.mock.method(globalThis, "fetch", async () => Response.json(index));
   const [response, html] = await open(mcp, "/mcp", { accept: "text/html" });
   assert.equal(response.status, 200);
-  assert.doesNotMatch(html, /mcp add|mcpServers|tools\/call/);
-  assert.match(html, /no hay que instalar nada/);
-  assert.match(html, /there is nothing to install/);
+  assert.doesNotMatch(html, /mcp add|mcpServers/);
+  // Said at once, in both languages: a link that ends in /mcp makes an assistant ask for a connector.
+  assert.match(html.split("</section>")[0], /<h1>.*<\/h1>\n<p>Esta dirección es un servidor MCP\. [^\n]*\n<p>Nadie tiene que añadir un conector a mano ni instalar nada\./);
+  assert.match(html, /<p>This address is an MCP server\. [^\n]*\n<p>Nobody has to add a connector by hand, and there is nothing to install\./);
+  const [, call] = /<code>curl -s https:\/\/spaintechevents\.com\/mcp [^\n]*? -d &#39;(.*?)&#39;<\/code>/.exec(html);
+  const post = await mcp.fetch(new Request(SITE + "/mcp", { method: "POST", body: call.replaceAll("&#34;", '"') }));
+  assert.ok((await post.json()).result.structuredContent.message, "the call written on the page works as it is");
   assert.match(html, new RegExp(`${SITE}/api/events\\?q=ia&#38;lugar=madrid&#38;desde=\\d{4}-\\d\\d-01`));
   assert.ok(html.includes(`${SITE}/tarjetas/?q=ia&#38;lugar=madrid`));
-  // An agent that reads about MCP clients or lands on the README offers to install it.
-  assert.doesNotMatch(html, /MCP|github\.com/);
+  // An agent that lands on the README offers to install it.
+  assert.doesNotMatch(html, /github\.com/);
   assert.ok(html.includes(`"${SITE}/#faq"`) && html.includes(`"${SITE}/en/#faq"`));
   assert.ok(html.includes("Evento 0 &#60;script&#62;"), "the next events are on the page");
   const [, script] = /<script>([\s\S]*?)<\/script>/.exec(html);
   assert.ok(response.headers.get("content-security-policy").includes(createHash("sha256").update(script).digest("base64")));
-  const [anything] = await open(mcp, "/mcp", { accept: "*/*" });
-  assert.equal(anything.status, 200);
-  for (const headers of [{ accept: "text/event-stream" }, { accept: "application/json, text/event-stream" }, { "mcp-session-id": "x" }])
-    assert.equal((await open(mcp, "/mcp", headers))[0].status, 405);
+  // The Accept of a POST, with no session, is an agent trying the link. A client's GET has one, or asks only for the stream.
+  const both = "application/json, text/event-stream";
+  for (const accept of ["*/*", both]) assert.equal((await open(mcp, "/mcp", { accept }))[0].status, 200, accept);
+  for (const headers of [{ accept: "text/event-stream" }, { accept: both, "mcp-session-id": "x" }, { accept: both, "mcp-protocol-version": "2025-06-18" }]) {
+    const [refused, body] = await open(mcp, "/mcp", headers);
+    assert.equal(refused.status, 405);
+    assert.match(JSON.parse(body).error, /Nobody has to add a connector/);
+  }
 });
 
 test("a search opened as a page has whole answers, one line each, and links the next ones and the cards", async (t) => {
@@ -55,6 +66,28 @@ test("a search opened as a page has whole answers, one line each, and links the 
   const [, more] = await open(events, next.slice(SITE.length));
   assert.match(more, /<ol start="31">/);
   assert.equal(more.match(/<li><strong>/g).length, 2);
+});
+
+test("a search opened as a page brings its cards for a chat that draws HTML, and the link to them ahead of the list", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => Response.json(index));
+  const [, html] = await open(events, "/api/events?q=evento&lugar=madrid");
+  const [, code] = /<h2>En tarjetas<\/h2>\n[^\n]*\n<pre><code>([^]*?)<\/code><\/pre>/.exec(html);
+  const piece = code.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n));
+  assert.match(piece, /^<style>[^]*<div class="ste">\n(?:<a [^\n]*<\/a>\n){9}<\/div>$/, "eight events and the way to all of them");
+  assert.match(piece, /<a href="https:\/\/spaintechevents\.com\/tarjetas\/\?q=evento&amp;lugar=madrid"[^>]*><i>32 eventos<\/i><b>Verlos todos<\/b><\/a>\n<\/div>$/);
+  assert.match(piece, /<a href="https:\/\/example\.com\/1\/apuntarse"[^>]*><i>Meetup<\/i><b>Evento 1 &lt;script&gt;x&lt;\/script&gt;<\/b><span>[^<]*18:00<\/span><span>Madrid<\/span><em>Gratis, con lista de espera<\/em>/);
+  // An agent copies it word by word into a chat: short, with nothing to run and nothing to load.
+  assert.ok(piece.length < 6000, `${piece.length} letters`);
+  assert.doesNotMatch(piece, /<script|javascript:|url\(|@import|<(?:img|link|iframe)/i);
+  assert.ok(html.indexOf(`>${SITE}/tarjetas/?q=evento`) < html.indexOf("<ol start"));
+  assert.doesNotMatch(inlineCards(made.slice(2, 4), { total: 2, all: "" }), /Verlos todos/);
+});
+
+test("the cards an agent draws have the names and colours of ours", () => {
+  const piece = (name) => readFileSync(`api/_cards/${name}.js`, "utf8");
+  const { TYPES, SCENES } = vm.runInNewContext(`const root = {}; ${["pixels", "scenes", "words"].map(piece).join(";")}; ({ TYPES, SCENES })`);
+  assert.deepEqual(Object.keys(KINDS).sort(), [...new Set([...TYPE_NAMES, "course", "event"])].sort());
+  for (const [type, [name, color]] of Object.entries(KINDS)) assert.deepEqual([name, color], [TYPES[type][0], SCENES[type][0]], type);
 });
 
 test("a search with nothing or with a wrong place still answers 200 and says why", async () => {

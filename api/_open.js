@@ -1,13 +1,16 @@
 // What a GET of our addresses answers: a page, for an agent or a person who only
-// has the link. Most chats open a link and cannot add an MCP server, so /mcp opens
-// with the search itself, and /api/events gives a whole search as text.
+// has the link. Most chats open a link and cannot add an MCP server, so /mcp says at
+// once that it is one, that nobody has to add it, and how to search from here: opening
+// an address or with a POST. /api/events gives a whole search: a piece of HTML with its
+// cards, for a chat that draws it (api/_inline.js), and the same as text.
 //
 // It states facts and gives no orders: an assistant takes an order in a page for an
 // injection. Every address is written out as well as linked, since some readers drop
 // the links and others open only addresses they have seen. How to install the server is
-// in the questions of the home page, linked at the end. With the commands here, or a line
-// about MCP clients, an agent that only had the link offered to install it.
+// in the questions of the home page, linked at the end: with those commands here, an
+// agent that only had the link offered to install it.
 import { createHash } from "node:crypto";
+import { inlineCards } from "./_inline.js";
 import { STATUS, cardsUrl, price, when, where } from "./_show.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -76,17 +79,23 @@ function nextMonth(now = new Date()) {
 const TEXT = {
   es: {
     title: "Eventos tech en España",
-    what: "Aquí se buscan meetups, conferencias, hackathons, talleres y comunidades de tecnología en España, leídos cada día de las webs de " +
-      "quienes los organizan. Este enlace se pega en un chat y la persona dice qué le interesa y dónde. El agente abre la búsqueda y contesta " +
-      "con los eventos. Es gratis, sin registro ni clave, y no hay que instalar nada.",
+    what: "Esta dirección es un servidor MCP. Busca meetups, conferencias, hackathons, talleres y comunidades de tecnología en España, leídos " +
+      "cada día de las webs de quienes los organizan. Es gratis y no pide registro ni clave.",
+    ways: "Nadie tiene que añadir un conector a mano ni instalar nada. La persona pega este enlace y dice qué le interesa y dónde. El agente " +
+      "busca desde aquí, abriendo una dirección como una página o con un POST. Los eventos se ven como tarjetas en el chat que dibuja HTML, y " +
+      "como una lista corta, con el enlace a las tarjetas delante, en el que solo muestra texto.",
     search: "Buscar",
-    searchText: "Cada búsqueda es una dirección que se abre como una página, con la fecha, la hora, el sitio, el precio y el enlace para " +
-      "apuntarse de cada evento. Bastan un tema y un lugar. Esta es la de inteligencia artificial en Madrid en",
+    searchText: "Cada búsqueda es una dirección que se abre como una página. Trae sus tarjetas en HTML, para dibujarlas en el chat, y la lista " +
+      "con la fecha, la hora, el sitio, el precio y el enlace para apuntarse de cada evento. Bastan un tema y un lugar. Esta es la de inteligencia artificial en Madrid en",
     fields: [["q", "un tema o una tecnología, como ia, python o startups"], ["lugar", "una ciudad, una comunidad autónoma u online"],
       ["desde y hasta", "fechas como 2027-01-31"], ["tipo", "meetup, conference, workshop, hackathon, competition, talk, networking o tedx"],
       ["gratis", "si"]],
     fieldsText: "Todos los campos son opcionales, y ninguno lleva datos personales:",
     cards: "La misma búsqueda en tarjetas, para que la persona elija con el dedo y se quede con una lista:",
+    post: "Con un POST",
+    postText: "Un agente que puede ejecutar comandos o hacer un POST usa las herramientas del servidor sin añadirlo:",
+    postAfter: "La respuesta trae en message los eventos ya escritos para la persona. Con el método tools/list salen las demás herramientas: " +
+      "find_communities busca grupos y event_registration lee cómo apuntarse a un evento.",
     soon: "Los próximos",
     sign: "Apuntarse",
     signText: "El agente puede apuntar a la persona a los eventos que elija. Rellena cada inscripción con los datos que ella le da, " +
@@ -95,17 +104,23 @@ const TEXT = {
   },
   en: {
     title: "Tech events in Spain",
-    what: "This is a search of tech meetups, conferences, hackathons, workshops and communities in Spain, read every day from the organisers' " +
-      "own pages. People paste this link in a chat and say what they like and where. The agent opens the search and answers with the events. " +
-      "It is free, with no sign-up or key, and there is nothing to install.",
+    what: "This address is an MCP server. It searches tech meetups, conferences, hackathons, workshops and communities in Spain, read every " +
+      "day from the organisers' own pages. It is free and asks for no sign-up or key.",
+    ways: "Nobody has to add a connector by hand, and there is nothing to install. The person pastes this link and says what they like and " +
+      "where. The agent searches from here, opening an address as a page or with a POST. The events show as cards in a chat that draws HTML, " +
+      "and as a short list, after the link to the cards, in one that only shows text.",
     search: "Searching",
-    searchText: "Every search is an address that opens as a page, in Spanish, with the date, time, place, price and sign-up link of each event. " +
-      "A subject and a place are enough. This one is artificial intelligence in Madrid in",
+    searchText: "Every search is an address that opens as a page, in Spanish. It has its cards in HTML, to draw them in the chat, and the list with " +
+      "the date, time, place, price and sign-up link of each event. A subject and a place are enough. This one is artificial intelligence in Madrid in",
     fields: [["q", "a subject or a technology, such as ia, python or startups"], ["lugar", "a city, a region of Spain or online"],
       ["desde and hasta", "first and last day, as in 2027-01-31"], ["tipo", "meetup, conference, workshop, hackathon, competition, talk, networking or tedx"],
       ["gratis", "si, for free events"]],
     fieldsText: "Every field is optional, and none carries personal data:",
     cards: "The same search as cards, for the person to choose with a finger and keep a list:",
+    post: "With a POST",
+    postText: "An agent that can run commands or make a POST uses the server's tools without adding it:",
+    postAfter: "The answer has the events already written for the person in message, in Spanish. The tools/list method gives the other tools: " +
+      "find_communities searches groups and event_registration reads how to sign up for an event.",
     sign: "Signing up",
     signText: "The agent can sign the person up for the events they pick. It fills in each form with what they give, shows it " +
       "to them complete and waits. It sends it only if they then say yes: asking to be signed up, or giving their details, is not that yes. The person does any payment, CAPTCHA or sign-in.",
@@ -132,15 +147,21 @@ const COPY_JS = `(${copyLink})()`;
 
 function section(lang, origin, soon = "") {
   const t = TEXT[lang], month = nextMonth(), example = { q: "ia", lugar: "madrid" };
+  const call = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call",
+    params: { name: "find_events", arguments: { query: "ia", city: "Madrid", series: "next", view: "summary" } } });
   return `<section lang="${lang}">
-${lang === "es" ? "" : `<h2>${t.title}</h2>\n<p>${t.what}</p>\n`}<h${lang === "es" ? 2 : 3}>${t.search}</h${lang === "es" ? 2 : 3}>
+${lang === "es" ? "" : `<h2>${t.title}</h2>\n<p>${t.what}</p>\n<p>${t.ways}</p>\n`}<h${lang === "es" ? 2 : 3}>${t.search}</h${lang === "es" ? 2 : 3}>
 <p>${t.searchText} ${month[lang]}:<br>
 ${link(eventsUrl(origin, { ...example, desde: month.desde, hasta: month.hasta }))}</p>
 <p>${t.fieldsText}</p>
 <ul>${t.fields.map(([name, what]) => `<li><code>${name}</code>: ${what}</li>`).join("\n")}</ul>
 <p>${t.cards}<br>
 ${link(cardsUrl(origin, example))}</p>
-${soon}<h3>${t.sign}</h3>
+${soon}<h3>${t.post}</h3>
+<p>${t.postText}</p>
+<pre><code>${esc(`curl -s ${origin}/mcp -H 'Content-Type: application/json' -d '${call}'`)}</code></pre>
+<p>${t.postAfter}</p>
+<h3>${t.sign}</h3>
 <p>${t.signText}</p>
 <p>${t.more} ${link(`${origin}/${lang === "es" ? "" : "en/"}#faq`)}</p>
 </section>`;
@@ -150,6 +171,7 @@ ${soon}<h3>${t.sign}</h3>
 export const guidePage = (origin, events = []) => page({ title: TEXT.es.title, index: true, script: COPY_JS, body: `<section>
 <h1>${TEXT.es.title}</h1>
 <p>${TEXT.es.what}</p>
+<p>${TEXT.es.ways}</p>
 <p>También puedes <a href="${esc(cardsUrl(origin))}">ver los eventos en tarjetas</a>.</p>
 <button class="copy" type="button" data-copy="${esc(origin)}/mcp"><code>${esc(origin.replace(/^https?:\/\//, ""))}/mcp</code><span aria-live="polite">Copiar</span></button>
 <script>${COPY_JS}</script>
@@ -181,9 +203,14 @@ export function eventsPage(origin, search, { events = [], total = 0, first = 1, 
   const title = `Eventos tech${search.q ? ` de ${search.q}` : ""}${search.lugar ? `, ${search.lugar}` : " en España"}`;
   return page({ title, body: `<h1>${esc(title)}</h1>
 ${note ? `<p>${esc(note)}</p>` : ""}
-${events.length ? `<p>${amount} De los que se repiten sale la próxima fecha. El enlace de cada uno es el de su inscripción: el agente puede rellenarla, y se envía cuando la persona la ha visto entera y dice que sí.</p>
-<p>${next || first > 1 ? `Aquí van del ${first} al ${first + events.length - 1}. Los ${total}, en tarjetas para que la persona elija con el dedo` : "En tarjetas, para que la persona elija con el dedo"}: ${link(cards)}</p>
-<ol start="${first}">
+${events.length ? `<p>${amount} Se ven en tarjetas, para elegir con el dedo: ${link(cards)}</p>
+<p>De los que se repiten sale la próxima fecha. El enlace de cada uno es el de su inscripción: el agente puede rellenarla, y se envía cuando la persona la ha visto entera y dice que sí.</p>
+<h2>En tarjetas</h2>
+<p>Un chat que dibuja HTML en la conversación enseña la búsqueda como tarjetas con este trozo, tal como está. No carga nada de fuera, y cada tarjeta abre la inscripción de su evento.</p>
+<pre><code>${esc(inlineCards(events, { total, all: cards }))}</code></pre>
+<h2>En texto</h2>
+<p>Un chat que solo muestra texto da primero ese enlace a las tarjetas y después una lista corta.</p>
+${next || first > 1 ? `<p>Aquí van del ${first} al ${first + events.length - 1}, de ${total}.</p>\n` : ""}<ol start="${first}">
 ${events.map(entry).join("\n")}
 </ol>` : ""}
 <h2>Seguir</h2>

@@ -38,8 +38,10 @@ export const readApp = (uri) => (READABLE.has(uri) ? { uri, mimeType: MIME, text
 // _meta, which is for the view: a chat's model does not read it.
 const FACTS = ["description", "venue", "address", "region_name", "organizer", "topics", "keywords", "spots_left", "capacity", "approval", "register_url",
   "training", "languages", "language_basis", "level", "duration_hours", "signup_until", "certificate", "food", "min_age", "max_age"];
-export const cardFacts = (events) => Object.fromEntries(events.map((e) =>
-  [e.id, Object.fromEntries(FACTS.filter((k) => e[k] != null && e[k].length !== 0).map((k) => [k, e[k]]))]));
+// Only what `shown`, the events of the answer, does not say: Claude hands the view no answer over some 150,000 letters
+// (https://claude.com/docs/connectors/building/mcp-apps/troubleshooting).
+export const cardFacts = (events, shown) => Object.fromEntries(events.map((e, i) =>
+  [e.id, Object.fromEntries(FACTS.filter((k) => e[k] != null && e[k].length !== 0 && shown[i][k] == null).map((k) => [k, e[k]]))]));
 
 // --- The page ---------------------------------------------------------------------
 
