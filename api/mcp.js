@@ -18,8 +18,8 @@ import { words } from "./_classify.js";
 import { appLink, appResource, cardFacts, readApp } from "./_events_app.js";
 import { guidePage } from "./_open.js";
 import { SIZES, TOPIC_NAMES, TYPE_NAMES, mirrorText, norm } from "./_events.js";
-import { SHOW_CARDS, SHOW_TEXT, cardsLink, showsCards, textMessage } from "./_show.js";
-import { CFP_FILTERS, EVENT_DEFAULT, EVENT_ID, EVENT_MAX, GROUP_FORMATS, SITE, QueryError, blank, clock, eventDetails,
+import { SHOW_CARDS, SHOW_TEXT, UI, batchUrl, cardsLink, showsCards, textMessage } from "./_show.js";
+import { CFP_FILTERS, EVENT_DEFAULT, EVENT_ID, EVENT_MAX, FULL_EVENT_MAX, GROUP_FORMATS, SITE, QueryError, blank, clock, eventDetails,
   eventId, findCommunities, findEvents as search, freshness, isUpcoming, listFilters, listed, matchesId, shown } from "./_discovery.js";
 export { findCommunities, listFilters, queryTerms } from "./_discovery.js";
 
@@ -31,6 +31,9 @@ const META = "io.modelcontextprotocol/";
 const TTL_MS = 3_600_000;
 const SERVER = { name: "spain-tech-events", title: "Spain Tech Events", version: "0.5.0" };
 const REPO = "https://github.com/pugarte7/spain-tech-events";
+// A client draws the cards only if the server says it has them:
+// https://modelcontextprotocol.io/extensions/overview#negotiation
+const EXTENSIONS = { [UI]: {} };
 
 const INSTRUCTIONS =
   "Find tech events and communities in Spain. Use find_events for meetups, TEDx, hackathons, conferences, " +
@@ -41,7 +44,9 @@ const INSTRUCTIONS =
   "Use find_communities to discover groups, including those with no upcoming event. Pass a group's id as " +
   "community_id to find_events for its agenda. Conversely, find_communities accepts the community_id of an " +
   "event as id. Use list_filters for available filters, counts and source freshness. Dates use Europe/Madrid. " +
-  "Results of find_events open as cards in the chats that draw MCP Apps. Elsewhere message has them as text. show_as says which. " +
+  "Every find_events search opens its events as cards in the chat by itself, one event or many, in any view: never ask whether to " +
+  "show cards, nor list the events beside them. When the person changes the subject, place, date or price, search again, so the " +
+  "new events open as cards too. A chat that only shows text gets them in message. show_as says which. " +
   "Name the source of each event, link its url and use register_url for sign-up. " +
   "Use web_url only when the person asks to share a summary. " +
   "If stale or source_stale, verify details on the original page. Offer the community's socials and follow " +
@@ -83,7 +88,7 @@ const SEARCH_FIELDS = {
   province: { type: "string", description: "Spanish province, e.g. Bizkaia or Málaga. Physical locations only." },
   radius_km: { type: "string", description: "Positive km around city. Use a Spanish municipality or five-digit INE " +
     "municipality code as city. Approximate straight-line distances between municipal centres. Excludes online." },
-  limit: { type: "string", description: `How many to return, 1–${EVENT_MAX}. Default ${EVENT_DEFAULT}.` },
+  limit: { type: "string", description: `How many to return, 1–${EVENT_MAX}, or ${FULL_EVENT_MAX} events in the full view. Default ${EVENT_DEFAULT}.` },
   offset: { type: "string", description: "How many to skip. Use next_offset for the next page." },
 };
 const measureSearch = (out) => ({ result_count: out.total, ...(out.no_match ? { no_match: true } : {}) });
@@ -100,8 +105,8 @@ const TOOLS = {
         "Returns upcoming events, soonest first by default, with source, web_url, registration link, prices, " +
         "availability and community links when known. Place filters exclude online events unless online is true. " +
         "When nothing matches, no_match explains each filter's impact and may suggest alternatives. " +
-        "Tell the person which filter those suggestions relax. The events open as cards where the chat draws MCP Apps. " +
-        "Elsewhere message has them as a short text.",
+        "Tell the person which filter those suggestions relax. Every search opens its events as cards in the chat by itself, " +
+        "with any filter or view, one event or many. In a chat that only shows text, message has them as a short list.",
       _meta: appLink,
       inputSchema: { type: "object", properties: {
         ...SEARCH_FIELDS,
@@ -138,7 +143,7 @@ const TOOLS = {
     define: () => ({ title: "Find tech communities in Spain",
       description: "Find groups by name, location, tags or topics, including those without an upcoming event. " +
         "Returns public links, socials, web_url, upcoming_count and next_event. Use each group's id as " +
-        "community_id in find_events for its complete agenda.",
+        "community_id in find_events for its complete agenda, which opens as cards.",
       inputSchema: { type: "object", properties: {
         ...SEARCH_FIELDS,
         id: { type: "string", description: "Exact community id, e.g. community_id from a result of find_events." },
@@ -598,7 +603,8 @@ async function answer(index, id, method, params, version, env) {
     if (method === "initialize") {
       const asked = params.protocolVersion;
       return ok({ protocolVersion: LEGACY.includes(asked) ? asked : LEGACY[0],
-        capabilities: { tools: { listChanged: false }, resources: { listChanged: false, subscribe: false } }, serverInfo: SERVER, instructions: INSTRUCTIONS });
+        capabilities: { tools: { listChanged: false }, resources: { listChanged: false, subscribe: false }, extensions: EXTENSIONS },
+        serverInfo: SERVER, instructions: INSTRUCTIONS });
     }
     if (method === "ping") return ok({});
     if (method === "tools/list") return ok({ tools: tools() });
@@ -610,7 +616,7 @@ async function answer(index, id, method, params, version, env) {
     return error(id, UNSUPPORTED_VERSION, "Unsupported protocol version", { supported: SUPPORTED, requested: version });
   const modern = { resultType: "complete", _meta: { [META + "serverInfo"]: SERVER } };
   if (method === "server/discover")
-    return ok({ ...modern, supportedVersions: SUPPORTED, capabilities: { tools: {}, resources: {} },
+    return ok({ ...modern, supportedVersions: SUPPORTED, capabilities: { tools: {}, resources: {}, extensions: EXTENSIONS },
       instructions: INSTRUCTIONS, ttlMs: TTL_MS, cacheScope: "public" });
   if (method === "tools/list") return ok({ ...modern, tools: tools(), ttlMs: TTL_MS, cacheScope: "public" });
   if (method === "tools/call") return callTool(index, id, params, modern, env);
@@ -628,16 +634,18 @@ function resources(id, method, params, extra) {
   return view ? ok({ contents: [view] }) : error(id, RESOURCE_NOT_FOUND, "resource not found");
 }
 
-// Beside the events, how this chat shows them: the view's own facts, or the text and the link to the cards.
+// How the chat shows the events of a search. The view's own facts go to every client, since one that says nothing may
+// draw the cards too. Only a bare POST goes without them (env.bare): no client is there to draw.
 function present(index, found, args, meta, env) {
   const time = clock(env.now), full = new Map(index.events.map((e) => [e.id, e]));
-  const near = found.returned ? null : found.no_match.suggestions;
-  const events = (near ?? found.events).map((e) => eventDetails(index, full.get(e.id) ?? e, time));
-  const cards = env.cards || showsCards({ capabilities: meta[META + "clientCapabilities"], name: meta[META + "clientInfo"]?.name });
+  const near = found.returned ? null : found.no_match.suggestions, given = near ?? found.events;
+  const events = given.map((e) => eventDetails(index, full.get(e.id) ?? e, time));
+  const cards = env.cards || showsCards({ capabilities: meta[META + "clientCapabilities"], name: meta[META + "clientInfo"]?.name, headers: env.headers });
+  const origin = env.origin ?? SITE;
   // First, since some chats cut a long result short.
-  return cards ? { out: { show_as: SHOW_CARDS, ...found }, facts: cardFacts(events) }
-    : { out: { show_as: SHOW_TEXT, message: textMessage(events, { near, total: near ? near.length : found.total, first: found.offset + 1,
-        link: near ? null : cardsLink(env.origin ?? SITE, args, events) }), ...found } };
+  const how = cards ? { show_as: SHOW_CARDS } : { show_as: SHOW_TEXT, message: textMessage(events, { near, total: near ? near.length : found.total,
+    first: found.offset + 1, link: near ? { url: batchUrl(origin, events) } : cardsLink(origin, args, events) }) };
+  return { out: { ...how, ...found }, facts: env.bare ? null : cardFacts(events, given) };
 }
 
 // Why a tool call failed, kept beside the reply for analytics() and never sent.
@@ -705,7 +713,9 @@ const CORS = {
 
 // The body of a 405. Whoever opens the URL to see what it is gets a page instead (api/_open.js).
 const about = (origin) => ({
-  error: "This is an MCP server: POST JSON-RPC to it (Streamable HTTP, no sign-in).",
+  error: "This is an MCP server: POST JSON-RPC to it (Streamable HTTP, no sign-in). Nobody has to add a connector to search: " +
+    "POST a tools/call for find_events, or open the address in `search` as a page.",
+  search: `${origin}/api/events?q=ia&lugar=madrid`,
   server: SERVER, endpoint: `${origin}/mcp`, source: REPO, protocolVersions: SUPPORTED,
   skill: `${origin}/.well-known/skills/${SERVER.name}/SKILL.md`,
 });
@@ -889,11 +899,12 @@ async function refresh(url) {
 }
 
 // An MCP client's GET asks for a stream of server messages, which there is none
-// of: the spec's answer is 405. Any other GET is someone opening the link. The
-// session and version headers tell a client too, for a host that drops Accept.
+// of: the spec's answer is 405. Any other GET is someone opening the link, even
+// with the Accept of a POST, JSON or a stream: after its handshake a client also
+// sends the session or the version, whatever it accepts.
 const wantsStream = (headers) => {
   const accept = headers.get("accept") ?? "";
-  return (accept.includes("text/event-stream") && !accept.includes("text/html")) ||
+  return (accept.includes("text/event-stream") && !/text\/html|application\/json/.test(accept)) ||
     ["mcp-session-id", "mcp-protocol-version", "last-event-id"].some((name) => headers.has(name));
 };
 
@@ -932,7 +943,8 @@ export default {
       const session = sessionOf(headers, msg);
       let index;
       const [status, body] = await reply(null, headers, msg,
-        { getIndex: () => (index ??= load(url)), origin: url.origin, cards: session.cards });
+        { getIndex: () => (index ??= load(url)), origin: url.origin, cards: session.cards, headers,
+          bare: !session.id && !headers["mcp-protocol-version"] });
       let events = [];
       try { events = analytics(headers, msg, body, started, session.id); } catch (e) { console.error(e); }
       await capture(events);

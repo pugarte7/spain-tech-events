@@ -268,7 +268,7 @@ test("offline reports can count the whole snapshot without lifting MCP paginatio
   const env = { now:new Date("2027-03-27T18:00Z") };
   const index = { events:Array.from({ length:62 }, (_,i) => ({ ...item, id:String(i).padStart(10,"0") })) };
   const api = findEvents(index, { limit:500, all:true }, env);
-  assert.deepEqual([api.events.length,api.next_offset], [50,50]);
+  assert.deepEqual([api.events.length,api.next_offset], [40,40]);
   const report = findEvents(index, {}, { ...env, all:true });
   assert.equal(report.events.length, 62);
   assert.equal(report.next_offset, undefined);

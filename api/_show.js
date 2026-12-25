@@ -1,15 +1,20 @@
-// How a chat shows the events of a search: cards where it draws MCP Apps, and a
-// short text everywhere else (a messaging app, a terminal, a client nobody knows).
-// Unknown means text: a repeated list beats a person who sees nothing.
+// How a chat shows the events of a search. Every search is cards: the view goes in
+// every answer (api/_events_app.js), and a chat that draws MCP Apps opens it by itself.
+// This file is for the words: none to repeat where the cards are sure to be drawn, and
+// a short text as well everywhere else (a messaging app, a terminal, a client nobody
+// knows), since a repeated list beats a person who sees nothing.
 import { TOPIC_NAMES, norm, regionNamed } from "./_events.js";
 
-const UI = "io.modelcontextprotocol/ui", MIME = "text/html;profile=mcp-app";
+export const UI = "io.modelcontextprotocol/ui";
+const MIME = "text/html;profile=mcp-app";
 
 // Hosts whose makers document that they draw MCP Apps, for the requests that do
 // not declare it. Claude, its desktop app and Cowork:
 // https://support.claude.com/en/articles/13454812-use-interactive-connectors-in-claude
 // ChatGPT: https://developers.openai.com/apps-sdk/mcp-apps-in-chatgpt
-// Codex says "openai-mcp (Codex)" and its documentation promises no cards.
+// Codex says "openai-mcp (Codex)" and its documentation promises no cards. Claude Code
+// uses the connectors of a Claude account under Claude's name, and draws in a terminal:
+// there, x-anthropic-client says ClaudeCode.
 const NAMES = /^(?:claude-ai|anthropic\/claudeai|openai-mcp)$/i;
 const VENDORS = /^(?:claudeai|cowork)$/i;
 const AGENTS = /^openai-mcp\/[\w.-]+$/i;
@@ -17,14 +22,18 @@ const AGENTS = /^openai-mcp\/[\w.-]+$/i;
 export function showsCards({ capabilities, name, headers = {} } = {}) {
   const types = capabilities?.extensions?.[UI]?.mimeTypes;
   if (Array.isArray(types) && types.includes(MIME)) return true;
+  const vendor = String(headers["x-anthropic-client"] ?? "").trim();
+  if (vendor) return VENDORS.test(vendor);
   return NAMES.test(String(name ?? "").trim()) ||
-    VENDORS.test(String(headers["x-anthropic-client"] ?? "").trim()) ||
     AGENTS.test(String(headers["user-agent"] ?? "").trim());
 }
 
-export const SHOW_CARDS = "The person sees these events as cards in the chat. They can save events, open sign-up links and add them to their " +
-  "calendar. There is no need to list them again: a sentence is enough. If the person says they see no cards, list them as text with their links.";
-export const SHOW_TEXT = "This chat shows text. `message` is a short numbered list ready to send, with each event's link, and it opens " +
+const NEXT = "Another subject, place, date or price is another search, and its events open as cards too.";
+export const SHOW_CARDS = "The person already sees these events as cards in the chat. Every search opens them by itself, so there is " +
+  "nothing to offer or ask about them, and no list to write beside them: a sentence is enough. From the cards the person can save " +
+  `events, open sign-up links and add them to their calendar. ${NEXT} If they say they see no cards, list the events as text with their links.`;
+export const SHOW_TEXT = "A chat that draws MCP Apps already shows these events as cards, by itself. There a sentence is enough, with no list " +
+  `beside them and nothing to ask about them. ${NEXT} In a chat that shows only text, or when in doubt, \`message\` is a short numbered list ready to send, with each event's link, and it opens ` +
   "with a link to the same events as cards on our site, where the person can choose with a finger and nothing is installed. " +
   "It is in Spanish: translate it if the person writes in another language, and keep names and links as they are. When the person " +
   "answers with numbers, they are positions in `events`, counted from `offset`: offer to sign them up, with registration_guide. The " +
@@ -85,7 +94,7 @@ export function cardsLink(origin, args, events) {
   return { url: cardsUrl(origin, search), all: true };
 }
 // An id is ten hexadecimal digits: five bytes, seven letters of the link.
-const batchUrl = (origin, events) => `${origin}${CARDS_PATH}#${Buffer.from(events.map((e) => e.id).join(""), "hex").toString("base64url")}`;
+export const batchUrl = (origin, events) => `${origin}${CARDS_PATH}#${Buffer.from(events.map((e) => e.id).join(""), "hex").toString("base64url")}`;
 
 // --- The text ---------------------------------------------------------------------------
 
@@ -98,12 +107,12 @@ const credit = (names) => (names.length ? `${names.length === 1 ? "Fuente" : "Fu
 /** `near`: nothing met the whole search, and these are the closest. */
 export function textMessage(events, { total, first = 1, link, near }) {
   const shown = events.slice(0, PER_MESSAGE), last = first + shown.length - 1;
-  const count = total === 1 ? "He encontrado 1 evento." : `He encontrado ${total.toLocaleString("es-ES")} eventos.`;
+  const count = total === 1 ? `He encontrado 1 evento. Puedes verlo en una tarjeta: ${link.url}` : `He encontrado ${total.toLocaleString("es-ES")} eventos.`;
   const list = shown.map((e, i) => [`${first + i}. ${line(e.title, 110)}`,
     [when(e, { weekday: "long", day: "numeric", month: "long" }), line(where(e), 90), price(e), STATUS[e.registration]].filter(Boolean).join(". "),
     e.register_url ?? e.url].join("\n"));
   const credits = [...new Map(shown.flatMap((e) => e.credits ?? []).map((c) => [c.name, `${c.name} (${c.url})`])).values()];
-  if (near) return ["No hay ningún evento que cumpla todo. Estos son los más parecidos:", ...list, credit(credits),
+  if (near) return [`No hay ningún evento que cumpla todo. Puedes ver los más parecidos en tarjetas: ${link.url}`, ...list, credit(credits),
     "¿Te interesa alguno? Puedo ayudarte a apuntarte."].filter(Boolean).join("\n\n");
   const which = link.all || events.length === total ? "verlos" : `ver ${events.length}`;
   return [total > 1 ? `${count} Puedes ${which} en tarjetas y quedarte con los que te interesen: ${link.url}` : count,

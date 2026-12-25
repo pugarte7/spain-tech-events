@@ -28,6 +28,9 @@ test("only the chats known to draw MCP Apps get cards", () => {
   for (const name of [undefined, "", "claude-code", "codex-mcp-client", "openai-mcp (Codex)", "hermes", "whatsapp"])
     assert.ok(!showsCards({ name }), String(name));
   assert.ok(!showsCards({ capabilities: { extensions: { [UI]: { mimeTypes: ["text/html"] } } } }));
+  // Claude Code reaches the connectors of a Claude account under Claude's own name, and draws nothing.
+  for (const [vendor, drawn] of [["ClaudeAI", true], ["Cowork", true], ["ClaudeCode", false]])
+    assert.equal(showsCards({ name: "Anthropic/ClaudeAI", headers: { "x-anthropic-client": vendor } }), drawn, vendor);
 });
 
 test("a chat with no cards gets a short text first, with the link to the cards", async () => {
@@ -37,7 +40,11 @@ test("a chat with no cards gets a short text first, with the link to the cards",
   assert.match(out.message, /1\. Noche de Python 1\ndomingo, 11 de abril, 18:00 a 20:00\. Sala 1, Madrid\. Gratis\nhttps:\/\/example\.com\/1\/form/);
   assert.equal(out.message.match(/^\d\. /gm).length, 5);
   assert.match(out.message, /Fuente: Sarao \(https:\/\/saraoia\.com\)/);
-  assert.equal(_meta?.[CARDS], undefined);
+  // The client may draw them without saying so: the view gets what it needs all the same.
+  assert.equal(_meta[CARDS][out.events[0].id].venue, "Sala 1");
+  assert.equal((await call({ query: "python" }, { bare: true }))._meta?.[CARDS], undefined, "a bare POST has nobody to draw");
+  const one = await call({ query: "python", from: "2027-04-17" });
+  assert.match(one.structuredContent.message, /^He encontrado 1 evento\. Puedes verlo en una tarjeta: https:\/\/spaintechevents\.com\/tarjetas\/\?/);
   assert.doesNotMatch(out.show_as + out.message, /conector|connector|instal(?!led)/i);
 });
 
@@ -46,7 +53,7 @@ test("a chat with cards gets the events and what the view needs, and no text to 
     [{}, { "io.modelcontextprotocol/clientCapabilities": { extensions: { [UI]: { mimeTypes: [MIME] } } } }]]) {
     const { structuredContent: out, _meta } = await call({ query: "python", view: "summary" }, more, meta);
     assert.equal(out.message, undefined);
-    assert.match(out.show_as, /cards/);
+    assert.match(out.show_as, /already sees these events as cards/);
     assert.equal(_meta[CARDS][out.events[0].id].venue, "Sala 1");
   }
   const none = await call({ query: "zzzz" });
@@ -56,7 +63,32 @@ test("a chat with cards gets the events and what the view needs, and no text to 
   const [first] = near.structuredContent.no_match.suggestions;
   assert.equal(near._meta[CARDS][first.id].venue, "Sala 1");
   const text = (await call({ query: "python", city: "Bilbao", view: "summary" })).structuredContent.message;
-  assert.match(text, /^No hay ningún evento que cumpla todo\. Estos son los más parecidos:\n\n1\. Noche de Python 1/);
+  assert.match(text, /^No hay ningún evento que cumpla todo\. Puedes ver los más parecidos en tarjetas: https:\/\/spaintechevents\.com\/tarjetas\/#\S+\n\n1\. Noche de Python 1/);
+});
+
+test("every search opens as cards: any filter, view, language or client, and nothing makes the agent ask first", async () => {
+  for (const args of [{ query: "python" }, { query: "python", view: "summary" }, { city: "Madrid", type: "meetup" }, { from: "2027-04-17" }, { free: "true" },
+    { query: "tech events in Madrid" }, { query: "python", city: "Bilbao" }])
+    for (const meta of [undefined, { "io.modelcontextprotocol/clientInfo": { name: "nobody knows" } }]) {
+      const { structuredContent: out, _meta } = await call(args, {}, meta), shown = out.returned ? out.events : out.no_match.suggestions;
+      assert.ok(shown.length, JSON.stringify(args));
+      // What the answer already says is not sent twice: a chat leaves out the view of a long result.
+      for (const e of shown) for (const key of Object.keys(_meta[CARDS][e.id] ?? {})) assert.ok(!(key in e), `${key} twice`);
+    }
+  // Whole events weigh more, and the rest are one next_offset away.
+  const many = { ...index, events: Array.from({ length: 60 }, (_, i) => event(1, { id: `ab${String(i).padStart(8, "0")}` })) };
+  for (const [args, returned] of [[{ limit: "50" }, 40], [{ limit: "50", view: "summary" }, 50]]) {
+    const { result } = await handle(many, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "find_events", arguments: args } }, env);
+    assert.deepEqual([result.structuredContent.returned, result.structuredContent.next_offset], [returned, returned]);
+  }
+  const ask = async (method, params) => (await handle(index, { jsonrpc: "2.0", id: 1, method, params }, env)).result;
+  const modern = await ask("server/discover", { _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28" } });
+  const legacy = await ask("initialize", { protocolVersion: "2025-11-25" });
+  // A client leaves the cards out when the server does not say it has them.
+  for (const { capabilities, instructions } of [legacy, modern]) {
+    assert.deepEqual(capabilities.extensions, { [UI]: {} });
+    assert.match(instructions, /never ask whether to show cards/);
+  }
 });
 
 test("the link to the cards says the whole search, or carries these very events", () => {

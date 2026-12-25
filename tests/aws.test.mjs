@@ -27,6 +27,7 @@ test("the edge sends www to the bare name, refuses probes and names index.html",
   assert.equal(ask("/mcp").headers["x-ste-host"].value, HOST);
   assert.equal(ask("/mcp", HOST, "text/html, */*").headers["x-ste-host"].value, HOST);
   assert.equal(ask("/mcp", HOST, "text/event-stream").headers["x-ste-host"].value, `${HOST} stream`);
+  assert.equal(ask("/mcp", HOST, "application/json, text/event-stream").headers["x-ste-host"].value, HOST);
 });
 
 const call = (path, { method = "GET", body, headers = {} } = {}) => handler({ rawPath: path, rawQueryString: "", body,

@@ -31,7 +31,7 @@ function handler(event) {
   // client opening a stream, which CloudFront does not pass on. Whatever a
   // client sent is replaced.
   var accept = request.headers.accept ? request.headers.accept.value : '';
-  var stream = accept.indexOf('text/event-stream') >= 0 && accept.indexOf('text/html') < 0;
+  var stream = accept.indexOf('text/event-stream') >= 0 && !/text\/html|application\/json/.test(accept);
   request.headers['x-ste-host'] = { value: host + (stream ? ' stream' : '') };
   if (uri !== '/mcp/' && uri.charAt(uri.length - 1) === '/') request.uri = uri + 'index.html';
   return request;
