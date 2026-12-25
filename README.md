@@ -86,6 +86,11 @@ also resolve through `also_ids` when their original links identify one occurrenc
 Keep the primary publisher's link
 when sharing the event. Use `register_url` for tickets and `cfp_url` for speaking proposals.
 
+`date_precision: "month"` marks an event whose organiser has announced the month and not the day.
+Its `date`, `start` and `end` span the whole month, so date filters find it, and every text says
+the month and that the day is to be confirmed. In `data/reviewed.json` it is `"month": "2027-03"`
+in place of `start` and `end`. A listing of the same event with its day replaces it.
+
 The file includes today's records. Search rechecks known end times against the current
 instant. A missing end time keeps a listing through the local day. Date filters use
 Europe/Madrid and include ongoing events. The site displays Canary Islands times for
@@ -148,7 +153,7 @@ determines which one provides the primary link.
 
 | Source | What it reads |
 |---|---|
-| Sarao | open JSON feed of in-person AI meetups (CC BY 4.0) |
+| Sarao | open JSON feed of in-person AI meetups (CC BY 4.0), placed in their own town and not in the capital that lists them |
 | Luma | tech searches around 55 cities, extra AI searches in the original ten, Madrid and Barcelona feeds and selected detail pages |
 | Luma calendars | the whole calendar of each community the directory links on Luma |
 | Luma cities | local listings without a technology tag, filtered by title or public calendar |
@@ -165,7 +170,7 @@ determines which one provides the primary link.
 | Trade associations | [AFE](https://www.afe.es/), [Red Seguridad](https://www.redseguridad.com/agenda) and [ISMS Forum](https://www.ismsforum.es/) |
 | Organisers | [ONE](https://one.gob.es/es/eventos), [DIM-EDU](https://peremarques.net/innovacioneventos.htm) and dated first-party conference pages |
 | Community calendars | [WordPress](https://api.wordpress.org/events/1.0/?country=ES), [Pica Pica HackLab](https://www.picahack.org/) and [CTFtime](https://ctftime.org/) |
-| Reviewed announcements | [individually verified listings](data/reviewed.json) retain their verification date and expire after their end date |
+| Reviewed announcements | [individually verified listings](data/reviewed.json) retain their verification date, expire after their end date and correct the same event in any other source |
 | TEDx | [TED's Spain directory](https://www.ted.com/tedx/events?q=Spain) and individual venue, access and ticket details |
 | ONKLUB | scheduled Spanish hackathons from the organiser's public event pages |
 | StartupJobs | events in Spain with dates, topics and entry prices when available |

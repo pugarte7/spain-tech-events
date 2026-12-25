@@ -91,6 +91,8 @@ function span(hours) {
   return !rest ? h : rest === 30 && es ? `${h} y media` : `${whole} h ${rest} min`;
 }
 function dates(e) {
+  // Only the month is announced: no day to draw, and no thirty-one days either.
+  if (e.date_precision === "month") return { days: [e.date], hours: "", long: "", month: onDay(e.date, { month: "long", year: "numeric" }) };
   const zone = zoneOf(e), timed = (v) => (/T/.test(v ?? "") ? new Date(v) : null), start = timed(e.start), end = timed(e.end);
   const clock = (d) => new Intl.DateTimeFormat("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: zone }).format(d);
   // A party that ends at two in the morning is still one evening.
@@ -101,9 +103,11 @@ function dates(e) {
   const length = e.duration_hours ?? (one && start && end > start ? (end - start) / 3600e3 : null);
   return { days, hours, long: length ? span(length) : "" };
 }
+const noDay = () => t("día por confirmar", "day to be confirmed");
 /** In one line, for the list of the end. */
 function when(e) {
-  const { days, hours } = dates(e), short = (day) => onDay(day, { day: "numeric", month: "short" });
+  const { days, hours, month } = dates(e), short = (day) => onDay(day, { day: "numeric", month: "short" });
+  if (month) return `${upper(month)}, ${noDay()}`;
   const day = days.length === 1 ? `${upper(onDay(e.date, { weekday: "short" }))} ${short(e.date)}`
     : `${days[0].slice(0, 7) === days[1].slice(0, 7) ? Number(days[0].slice(8)) : short(days[0])} ${t("a", "to")} ${short(days[1])}`;
   return day + (hours ? `, ${hours.charAt(0).toLowerCase()}${hours.slice(1)}` : "");

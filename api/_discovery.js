@@ -140,6 +140,7 @@ function byDeadline(a, b) {
   return Date.parse(a) - Date.parse(b);
 }
 
+const MONTH_ONLY = "The organiser has announced only the month. date, start and end span all of it: name the month, never a day.";
 const eventUrl = (id) => SITE + "/?event=" + encodeURIComponent(id);
 const communityUrl = (id) => SITE + "/?community=" + encodeURIComponent(id);
 function staleListing(index, e) {
@@ -150,7 +151,7 @@ function staleListing(index, e) {
 }
 export function eventDetails(index, e, time = clock()) {
   return shown({ ...e, web_url: eventUrl(e.id), community_url: e.community_id ? communityUrl(e.community_id) : null,
-    registration: registrationOf(e), cfp_status: cfpStatus(e, time), credits: creditsOf(e), source_stale: staleListing(index, e) });
+    date_note: e.date_precision === "month" ? MONTH_ONLY : null, registration: registrationOf(e), cfp_status: cfpStatus(e, time), credits: creditsOf(e), source_stale: staleListing(index, e) });
 }
 
 export function freshness(index, time = clock()) {
@@ -356,9 +357,9 @@ export function findEvents(index, args = {}, env = {}) {
   const format = (e) => {
     const item = eventDetails(index,e,time);
     if (!summary) return {...item, ...explain(e)};
-    const { id, title, type, date, start, end, city, cities, region, regions, online, organizer, community_id, free,
+    const { id, title, type, date, start, end, date_precision, date_note, city, cities, region, regions, online, organizer, community_id, free,
       price_min, currency, registration, spots_left, url, register_url, cfp_status, cfp_url, cfp_end, source, credits, source_stale } = item;
-    return shown({id, title, type, date, start, end, city, cities, region, regions, online, organizer, community_id, free,
+    return shown({id, title, type, date, start, end, date_precision, date_note, city, cities, region, regions, online, organizer, community_id, free,
       price_min, currency, registration, spots_left, url, ...(register_url !== url && {register_url}),
       cfp_status, cfp_url, cfp_end, source, credits, source_stale, ...explain(e)});
   };

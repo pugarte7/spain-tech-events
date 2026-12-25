@@ -50,17 +50,24 @@ function dateTime(value, zone) {
   try { return localIso(value, zone ?? "Europe/Madrid"); } catch { return null; }
 }
 
+// An organiser can announce the month and not the day yet. The event takes the whole month, so that
+// date filters find it and it expires with it, and date_precision keeps anyone from naming a day.
+const monthOf = (value) => {
+  const [, year, month] = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(value ?? "") ?? [];
+  return month ? { start: `${value}-01`, end: new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10) } : null;
+};
+
 /** A source's record as the index stores it, or null when it is not a tech event. */
 export function normalize(raw, diagnostics) {
   const title = typeof raw?.title === "string" && plain(raw.title);
   const url = publicUrl(raw?.url);
-  const start = dateTime(raw?.start, raw?.timezone);
+  const month = monthOf(raw?.month), start = month?.start ?? dateTime(raw?.start, raw?.timezone);
   if (!title || !start || !url) {
     if (diagnostics && typeof diagnostics === "object") diagnostics.invalid = (diagnostics.invalid ?? 0) + 1;
     return null;
   }
   const date = dayOf(start);
-  let end = dateTime(raw.end, raw.timezone);
+  let end = month?.end ?? dateTime(raw.end, raw.timezone);
   if (end && (dayOf(end) < date || (start.includes("T") && end.includes("T") && Date.parse(end) < Date.parse(start)))) end = null;
   if (raw.country && !inSpain(raw.country)) return null;
   const description = plain(raw.description);
@@ -89,7 +96,7 @@ export function normalize(raw, diagnostics) {
     id: createHash("sha1").update(`${raw.source}:${sourceId}`).digest("hex").slice(0, 10),
     title, type: typeOf(title, raw.fallback_type ?? "event"),
     topics: topicsOf(text), keywords: keywordsOf(raw.title, `${description} ${raw.keywords ?? ""}`),
-    date, start, end,
+    date, start, end, ...(month && { date_precision: "month" }),
     city, ...(cities.length ? { cities } : {}), region, region_name: REGIONS[region] ?? null,
     ...(raw.regions?.length > 1 && { regions:raw.regions }),
     venue: raw.venue ?? (island ? place : null), address: raw.address ?? null, lat: number(raw.lat), lon: number(raw.lon),
@@ -260,12 +267,19 @@ function mergeCall(first, event) {
 const FILL = ["description", "organizer", "venue", "address", "lat", "lon", "end", "free", "price_min", "currency", "attendees",
   "capacity", "registration", "approval", "spots_left", "account_required", "city", "region", "region_name"];
 
+// A month alone gives way to a listing of the same event that already has the day.
+function withoutKnownMonths(events) {
+  const dated = events.filter((e) => !e.date_precision);
+  return events.filter((e) => !e.date_precision || !dated.some((other) => other.date >= e.date && other.date <= e.end &&
+    (linksOf(other).some((key) => linksOf(e).includes(key)) || (e.city && e.city === other.city && sameTitle(e, other)))));
+}
+
 /** One record per event: same link or sign-up link, or the same day and city under one title.
  * The first seen wins (callers pass sources in precedence order) and takes
  * what it lacks from the others, whose links it keeps in `also`. */
 export function dedupe(events, carried = new Set()) {
   const byId = new Map(), byDay = new Map(), byEdition = new Map(), out = [];
-  for (const event of events) {
+  for (const event of withoutKnownMonths(events)) {
     const day = byDay.get(event.date) ?? byDay.set(event.date, []).get(event.date);
     const links = linksOf(event);
     // A programme or registration form may serve several dates or sessions.
@@ -323,6 +337,8 @@ export function dedupe(events, carried = new Set()) {
     }
     for (const field of ["topics", "keywords"]) first[field] = [...new Set([...first[field], ...event[field]])];
     if (event.socials) first.socials = { ...event.socials, ...first.socials };
+    // A reviewed listing that a feed still carries was seen today, not only the day it was checked.
+    if (!carried.has(event) && event.last_seen > first.last_seen) first.last_seen = event.last_seen;
     if (first.type === "event" && event.type !== "event") first.type = event.type;
     const people = Math.max(first.attendees ?? 0, first.capacity ?? 0) || null;
     if (people) [first.size, first.size_basis] = [sizeOf(people), "source"];

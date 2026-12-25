@@ -66,6 +66,7 @@ function calendar(index, id) {
   const [found] = EVENT_ID.test(id) ? findEvents(index, { id }).events : [];
   const headers = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" };
   if (!found) return new Response("Este evento ya no está en la lista.\n", { status: 404, headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" } });
+  if (found.date_precision) return new Response("Este evento todavía no tiene día.\n", { status: 404, headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" } });
   return new Response(invite(found), { headers: { ...headers, "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": `inline; filename="evento-${id}.ics"` } });
 }
 
