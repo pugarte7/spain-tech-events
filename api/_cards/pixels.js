@@ -61,7 +61,6 @@ function pixelWord(text) {
 
 const ART = {
   heart: "..xxx...xxx../.xxxxx.xxxxx./xxxxxxxxxxxxx/xxxxxxxxxxxxx/xxxxxxxxxxxxx/xxxxxxxxxxxxx/.xxxxxxxxxxx./..xxxxxxxxx../...xxxxxxx.../....xxxxx..../.....xxx...../......x......",
-  cross: ".xx.....xx./xxxx...xxxx/xxxxx.xxxxx/.xxxxxxxxx./..xxxxxxx../...xxxxx.../..xxxxxxx../.xxxxxxxxx./xxxxx.xxxxx/xxxx...xxxx/.xx.....xx.",
   link: "...xxxxxx/...xxxxxx/......xxx/.....xxxx/....xx.xx/...xx..xx/..xx...../.xx....../xx.......",
   undo: "...xx....../..xx......./.xx......../xxxxxxxx.../xxxxxxxxxx./.xx......xx/..xx.....xx/...xx....xx/.........xx/.....xxxxx./.....xxx...",
   check: "..........xx/.........xxx/........xxx./.......xxx../xx....xxx.../xxx..xxx..../.xxxxxx...../..xxxx....../...xx.......",
@@ -69,4 +68,14 @@ const ART = {
 function art(name) {
   const rows = ART[name].split("/");
   return `<svg class="art ${name}" viewBox="0 0 ${rows[0].length} ${rows.length}" aria-hidden="true"><path fill="currentColor" d="${trace(rows).x}"/></svg>`;
+}
+
+// The two buttons of a card: a cross and a heart with a dark edge, on a key that sinks.
+const KEYS = {
+  pass: ".xx...xx./xxxx.xxxx/.xxxxxxx./..xxxxx../...xxx.../..xxxxx../.xxxxxxx./xxxx.xxxx/.xx...xx.",
+  keep: ".xxx...xxx./xxxxx.xxxxx/xxxxxxxxxxx/xxxxxxxxxxx/xxxxxxxxxxx/.xxxxxxxxx./..xxxxxxx../...xxxxx.../....xxx..../.....x.....",
+};
+function key(name) {
+  const rows = KEYS[name].split("/"), edge = (15 - rows[0].length) / 2;
+  return `<span class="key"><svg viewBox="${-edge} ${-edge} 15 15" aria-hidden="true"><path d="${trace(rows).x}"/></svg></span>`;
 }

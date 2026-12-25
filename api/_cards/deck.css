@@ -106,11 +106,12 @@ ol + .actions { border-top:1px solid var(--hairline); }
 .button { justify-content:center; padding:10px 18px; border:2px solid; border-radius:30px; transition:transform 160ms cubic-bezier(.23,1,.32,1); }
 .button.main { background:var(--blue); }
 .button:active { transform:scale(.97); transition-duration:100ms; }
-#deck .choices button:focus-visible, .button:focus-visible { transform:none; transition:none; }
+/* Nothing moves with the keyboard. The id wins over the press in card.css, which comes later. */
+#deck .choices button:focus-visible .key, .button:focus-visible { transform:none; transition:none; }
 @media (hover:hover) and (pointer:fine) {
   .controls button:enabled:hover, #list .links a:hover, .button:enabled:hover { text-decoration:underline; text-underline-offset:4px; }
 }
 @media (prefers-reduced-motion:reduce) {
   *, *::before, *::after { transition:none !important; }
-  .choices button, .button { transform:none !important; }
+  .key, .button { transform:none !important; }
 }

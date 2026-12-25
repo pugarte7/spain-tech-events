@@ -133,35 +133,31 @@ test("the effect of a choice can be replaced without touching the deck", () => {
   assert.doesNotMatch(piece("combo.js"), /\b(?:deck|yes|moves|gesture|choose|remaining)\b\s*[.(=[]/);
 });
 
-test("a new choice cancels the previous emblem, including delayed pieces, and calm never animates", () => {
-  const nodes = [], running = new Set(), timers = new Set();
-  const layer = { append(node) { nodes.push(node); }, replaceChildren() { nodes.length = 0; } };
-  const document = {
-    querySelector: () => layer,
-    createElement: () => ({ style: {}, animate() {
-      const animation = { cancel() { running.delete(animation); } };
-      running.add(animation);
-      return animation;
-    } }),
-  };
-  const { combo, hackathon, ten } = vm.runInNewContext(`${piece("pixels.js")}; ${piece("scenes.js")}; ${piece("combo.js")};
-    ({ combo, hackathon: scene(SCENES.hackathon[1]), ten: lettering("×10", DIGITS).d })`,
-    { document, setTimeout(fn) { const id = { fn }; timers.add(id); return id; }, clearTimeout(id) { timers.delete(id); } });
-  combo.play(5, { kept: true, type: "hackathon" });
-  assert.ok(nodes.some((n) => n.innerHTML === hackathon));
-  assert.ok(nodes.some((n) => n.innerHTML.includes(ten)));
-  const previous = [...running];
-  assert.ok(previous.length);
-  combo.play(6, { kept: false, type: "meetup" });
-  assert.ok(previous.every((animation) => !running.has(animation)));
-  assert.ok(!nodes.some((n) => n.innerHTML === hackathon));
-  assert.equal(timers.size, 1);
-  combo.play(7, { kept: true, calm: true });
-  assert.equal(running.size, 0);
-  assert.equal(timers.size, 1);
-  combo.stop();
-  assert.equal(nodes.length, 0);
-  assert.equal(timers.size, 0);
+test("the streak counts one by one up to ×10, a new choice replaces the last one, and calm never animates", () => {
+  const shown = [], frames = new Map(), timers = new Set();
+  let now = 0, asked = 0;
+  // A canvas that takes every order and remembers which number was drawn on it.
+  const canvas = () => ({ getContext: () => new Proxy({}, { get: (g, name) => g[name] ?? (name === "createImageData" ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => {}) }) });
+  const run = vm.runInNewContext(`${piece("pixels.js")}; ${piece("combo.js")}; combo`, {
+    performance: { now: () => now }, document: { createElement: canvas,
+      querySelector: () => ({ append(node) { shown.push(node); }, replaceChildren() { shown.length = 0; } }) },
+    requestAnimationFrame(fn) { frames.set(++asked, fn); return asked; }, cancelAnimationFrame(id) { frames.delete(id); },
+    setTimeout(fn) { const id = { fn }; timers.add(id); return id; }, clearTimeout(id) { timers.delete(id); },
+  });
+  const step = (ms) => { now += ms; const [[id, fn]] = frames; frames.delete(id); fn(); };
+  for (let n = 1; n <= 12; n++) {
+    run.play(n, { kept: n % 2 === 0, calm: false });
+    assert.equal(shown.length, 1, `×${n} is alone`);
+    assert.equal(frames.size, 1);
+    step(120);
+    step(200);
+  }
+  step(600);
+  assert.deepEqual([shown.length, frames.size], [0, 0], "it takes itself away");
+  run.play(3, { kept: true, calm: true });
+  assert.deepEqual([shown.length, frames.size, timers.size], [1, 0, 1]);
+  run.stop();
+  assert.deepEqual([shown.length, timers.size], [0, 0]);
 });
 
 test("saved events link to their own sign-up and calendar, without sending the list to a chat", () => {

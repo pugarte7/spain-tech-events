@@ -53,8 +53,8 @@ function cardHtml(e) {
       ${e.description ? `<div class="about"><p class="lines"></p>${creditOf(e)}</div>` : creditOf(e)}
       ${columns(e)}
       <div class="choices">
-        <button class="pass" type="button" aria-label="${t("Paso", "Pass")}" title="${t("Paso", "Pass")}">${art("cross")}</button>
-        <button class="keep" type="button" aria-label="${t("Me interesa", "Interested")}" title="${t("Me interesa", "Interested")}">${art("heart")}</button>
+        <button class="pass" type="button" aria-label="${t("Paso", "Pass")}" title="${t("Paso", "Pass")}">${key("pass")}</button>
+        <button class="keep" type="button" aria-label="${t("Me interesa", "Interested")}" title="${t("Me interesa", "Interested")}">${key("keep")}</button>
       </div>
     </div>
   </article>`;
