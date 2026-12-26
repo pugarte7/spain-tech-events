@@ -60,7 +60,8 @@ export const showText = (html, url, bare, lang) => (bare ? "The person sees thes
   "2. Its chat shows the HTML files it saves, such as Antigravity: the file at `cards_file` is the whole deck with everything inside, " +
   "and curl saves it as it is.\n" +
   `3. It has a shell and nothing that draws: \`open "${url}"\` on macOS, \`xdg-open\` on Linux or \`start\` on Windows opens the deck as a ` +
-  "page in the person's own browser. A browser panel in the chat shows the same page.\n" +
+  "page in the person's own browser. A browser panel in the chat shows the same page." +
+  (lang === "en" ? "" : ` For a person who writes in English, the address is ${inEnglish(url)}`) + "\n" +
   "4. It can draw and open nothing: `message` is ready to send, with that address first. It is in Spanish: translate it if the person " +
   "writes in another language, and keep names and links as they are.\n\n" +
   "When the person answers with numbers, they are positions in `events`, counted " +
@@ -132,6 +133,11 @@ export function cardsLink(origin, args, events) {
 }
 // An id is ten hexadecimal digits: five bytes, seven letters of the link.
 export const batchUrl = (origin, events, idioma) => `${cardsUrl(origin, { idioma })}#${Buffer.from(events.map((e) => e.id).join(""), "hex").toString("base64url")}`;
+function inEnglish(link) {
+  const url = new URL(link);
+  url.searchParams.set("idioma", "en");
+  return url.href;
+}
 /** The deck of a link to the cards as one file (formato=html in api/events.js). */
 export function fileUrl(link) {
   const { origin, search, hash } = new URL(link), ids = Buffer.from(hash.slice(1), "base64url").toString("hex").match(/.{10}/g);
