@@ -92,7 +92,7 @@ const TEXT = {
       "con la fecha, la hora, el sitio, el precio y el enlace para apuntarse de cada evento. Bastan un tema y un lugar. Esta es la de inteligencia artificial en Madrid en",
     fields: [["q", "un tema o una tecnología, como ia, python o startups"], ["lugar", "una ciudad, una comunidad autónoma u online"],
       ["desde y hasta", "fechas como 2027-01-31"], ["tipo", "meetup, conference, workshop, hackathon, competition, talk, networking o tedx"],
-      ["gratis", "si"]],
+      ["gratis", "si"], ["idioma", "en, para las tarjetas en inglés"]],
     fieldsText: "Todos los campos son opcionales, y ninguno lleva datos personales:",
     cards: "La misma búsqueda en tarjetas, para que la persona elija con el dedo y se quede con una lista:",
     post: "Con un POST",
@@ -122,7 +122,7 @@ const TEXT = {
       "the date, time, place, price and sign-up link of each event. A subject and a place are enough. This one is artificial intelligence in Madrid in",
     fields: [["q", "a subject or a technology, such as ia, python or startups"], ["lugar", "a city, a region of Spain or online"],
       ["desde and hasta", "first and last day, as in 2027-01-31"], ["tipo", "meetup, conference, workshop, hackathon, competition, talk, networking or tedx"],
-      ["gratis", "si, for free events"]],
+      ["gratis", "si, for free events"], ["idioma", "en, for the cards in English"]],
     fieldsText: "Every field is optional, and none carries personal data:",
     cards: "The same search as cards, for the person to choose with a finger and keep a list:",
     post: "With a POST",
@@ -158,17 +158,17 @@ function copyLink() {
 const COPY_JS = `(${copyLink})()`;
 
 function section(lang, origin, soon = "") {
-  const t = TEXT[lang], month = nextMonth(), example = { q: "ia", lugar: "madrid" };
+  const t = TEXT[lang], month = nextMonth(), english = lang === "en", example = { q: "ia", lugar: "madrid" }, cards = cardsUrl(origin, { ...example, idioma: english && lang });
   const call = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call",
-    params: { name: "find_events", arguments: { query: "ia", city: "Madrid", series: "next", view: "summary" } } });
+    params: { name: "find_events", arguments: { query: "ia", city: "Madrid", series: "next", view: "summary", ...(english && { language: lang }) } } });
   return `<section lang="${lang}">
 ${lang === "es" ? "" : `<h2>${t.title}</h2>\n<p>${t.what}</p>\n<p>${t.ways}</p>\n`}<h${lang === "es" ? 2 : 3}>${t.search}</h${lang === "es" ? 2 : 3}>
 <p>${t.searchText} ${month[lang]}:<br>
-${link(eventsUrl(origin, { ...example, desde: month.desde, hasta: month.hasta }))}</p>
+${link(eventsUrl(origin, { ...example, desde: month.desde, hasta: month.hasta, idioma: english && lang }))}</p>
 <p>${t.fieldsText}</p>
 <ul>${t.fields.map(([name, what]) => `<li><code>${name}</code>: ${what}</li>`).join("\n")}</ul>
 <p>${t.cards}<br>
-${link(cardsUrl(origin, example))}</p>
+${link(cards)}</p>
 ${soon}<h3>${t.post}</h3>
 <p>${t.postText}</p>
 <pre><code>${esc(`curl -s ${origin}/mcp -H 'Content-Type: application/json' -d '${call}'`)}</code></pre>
@@ -213,15 +213,16 @@ const sources = (events) => [...new Map(events.flatMap((e) => e.credits ?? []).m
 
 export function eventsPage(origin, search, { events = [], total = 0, first = 1, note, next, asOf, cards, deck }) {
   const amount = `${many(total, "evento", "eventos")}, del más cercano al más lejano.`;
+  const english = (address, words) => (search.idioma ? "" : `<p lang="en">For a person who writes in English, ${words} ${link(address(origin, { ...search, idioma: "en" }))}</p>\n`);
   const title = `Eventos tech${search.q ? ` de ${search.q}` : ""}${search.lugar ? `, ${search.lugar}` : " en España"}`;
   return page({ title, body: `<h1>${esc(title)}</h1>
 ${note ? `<p>${esc(note)}</p>` : ""}
 ${events.length ? `<p>${amount} Se ven en tarjetas, para elegir con el dedo: ${link(cards)}</p>
-<p>De los que se repiten sale la próxima fecha.</p>
+${english(cardsUrl, "the same cards are in English at")}<p>De los que se repiten sale la próxima fecha.</p>
 <p>La persona también se apunta desde el chat. Guarda con el corazón los que le gustan y pulsa «Apúntame», que escribe el mensaje, o dice sus números en la lista. Su agente rellena cada formulario con lo que ya sabe de ella y le pregunta solo lo que falte. Nada se envía hasta que lo ha visto entero y ha dicho que sí. También vale un agente que solo lee páginas: le da el enlace con las respuestas ya preparadas, y ella pulsa el botón. Lo que pide cada inscripción está en su enlace de «Apuntarse».</p>
 <h2>En tarjetas</h2>
 <p>Un chat que dibuja HTML en la conversación enseña la búsqueda como una baraja de tarjetas con este trozo, tal como está: es el widget_code de show_widget o el html de html_render, y no hay nada que diseñar. Su script es el de nuestro repositorio público, y se lee en esa dirección.</p>
-<pre><code>${esc(deck)}</code></pre>
+${english(eventsUrl, "this piece is in Spanish, and in English at")}<pre><code>${esc(deck)}</code></pre>
 <h2>En texto</h2>
 <p>Un chat que solo muestra texto da primero ese enlace a las tarjetas, después una lista corta y al final la frase que la cierra.</p>
 ${next || first > 1 ? `<p>Aquí van del ${first} al ${first + events.length - 1}, de ${total}.</p>\n` : ""}<ol start="${first}">
@@ -230,7 +231,7 @@ ${events.map((e) => entry(e, origin)).join("\n")}
 <p>${total === 1 ? "¿Te interesa?" : "Dime los números de los que te interesen."} ${OFFER}</p>
 <h2>En tarjetas, sin script</h2>
 <p>Las mismas tarjetas en HTML, sin script y sin cargar nada de fuera, para un chat o un agente que no admite el de la baraja. Son más largas de copiar y van en la misma herramienta.</p>
-<pre><code>${esc(inlineCards(events, { total, all: cards, first }))}</code></pre>` : ""}
+<pre><code>${esc(inlineCards(events, { total, all: cards, first, lang: search.idioma }))}</code></pre>` : ""}
 <h2>Seguir</h2>
 <ul>
 ${next ? `<li>Los siguientes: ${link(next)}</li>\n` : ""}<li>Cómo se busca y qué más hay: ${link(`${origin}/mcp`)}</li>

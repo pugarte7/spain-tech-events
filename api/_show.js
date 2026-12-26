@@ -43,12 +43,13 @@ export const SHOW_CARDS = "The person already sees these events as cards in the 
  * here, since agents that print an answer with a script leave out a field of HTML before they see that it is short, and
  * alone in cards_html, since others save the field they are told about as a page. Facts, and no orders where they can be
  * avoided, since an answer from an address the person pasted is read with care. `bare`: nobody but an agent with the link
- * reads it (byHand). */
-export const showText = (html, url, bare) => (bare ? "The person sees these events"
+ * reads it (byHand). `lang`: the one of the cards. */
+export const showText = (html, url, bare, lang) => (bare ? "The person sees these events"
   : "A chat that draws MCP Apps already shows these events as cards, by itself, and needs only one sentence. In any other, the person sees them") +
   " as a deck of cards, where a heart saves an event and a cross passes it. Each card already has the date, place, price and link of " +
   "its event, so a table or a list is no part of this answer: one sentence goes with the cards, and offers to sign the person up for " +
-  "the ones they like. The tools an agent has say how it shows them, and the first of these that fits is the one:\n\n" +
+  "the ones they like. " + (lang === "en" ? "" : 'The words on the cards are in Spanish: the same call with `language`: "en" gives them in English, for a person who writes in English. ') +
+  "The tools an agent has say how it shows them, and the first of these that fits is the one:\n\n" +
   "1. It has a tool that draws HTML, such as show_widget or html_render: its chat shows what that tool draws. This HTML is the deck, " +
   "finished, with nothing to design. `cards_html` has it alone. Copied as it is, it is the widget_code of show_widget and the html " +
   "of html_render:" +
@@ -68,32 +69,40 @@ export const showText = (html, url, bare) => (bare ? "The person sees these even
 
 // --- The words of an event ----------------------------------------------------------
 
+/** The words for a person who writes in English (lang "en"), or Spanish for everyone else. */
+export const say = (lang) => (spanish, english) => (lang === "en" ? english : spanish);
+export const langOf = (asked) => (/^en/i.test(String(asked ?? "").trim()) ? "en" : "");
 const zoneOf = (event) => (event.region === "CN" ? "Atlantic/Canary" : "Europe/Madrid");
-const day = (iso, options) => new Intl.DateTimeFormat("es-ES", { ...options, timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`));
+const day = (iso, options, lang) => new Intl.DateTimeFormat(say(lang)("es-ES", "en-GB"), { ...options, timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`));
 const LONG = { weekday: "long", day: "numeric", month: "long", year: "numeric" };
 
-export function when(event, options = LONG) {
-  if (event.date_precision === "month") return `${day(event.date, { month: "long", year: "numeric" })}, día por confirmar`;
+export function when(event, options = LONG, lang) {
+  const t = say(lang);
+  if (event.date_precision === "month") return `${day(event.date, { month: "long", year: "numeric" }, lang)}, ${t("día por confirmar", "day to be confirmed")}`;
   const zone = zoneOf(event), timed = (v) => (/T/.test(v ?? "") ? new Date(v) : null);
   const start = timed(event.start), end = timed(event.end);
   const clock = (d) => new Intl.DateTimeFormat("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: zone }).format(d);
   // A party that ends at two in the morning is still one evening.
   const last = !end ? event.end ?? event.date : start && end - start < 16 * 3600e3 ? event.date
     : new Intl.DateTimeFormat("en-CA", { timeZone: zone, dateStyle: "short" }).format(new Date(end - 1));
-  const canary = event.region === "CN" && start ? " (hora canaria)" : "";
-  if (last > event.date) return `Del ${day(event.date, options)} al ${day(last, options)}${start ? `, empieza a las ${clock(start)}` : ""}${canary}`;
-  return day(event.date, options) + (start ? `, ${clock(start)}${end > start ? ` a ${clock(end)}` : ""}${canary}` : "");
+  const canary = event.region === "CN" && start ? t(" (hora canaria)", " (Canary Islands time)") : "";
+  if (last > event.date) return t("Del ", "") + day(event.date, options, lang) + t(" al ", " to ") + day(last, options, lang) +
+    (start ? t(", empieza a las ", ", starts at ") + clock(start) : "") + canary;
+  return day(event.date, options, lang) + (start ? `, ${clock(start)}${end > start ? t(" a ", " to ") + clock(end) : ""}${canary}` : "");
 }
-export function where(event) {
-  if (event.online && !event.city) return "En línea";
+export function where(event, lang) {
+  if (event.online && !event.city) return say(lang)("En línea", "Online");
   const place = [event.venue, event.cities?.length > 1 ? event.cities.join(", ") : event.city].filter(Boolean);
   return place.length === 2 && place[0].includes(place[1]) ? place[0] : place.join(", ") || event.region_name;
 }
-export const price = (event) => (event.free === true ? "Gratis"
-  : event.price_min > 0 ? `Desde ${event.price_min.toLocaleString("es-ES")} ${event.currency ?? "EUR"}`
-  : event.free === false ? "De pago" : null);
+export const price = (event, lang) => (event.free === true ? say(lang)("Gratis", "Free")
+  : event.price_min > 0 ? `${say(lang)("Desde", "From")} ${event.price_min.toLocaleString(say(lang)("es-ES", "en-GB"))} ${event.currency ?? "EUR"}`
+  : event.free === false ? say(lang)("De pago", "Paid") : null);
 export const STATUS = { waitlist: "Con lista de espera", full: "Sin plazas", closed: "Inscripción cerrada", not_open_yet: "Inscripción sin abrir",
   restricted: "Con requisitos para participar", members_only: "Solo para miembros", invite_only: "Solo con invitación" };
+const STATUS_EN = { waitlist: "Waiting list", full: "Full", closed: "Registration closed", not_open_yet: "Registration not open yet",
+  restricted: "Entry requirements", members_only: "Members only", invite_only: "Invite only" };
+export const status = (event, lang) => say(lang)(STATUS, STATUS_EN)[event.registration];
 
 // --- The link to the cards ------------------------------------------------------------
 
@@ -105,28 +114,28 @@ export const cardsUrl = (origin, search = {}) => {
 
 // The page searches with the words of /api/events (searchIn in api/events.js).
 const YES = /^(true|1|yes|si|sí)$/i;
-const PLAIN = { series: () => ({}), view: () => ({}), limit: () => ({}), context: () => ({}),
+const PLAIN = { series: () => ({}), view: () => ({}), limit: () => ({}), context: () => ({}), language: () => ({}),
   query: (v) => ({ q: v }), type: (v) => ({ tipo: v }), from: (v) => ({ desde: v }), to: (v) => ({ hasta: v }),
   topic: (v) => (TOPIC_NAMES.includes(norm(v)) ? { tema: norm(v) } : null),
   region: (v) => ({ lugar: v }), city: (v) => (regionNamed(norm(v)) ? { ciudad: v } : { lugar: v }),
   online: (v) => (YES.test(v) ? { lugar: "online" } : null), free: (v) => (YES.test(v) ? { gratis: "si" } : null) };
 /** The same search on the page, when its address can say all of it, or else these very events. `all` says which. */
 export function cardsLink(origin, args, events) {
-  const search = {};
+  const search = {}, idioma = langOf(args.language);
   for (const [name, value] of Object.entries(args)) {
     if (value == null || String(value).trim() === "") continue;
     const words = String(value).length <= 80 && Object.hasOwn(PLAIN, name) ? PLAIN[name](String(value).trim()) : null;
-    if (!words || Object.keys(words).some((k) => Object.hasOwn(search, k))) return { url: batchUrl(origin, events), all: false };
+    if (!words || Object.keys(words).some((k) => Object.hasOwn(search, k))) return { url: batchUrl(origin, events, idioma), all: false };
     Object.assign(search, words);
   }
-  return { url: cardsUrl(origin, search), all: true };
+  return { url: cardsUrl(origin, { ...search, idioma }), all: true };
 }
 // An id is ten hexadecimal digits: five bytes, seven letters of the link.
-export const batchUrl = (origin, events) => `${origin}${CARDS_PATH}#${Buffer.from(events.map((e) => e.id).join(""), "hex").toString("base64url")}`;
+export const batchUrl = (origin, events, idioma) => `${cardsUrl(origin, { idioma })}#${Buffer.from(events.map((e) => e.id).join(""), "hex").toString("base64url")}`;
 /** The deck of a link to the cards as one file (formato=html in api/events.js). */
 export function fileUrl(link) {
   const { origin, search, hash } = new URL(link), ids = Buffer.from(hash.slice(1), "base64url").toString("hex").match(/.{10}/g);
-  return `${origin}/api/events?${ids ? `ids=${ids}` : search.slice(1)}${ids || search ? "&" : ""}formato=html`;
+  return `${origin}/api/events?${[ids && `ids=${ids}`, search.slice(1), "formato=html"].filter(Boolean).join("&")}`;
 }
 
 // --- The text ---------------------------------------------------------------------------

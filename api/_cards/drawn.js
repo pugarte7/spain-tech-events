@@ -4,6 +4,7 @@
 {
   const box = $("#spain-tech-events"), site = "https://spaintechevents.com", total = Number(box.dataset.total);
   // The chat's own text colour, by the names Claude and T3 Code give it, says whether its page is dark.
+  context = { locale: box.dataset.lang };
   const probe = document.body.appendChild(Object.assign(document.createElement("i"), { hidden: true }));
   probe.style.color = "var(--text-primary, var(--foreground, CanvasText))";
   const dark = () => {

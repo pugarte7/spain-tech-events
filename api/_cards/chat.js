@@ -59,7 +59,7 @@ if (!root.hasAttribute("data-page") && window.parent !== window) {
       if (msg.id !== hello || !msg.result) return;
       ready = true;
       from = event.origin;
-      context = msg.result.hostContext ?? {};
+      context = { locale: navigator.language, ...msg.result.hostContext };
       can = msg.result.hostCapabilities ?? {};
       connect();
       room();
@@ -88,7 +88,7 @@ if (!root.hasAttribute("data-page") && window.parent !== window) {
     const api = window.openai;
     if (ready || !api?.toolOutput || shown === api.toolOutput) return;
     shown = api.toolOutput;
-    context = { locale: api.locale, theme: api.theme };
+    context = { locale: api.locale || navigator.language, theme: api.theme };
     asked = api.toolInput ?? {};
     connect();
     room();

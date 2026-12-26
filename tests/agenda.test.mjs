@@ -74,7 +74,8 @@ test("agendas omit expired events, training, excluded sources, descriptions and 
     assert.ok(html.replaceAll("\u00a0", " ").includes(source));
   }
   const en = agendaHtml(find(pages, "/eventos/madrid/"), pages, "en");
-  assert.match(en, /\/tarjetas\/\?ciudad=Madrid&#38;agenda=1/);
+  assert.match(en, /\/tarjetas\/\?ciudad=Madrid&#38;agenda=1&#38;idioma=en"/);
+  assert.doesNotMatch(html, /idioma=en/);
   assert.match(en, /January 2027/);
   assert.match(en, /17:00/);
 });

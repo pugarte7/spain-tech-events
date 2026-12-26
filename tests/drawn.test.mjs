@@ -99,6 +99,43 @@ test("one file has the whole deck, for a chat that shows files and lets no scrip
   } finally { globalThis.fetch = real; }
 });
 
+test("the cards are in Spanish, and in English only when the agent says that the person writes in it", async () => {
+  const now = new Date(`${index.events[0].date}T00:00:00Z`), some = index.events.slice(0, 2);
+  const ask = async (args) => (await handle(index, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "find_events", arguments: args } }, { now, bare: true })).result.structuredContent;
+  for (const args of [{ city: "Madrid" }, { city: "Madrid", language: "es" }]) {
+    const out = await ask(args);
+    assert.doesNotMatch(JSON.stringify([out.cards_html, out.cards_url, out.cards_file]), /idioma|data-lang/);
+    assert.match(out.show_as, /in Spanish: the same call with `language`: "en"/);
+  }
+  const spanish = await ask({ city: "Madrid" }), out = await ask({ city: "Madrid", language: "en" });
+  assert.deepEqual([out.total, out.cards_url, out.cards_file], [spanish.total, "https://spaintechevents.com/tarjetas/?ciudad=Madrid&idioma=en",
+    "https://spaintechevents.com/api/events?ciudad=Madrid&idioma=en&formato=html"]);
+  assert.doesNotMatch(out.show_as, /`language`/);
+  assert.ok(out.message.includes(out.cards_url));
+  assert.match(out.cards_plain, /<i>\d+ events<\/i><b>See them all<\/b>/);
+  assert.doesNotMatch(out.cards_plain, /Gratis|Desde|De pago|Verlos|Sin precio|<i>\d+\. (?:Conferencia|Taller|Charla)/);
+  // A search the page cannot say in its address names the events, and says the language too.
+  const near = await ask({ city: "Madrid", radius_km: "20", language: "en" });
+  assert.match(near.cards_url, /\/tarjetas\/\?idioma=en#[\w-]+$/);
+  assert.match(near.cards_file, /\/api\/events\?ids=[\da-f,]+&idioma=en&formato=html$/);
+
+  const piece = drawnCards(index, some, { total: 2, url, lang: "en", at });
+  assert.match(piece, / data-lang='en' data-events='[^']+'><a [^>]*>See the 2 events as cards<\/a>/);
+  assert.match(drawnFile(some, { total: 2, url, lang: "en" }), /<div id="spain-tech-events" data-total="2" data-lang="en">/);
+  assert.doesNotMatch(read("deck.js") + read("drawn.js"), /navigator\.language/, "the computer may be in another language than its person");
+  const real = globalThis.fetch;
+  globalThis.fetch = async () => Response.json(index);
+  try {
+    const [file, page] = await Promise.all(["formato=html", ""].map(async (form) =>
+      (await events.fetch(new Request(`https://spaintechevents.com/api/events?idioma=en&${form}`))).text()));
+    assert.match(file, /<div id="spain-tech-events"[^>]* data-lang="en">/);
+    assert.match(page, /\/tarjetas\/\?idioma=en/);
+    assert.doesNotMatch(page, /<p lang="en">/);
+    const spanish = await (await events.fetch(new Request("https://spaintechevents.com/api/events?lugar=Madrid"))).text();
+    assert.match(spanish, /<p lang="en">[^]*?href="https:\/\/spaintechevents\.com\/tarjetas\/\?lugar=Madrid&#38;idioma=en"[^]*?href="https:\/\/spaintechevents\.com\/api\/events\?lugar=Madrid&#38;idioma=en"/);
+  } finally { globalThis.fetch = real; }
+});
+
 test("an agent at a shell reads the deck first, and not the events twice", async () => {
   const now = new Date(`${index.events[0].date}T00:00:00Z`);
   const ask = async (args, env) => (await handle(index, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "find_events", arguments: args } }, { now, ...env })).result;

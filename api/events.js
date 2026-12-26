@@ -16,7 +16,7 @@
 import { analytics, countOpened, load, respond } from "./mcp.js";
 import { DRAWN_MAX, drawnCards, drawnFile } from "./_drawn.js";
 import { eventsPage, eventsUrl, signupPage } from "./_open.js";
-import { batchUrl, cardsUrl } from "./_show.js";
+import { batchUrl, cardsUrl, langOf } from "./_show.js";
 import { capture } from "./_track.js";
 import { EVENT_ID, findEvents } from "./_discovery.js";
 import { TOPIC_NAMES, TYPE_NAMES, norm } from "./_events.js";
@@ -47,7 +47,7 @@ function searchIn(params) {
   const day = (...names) => (ISO_DAY.test(at(...names)) ? at(...names) : "");
   return { q: at("q", "query"), lugar: at("lugar", "region"), ciudad: at("ciudad", "city"), tipo: typeIn(at("tipo", "type")),
     tema: TOPIC_NAMES.includes(topic) ? topic : "", gratis: YES.test(norm(at("gratis", "free"))) ? "si" : "",
-    desde: day("desde", "from"), hasta: day("hasta", "to") };
+    desde: day("desde", "from"), hasta: day("hasta", "to"), idioma: langOf(at("idioma", "language")) };
 }
 function argumentsOf(search) {
   const place = norm(search.lugar);
@@ -124,7 +124,7 @@ export default {
         const found = ids ? null : findEvents(index, { ...argumentsOf(search), view: "summary", limit: String(DRAWN_MAX) });
         const near = found && !found.total ? found.no_match?.suggestions ?? [] : null;
         const { events } = byId(index, ids ?? (near ?? found.events).map((e) => e.id).join(","));
-        return new Response(drawnFile(events, { total: found?.total || events.length, url: ids ? batchUrl(url.origin, events) : cardsUrl(url.origin, search), near: !!near }), {
+        return new Response(drawnFile(events, { total: found?.total || events.length, url: ids ? batchUrl(url.origin, events, search.idioma) : cardsUrl(url.origin, search), near: !!near, lang: search.idioma }), {
           headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer",
             "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:" } });
       }
@@ -143,7 +143,7 @@ export default {
       const events = found?.events?.length ? found.events : near;
       // The deck holds more than a page of the list.
       const deck = () => drawnCards(index, near.length ? near : findEvents(index, { ...argumentsOf(search), view: "summary", limit: String(DRAWN_MAX), offset: String(offset) }).events,
-        { total: found.total || near.length, url: cardsUrl(url.origin, search), near: near.length > 0 });
+        { total: found.total || near.length, url: cardsUrl(url.origin, search), near: near.length > 0, lang: search.idioma });
       const reply = eventsPage(url.origin, search, { events, total: found?.total || near.length, first: offset + 1, note, asOf: asDay(found?.generated_at), cards: cardsUrl(url.origin, search), deck: events.length ? deck() : null,
         next: found?.next_offset && eventsUrl(url.origin, { ...search, salto: String(found.next_offset) }) });
       await count(msg, body);

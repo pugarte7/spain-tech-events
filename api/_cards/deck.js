@@ -84,7 +84,7 @@ function prepare(left) {
 
 function render(focus = "") {
   late = false;
-  es = !(context.locale || navigator.language || "es").toLowerCase().startsWith("en");
+  es = !(context.locale || "es").toLowerCase().startsWith("en");
   root.lang = t("es", "en");
   root.classList.toggle("dark", context.theme === "dark");
   $("h1").textContent = title();

@@ -2,6 +2,7 @@
 //   /tarjetas/?q=ia&lugar=madrid   a search, with the same words as /api/events
 //   /tarjetas/?ciudad=Madrid&agenda=1   every date on that agenda, in order
 //   /tarjetas/#<ids>               the events a chat found, five bytes for each id
+// Any of them with idioma=en is in English: the address says it, since a computer may be in another language than its person.
 // It runs after the view's own script and gives it what a chat would.
 {
   const form = document.createElement("form");
@@ -86,6 +87,8 @@
     open(search);
   }
 
+  const idioma = new URLSearchParams(location.search).get("idioma") ?? "";
+  context = { locale: idioma };
   render(); // the page's language
   form.id = "search";
   form.setAttribute("role", "search");
@@ -104,6 +107,7 @@
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const typed = Object.fromEntries(["q", "lugar"].map((n) => [n, form.elements[n].value.trim()]).filter(([, v]) => v));
+    if (idioma) typed.idioma = idioma;
     history.pushState(null, "", location.pathname + (Object.keys(typed).length ? "?" + new URLSearchParams(typed) : ""));
     document.activeElement?.blur(); // the phone's keyboard would cover the cards
     scrollTo({ top: 0 });

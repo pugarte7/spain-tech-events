@@ -9,6 +9,7 @@
 import { readFileSync } from "node:fs";
 import { appHtml } from "./_events_app.js";
 import { inlineCards } from "./_inline.js";
+import { say } from "./_show.js";
 
 const REPO = "https://cdn.jsdelivr.net/gh/pugarte7/spain-tech-events@";
 // The commit the deploy was made from (scripts/deploy_aws.sh). Without it, the piece that loads nothing.
@@ -24,20 +25,21 @@ function short(id, ids) {
 }
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/'/g, "&#39;").replace(/</g, "&lt;");
 
-/** `url` has all of them as cards on the site, `total` is how many there are, and `near` that none met the whole search. */
-export function drawnCards(index, events, { total, url, near, at = commit }) {
-  if (!at) return inlineCards(events, { total, all: url });
-  const ids = index.events.map((e) => e.id), shown = events.slice(0, DRAWN_MAX);
-  return `<div id='spain-tech-events' data-total='${total}'${near ? " data-near" : ""} data-events='${shown.map((e) => short(e.id, ids)).join(" ")}'>` +
-    `<a href='${esc(url)}' target='_blank'>${total === 1 ? "Ver el evento en una tarjeta" : `Ver los ${total} eventos en tarjetas`}</a></div>` +
+/** `url` has all of them as cards on the site, `total` is how many there are, `near` that none met the whole search, and
+ * `lang` is "en" for a person who writes in English: a frame knows only the language of the computer. */
+export function drawnCards(index, events, { total, url, near, lang, at = commit }) {
+  if (!at) return inlineCards(events, { total, all: url, lang });
+  const ids = index.events.map((e) => e.id), shown = events.slice(0, DRAWN_MAX), t = say(lang);
+  return `<div id='spain-tech-events' data-total='${total}'${near ? " data-near" : ""}${lang === "en" ? " data-lang='en'" : ""} data-events='${shown.map((e) => short(e.id, ids)).join(" ")}'>` +
+    `<a href='${esc(url)}' target='_blank'>${total === 1 ? t("Ver el evento en una tarjeta", "See the event as a card") : t(`Ver los ${total} eventos en tarjetas`, `See the ${total} events as cards`)}</a></div>` +
     `<script src='${REPO}${at}/api/_cards/widget.js'></script>`;
 }
 
 /** The same deck as one file with everything inside, for a chat that shows the HTML files its agent saves and lets no
  * script in from outside, as Antigravity does (https://antigravity.google/docs/commands/generative-ui). */
-export function drawnFile(events, { total, url, near }) {
+export function drawnFile(events, { total, url, near, lang }) {
   const given = JSON.stringify({ found: events, rest: url }).replace(/</g, "\\u003c");
   return appHtml("drawn")
-    .replace("<main>", `<div id="spain-tech-events" data-total="${total}"${near ? " data-near" : ""}>\n<main>`)
+    .replace("<main>", `<div id="spain-tech-events" data-total="${total}"${near ? " data-near" : ""}${lang === "en" ? ' data-lang="en"' : ""}>\n<main>`)
     .replace("</main>", () => `</main>\n</div>\n<script>Object.assign(document.getElementById("spain-tech-events"), ${given});</script>`);
 }
