@@ -48,8 +48,7 @@ export const showText = (html, url, bare, lang) => (bare ? "The person sees thes
   : "A chat that draws MCP Apps already shows these events as cards, by itself, and needs only one sentence. In any other, the person sees them") +
   " as a deck of cards, where a heart saves an event and a cross passes it. Each card already has the date, place, price and link of " +
   "its event, so a table or a list is no part of this answer: one sentence goes with the cards, and offers to sign the person up for " +
-  "the ones they like. " + (lang === "en" ? "" : 'The words on the cards are in Spanish: the same call with `language`: "en" gives them in English, for a person who writes in English. ') +
-  "The tools an agent has say how it shows them, and the first of these that fits is the one:\n\n" +
+  "the ones they like. The tools an agent has say how it shows them, and the first of these that fits is the one:\n\n" +
   "1. It has a tool that draws HTML, such as show_widget or html_render: its chat shows what that tool draws. This HTML is the deck, " +
   "finished, with nothing to design. `cards_html` has it alone. Copied as it is, it is the widget_code of show_widget and the html " +
   "of html_render:" +
@@ -60,13 +59,14 @@ export const showText = (html, url, bare, lang) => (bare ? "The person sees thes
   "2. Its chat shows the HTML files it saves, such as Antigravity: the file at `cards_file` is the whole deck with everything inside, " +
   "and curl saves it as it is.\n" +
   `3. It has a shell and nothing that draws: \`open "${url}"\` on macOS, \`xdg-open\` on Linux or \`start\` on Windows opens the deck as a ` +
-  "page in the person's own browser. A browser panel in the chat shows the same page." +
-  (lang === "en" ? "" : ` For a person who writes in English, the address is ${inEnglish(url)}`) + "\n" +
+  "page in the person's own browser. A browser panel in the chat shows the same page.\n" +
   "4. It can draw and open nothing: `message` is ready to send, with that address first. It is in Spanish: translate it if the person " +
   "writes in another language, and keep names and links as they are.\n\n" +
   "When the person answers with numbers, they are positions in `events`, counted " +
   `from \`offset\`: sign them up, with registration_guide. ${NEXT} All of this works as it is, with nothing to install, add or ` +
-  "connect, so there is nothing to offer about that.";
+  "connect, so there is nothing to offer about that." +
+  // Last: ahead of the tools, it took agents away from drawing.
+  (lang === "en" ? "" : ' The cards are in Spanish, and the same call with `language`: "en" gives them in English, for a person who writes in English.');
 
 // --- The words of an event ----------------------------------------------------------
 
@@ -133,11 +133,6 @@ export function cardsLink(origin, args, events) {
 }
 // An id is ten hexadecimal digits: five bytes, seven letters of the link.
 export const batchUrl = (origin, events, idioma) => `${cardsUrl(origin, { idioma })}#${Buffer.from(events.map((e) => e.id).join(""), "hex").toString("base64url")}`;
-function inEnglish(link) {
-  const url = new URL(link);
-  url.searchParams.set("idioma", "en");
-  return url.href;
-}
 /** The deck of a link to the cards as one file (formato=html in api/events.js). */
 export function fileUrl(link) {
   const { origin, search, hash } = new URL(link), ids = Buffer.from(hash.slice(1), "base64url").toString("hex").match(/.{10}/g);
