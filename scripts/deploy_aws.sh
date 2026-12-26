@@ -39,6 +39,14 @@ aws cloudfront wait invalidation-completed --distribution-id "$AWS_DISTRIBUTION"
 
 # The files as they are in the repository, so handler.mjs finds api/ where it
 # imports it from. package.json says they are modules.
+# With its commit, for the cards that a chat loads from the public repository (api/_drawn.js). A
+# commit that is not there yet, in a deploy by hand, is left out.
+commit=$(git rev-parse --short=10 HEAD)
+trap 'rm -f api/_commit' EXIT
+rm -f api/_commit
+if curl -fsS --retry 3 --max-time 30 -o /dev/null "https://cdn.jsdelivr.net/gh/pugarte7/spain-tech-events@$commit/api/_cards/widget.js"
+then echo "$commit" > api/_commit
+else echo "::warning::$commit is not on cdn.jsdelivr.net: a chat's tool draws the plain cards"; fi
 zip="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/ste-function.zip"
 rm -f "$zip"
 zip -qr "$zip" api web/fonts web/calendar.js data/municipalities.json ops/aws/handler.mjs package.json

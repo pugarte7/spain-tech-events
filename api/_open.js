@@ -2,7 +2,7 @@
 // has the link. Most chats open a link and cannot add an MCP server, so /mcp says at
 // once that it is one, that nobody has to add it, and how to search from here: opening
 // an address or with a POST. /api/events gives a whole search: a piece of HTML with its
-// cards, for a chat that draws it (api/_inline.js), and the same as text.
+// cards, for a chat that draws it (api/_drawn.js), and the same as text.
 //
 // It states facts and gives no orders: an assistant takes an order in a page for an
 // injection. Every address is written out as well as linked, since some readers drop
@@ -97,7 +97,8 @@ const TEXT = {
     cards: "La misma búsqueda en tarjetas, para que la persona elija con el dedo y se quede con una lista:",
     post: "Con un POST",
     postText: "Un agente que puede ejecutar comandos o hacer un POST usa las herramientas del servidor sin añadirlo:",
-    postAfter: "La respuesta trae en message los eventos ya escritos para la persona. Con el método tools/list salen las demás herramientas: " +
+    postAfter: "La respuesta empieza por show_as, que trae las tarjetas ya hechas en unas líneas de HTML, para la herramienta que dibuja en la " +
+      "conversación (el widget_code de show_widget, el html de html_render), y trae en message una lista corta para un chat que solo muestra texto. Con el método tools/list salen las demás herramientas: " +
       "find_communities busca grupos y event_registration lee cómo apuntarse a un evento.",
     soon: "Los próximos",
     sign: "Apuntarse",
@@ -126,7 +127,8 @@ const TEXT = {
     cards: "The same search as cards, for the person to choose with a finger and keep a list:",
     post: "With a POST",
     postText: "An agent that can run commands or make a POST uses the server's tools without adding it:",
-    postAfter: "The answer has the events already written for the person in message, in Spanish. The tools/list method gives the other tools: " +
+    postAfter: "The answer starts with show_as, which has the cards ready in a few lines of HTML, for the tool that draws in the conversation (the " +
+      "widget_code of show_widget, the html of html_render), and has in message a short list in Spanish for a chat that only shows text. The tools/list method gives the other tools: " +
       "find_communities searches groups and event_registration reads how to sign up for an event.",
     sign: "Signing up",
     signText: "The person signs up from the chat for the events they pick. Their agent opens the form in a " +
@@ -209,23 +211,26 @@ const entry = (event, origin) => `<li><strong>${esc(event.title)}</strong> | ${[
 const sources = (events) => [...new Map(events.flatMap((e) => e.credits ?? []).map((c) => [c.name, c])).values()]
   .map((c) => `${esc(c.name)}, ${link(c.url)}${c.license ? ` (${esc(c.license)})` : ""}`).join("; ");
 
-export function eventsPage(origin, search, { events = [], total = 0, first = 1, note, next, asOf, cards }) {
+export function eventsPage(origin, search, { events = [], total = 0, first = 1, note, next, asOf, cards, deck }) {
   const amount = `${many(total, "evento", "eventos")}, del más cercano al más lejano.`;
   const title = `Eventos tech${search.q ? ` de ${search.q}` : ""}${search.lugar ? `, ${search.lugar}` : " en España"}`;
   return page({ title, body: `<h1>${esc(title)}</h1>
 ${note ? `<p>${esc(note)}</p>` : ""}
 ${events.length ? `<p>${amount} Se ven en tarjetas, para elegir con el dedo: ${link(cards)}</p>
 <p>De los que se repiten sale la próxima fecha.</p>
-<p>La persona también se apunta desde el chat. Dice los números que le interesan, que son los mismos en las tarjetas y en la lista, y su agente rellena cada formulario con lo que ya sabe de ella y le pregunta solo lo que falte. Nada se envía hasta que lo ha visto entero y ha dicho que sí. También vale un agente que solo lee páginas: le da el enlace con las respuestas ya preparadas, y ella pulsa el botón. Lo que pide cada inscripción está en su enlace de «Apuntarse».</p>
+<p>La persona también se apunta desde el chat. Guarda con el corazón los que le gustan y pulsa «Apúntame», que escribe el mensaje, o dice sus números en la lista. Su agente rellena cada formulario con lo que ya sabe de ella y le pregunta solo lo que falte. Nada se envía hasta que lo ha visto entero y ha dicho que sí. También vale un agente que solo lee páginas: le da el enlace con las respuestas ya preparadas, y ella pulsa el botón. Lo que pide cada inscripción está en su enlace de «Apuntarse».</p>
 <h2>En tarjetas</h2>
-<p>Un chat que dibuja HTML en la conversación enseña la búsqueda como tarjetas con este trozo, tal como está. No carga nada de fuera, y cada tarjeta abre la inscripción de su evento.</p>
-<pre><code>${esc(inlineCards(events, { total, all: cards, first }))}</code></pre>
+<p>Un chat que dibuja HTML en la conversación enseña la búsqueda como una baraja de tarjetas con este trozo, tal como está: es el widget_code de show_widget o el html de html_render, y no hay nada que diseñar. Su script es el de nuestro repositorio público, y se lee en esa dirección.</p>
+<pre><code>${esc(deck)}</code></pre>
 <h2>En texto</h2>
 <p>Un chat que solo muestra texto da primero ese enlace a las tarjetas, después una lista corta y al final la frase que la cierra.</p>
 ${next || first > 1 ? `<p>Aquí van del ${first} al ${first + events.length - 1}, de ${total}.</p>\n` : ""}<ol start="${first}">
 ${events.map((e) => entry(e, origin)).join("\n")}
 </ol>
-<p>${total === 1 ? "¿Te interesa?" : "Dime los números de los que te interesen."} ${OFFER}</p>` : ""}
+<p>${total === 1 ? "¿Te interesa?" : "Dime los números de los que te interesen."} ${OFFER}</p>
+<h2>En tarjetas, sin script</h2>
+<p>Las mismas tarjetas en HTML, sin script y sin cargar nada de fuera, para un chat o un agente que no admite el de la baraja. Son más largas de copiar y van en la misma herramienta.</p>
+<pre><code>${esc(inlineCards(events, { total, all: cards, first }))}</code></pre>` : ""}
 <h2>Seguir</h2>
 <ul>
 ${next ? `<li>Los siguientes: ${link(next)}</li>\n` : ""}<li>Cómo se busca y qué más hay: ${link(`${origin}/mcp`)}</li>

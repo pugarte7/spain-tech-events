@@ -1,6 +1,7 @@
 // The events of a search as a piece of HTML that a chat draws by itself, for an agent
-// that only has the link: Claude on the web and on the desktop draws HTML in the
-// conversation, and so does ChatGPT. Claude's apps for phones do not:
+// that only has the link and takes no script from outside. The deck is in api/_drawn.js.
+// Claude on the web and on the desktop draws HTML in the conversation, and so does
+// ChatGPT. Claude's apps for phones do not:
 // https://support.claude.com/en/articles/13979539-custom-visuals-in-chat-and-cowork
 // https://help.openai.com/en/articles/20001275-agentic-tools-in-chatgpt
 //

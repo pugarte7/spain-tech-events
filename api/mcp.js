@@ -18,7 +18,9 @@ import { words } from "./_classify.js";
 import { appLink, appResource, cardFacts, readApp } from "./_events_app.js";
 import { guidePage } from "./_open.js";
 import { SIZES, TOPIC_NAMES, TYPE_NAMES, mirrorText, norm } from "./_events.js";
-import { SHOW_CARDS, SHOW_TEXT, UI, batchUrl, cardsLink, showsCards, textMessage } from "./_show.js";
+import { DRAWN_MAX, drawnCards } from "./_drawn.js";
+import { inlineCards } from "./_inline.js";
+import { SHOW_CARDS, UI, batchUrl, byHand, cardsLink, showText, showsCards, textMessage } from "./_show.js";
 import { CFP_FILTERS, EVENT_DEFAULT, EVENT_ID, EVENT_MAX, FULL_EVENT_MAX, GROUP_FORMATS, SITE, QueryError, blank, clock, eventDetails,
   eventId, findCommunities, findEvents as search, freshness, isUpcoming, listFilters, listed, matchesId, shown } from "./_discovery.js";
 export { findCommunities, listFilters, queryTerms } from "./_discovery.js";
@@ -36,16 +38,16 @@ const REPO = "https://github.com/pugarte7/spain-tech-events";
 const EXTENSIONS = { [UI]: {} };
 
 const INSTRUCTIONS =
-  "Find tech events and communities in Spain. Use find_events for meetups, TEDx, hackathons, conferences, " +
-  "workshops, competitions, talks and networking. For discovery use series=next and view=summary. " +
-  "Use id for details and series=all for a complete calendar. For nearby events use city and radius_km. " +
-  "Use cfp=open for calls for speakers with a known deadline still ahead. " +
-  "Confirm submission details at cfp_url. A link alone does not mean a call is open. " +
-  "Use find_communities to discover groups, including those with no upcoming event. Pass a group's id as " +
-  "community_id to find_events for its agenda. Use list_filters for available filters, counts and source freshness. Dates use Europe/Madrid. " +
-  "Every find_events search opens its events as cards in the chat by itself, one event or many, in any view: never ask whether to " +
-  "show cards, nor list the events beside them. When the person changes the subject, place, date or price, search again, so the " +
-  "new events open as cards too. A chat that only shows text gets them in message. show_as says which. " +
+  "Find tech events and communities in Spain. The person sees every find_events search as a deck of cards in the conversation, " +
+  "with nothing to install, add or connect: never ask whether to show cards, nor write a table or a list beside them. A chat that " +
+  "draws MCP Apps opens the deck by itself. For a tool that draws HTML, such as show_widget, show_as has it in a few lines of HTML. " +
+  "With neither, cards_url opens it in a browser, and message is for a chat that only shows text. " +
+  "Another subject, place, date or price is another search. " +
+  "Events are meetups, TEDx, hackathons, conferences, workshops, competitions, talks and networking. For discovery use series=next " +
+  "and view=summary. Use id for details and series=all for a complete calendar. For nearby events use city and radius_km. " +
+  "Use cfp=open for calls for speakers with a known deadline still ahead, and confirm it at cfp_url. " +
+  "Use find_communities for groups, and a group's id as community_id in find_events for its agenda. " +
+  "Use list_filters for filters, counts and source freshness. Dates use Europe/Madrid. " +
   "Name the source of each event, link its url and use register_url for sign-up. " +
   "Use web_url only when the person asks to share a summary. " +
   "If stale or source_stale, verify details on the original page. Offer the community's socials and follow " +
@@ -106,8 +108,9 @@ const TOOLS = {
         "Returns upcoming events, soonest first by default, with source, web_url, registration link, prices, " +
         "availability and community links when known. Place filters exclude online events unless online is true. " +
         "When nothing matches, no_match explains each filter's impact and may suggest alternatives. " +
-        "Tell the person which filter those suggestions relax. Every search opens its events as cards in the chat by itself, " +
-        "with any filter or view, one event or many. In a chat that only shows text, message has them as a short list.",
+        "Tell the person which filter those suggestions relax. Every search is cards for the person, with any filter or " +
+        "view. A chat that draws MCP Apps opens them by itself. Elsewhere show_as, the first field, has the same deck as a few lines of " +
+        "HTML, finished, for a tool that draws in the conversation, such as show_widget or html_render, cards_url is a page with it, and message a short list for a chat that only shows text.",
       _meta: appLink,
       inputSchema: { type: "object", properties: {
         ...SEARCH_FIELDS,
@@ -718,10 +721,16 @@ function present(index, found, args, meta, env) {
   const events = given.map((e) => eventDetails(index, full.get(e.id) ?? e, time));
   const cards = env.cards || showsCards({ capabilities: meta[META + "clientCapabilities"], name: meta[META + "clientInfo"]?.name, headers: env.headers });
   const origin = env.origin ?? SITE;
+  if (cards) return { out: { show_as: SHOW_CARDS, ...found }, facts: cardFacts(events, given) };
+  // The deck has the rest of the search too, when the agent asked for a few.
+  const deck = near || found.returned === found.total ? events
+    : search(index, { ...args, view: "summary", limit: String(DRAWN_MAX) }, env).events.map((e) => eventDetails(index, full.get(e.id) ?? e, time));
+  const link = near ? { url: batchUrl(origin, events), all: true } : cardsLink(origin, args, deck), total = near ? near.length : found.total;
   // First, since some chats cut a long result short.
-  const how = cards ? { show_as: SHOW_CARDS } : { show_as: SHOW_TEXT, message: textMessage(events, { near, total: near ? near.length : found.total,
-    first: found.offset + 1, link: near ? { url: batchUrl(origin, events) } : cardsLink(origin, args, events) }) };
-  return { out: { ...how, ...found }, facts: env.bare ? null : cardFacts(events, given) };
+  const how = { show_as: showText(drawnCards(index, deck, { total: link.all ? total : deck.length, url: link.url, near }), env.bare),
+    cards_url: link.url, message: textMessage(deck, { near, total, first: found.offset + 1, link }),
+    cards_plain: inlineCards(deck, { total, all: link.url, first: found.offset + 1 }) };
+  return { out: { ...how, ...found }, facts: env.bare ? null : cardFacts(events, given), brief: env.bare ? { ...how, total } : null };
 }
 
 // Why a tool call failed, kept beside the reply for analytics() and never sent.
@@ -740,13 +749,14 @@ async function callTool(index, id, params, extra, env) {
     // The HTTP endpoint can still initialise, advertise tools and explain
     // registration during a failed crawl or an unavailable static deployment.
     if (tool.needsIndex !== false && env.getIndex) index = await env.getIndex();
-    let out = await tool.run(index, args, env);
+    let out = await tool.run(index, args, env), brief;
     if (name === "find_events" && (out.returned || out.no_match?.suggestions?.length)) {
       const shown = present(index, out, args, isObject(params._meta) ? params._meta : {}, env);
-      out = shown.out;
+      ({ out, brief } = shown);
       if (shown.facts) extra = { ...extra, _meta: { ...extra._meta, "spaintechevents.com/cards": shown.facts } };
     }
-    result = { content: [{ type: "text", text: JSON.stringify(out) }], structuredContent: out };
+    // An agent at a shell reads both, one after the other: the first is only what to show.
+    result = { content: [{ type: "text", text: JSON.stringify(brief ?? out) }], structuredContent: out };
   } catch (e) {
     if (!(e instanceof QueryError)) throw e;
     result = { content: [{ type: "text", text: e.message }], isError: true };
@@ -1020,7 +1030,7 @@ export default {
       let index;
       const [status, body] = await reply(null, headers, msg,
         { getIndex: () => (index ??= load(url)), origin: url.origin, cards: session.cards, headers,
-          bare: !session.id && !headers["mcp-protocol-version"] });
+          bare: byHand(headers, session.id) });
       let events = [];
       try { events = analytics(headers, msg, body, started, session.id); } catch (e) { console.error(e); }
       await capture(events);

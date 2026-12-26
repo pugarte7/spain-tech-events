@@ -27,8 +27,9 @@ If the person has not said what they like or where, ask that.
 ## Show the events
 
 The result of `find_events` says in `show_as` how the chat shows it. Chats that
-draw MCP Apps open the events as cards, and the person chooses there. In any
-other chat, `message` is a short numbered list ready to send. It starts with a
+draw MCP Apps open the events as cards, and the person chooses there. With a tool
+that draws HTML in the conversation, such as `show_widget`, the HTML in `show_as`
+is the same deck of cards and goes into the tool as it is. In any other chat, `message` is a short numbered list ready to send. It starts with a
 link to the same events as cards on the site, where the person can choose with a
 finger: `https://spaintechevents.com/tarjetas/?q=ia&lugar=madrid`.
 

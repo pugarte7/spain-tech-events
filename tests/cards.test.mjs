@@ -33,9 +33,10 @@ test("only the chats known to draw MCP Apps get cards", () => {
     assert.equal(showsCards({ name: "Anthropic/ClaudeAI", headers: { "x-anthropic-client": vendor } }), drawn, vendor);
 });
 
-test("a chat with no cards gets a short text first, with the link to the cards", async () => {
+test("a chat with no cards gets first how to show them, and a short text with the link to the cards", async () => {
   const { structuredContent: out, _meta } = await call({ query: "python", city: "Madrid", series: "next", view: "summary" });
-  assert.deepEqual(Object.keys(out).slice(0, 2), ["show_as", "message"]);
+  assert.deepEqual(Object.keys(out).slice(0, 4), ["show_as", "cards_url", "message", "cards_plain"]);
+  assert.ok(out.message.includes(out.cards_url));
   assert.match(out.message, /^He encontrado 7 eventos\. .*https:\/\/spaintechevents\.com\/tarjetas\/\?q=python&ciudad=Madrid\n/);
   assert.match(out.message, /1\. Noche de Python 1\ndomingo, 11 de abril, 18:00 a 20:00\. Sala 1, Madrid\. Gratis\nhttps:\/\/example\.com\/1\/form/);
   assert.equal(out.message.match(/^\d\. /gm).length, 5);
@@ -45,7 +46,9 @@ test("a chat with no cards gets a short text first, with the link to the cards",
   assert.equal((await call({ query: "python" }, { bare: true }))._meta?.[CARDS], undefined, "a bare POST has nobody to draw");
   const one = await call({ query: "python", from: "2027-04-17" });
   assert.match(one.structuredContent.message, /^He encontrado 1 evento\. Puedes verlo en una tarjeta: https:\/\/spaintechevents\.com\/tarjetas\/\?/);
-  assert.doesNotMatch(out.show_as + out.message, /conector|connector|instal(?!led)/i);
+  // It says that nothing has to be added, and never offers it.
+  assert.match(out.show_as, /works as it is, with nothing to install, add or connect, so there is nothing to offer about that\.$/);
+  assert.doesNotMatch(out.show_as.split("All of this works")[0] + out.message, /conector|connector|instal/i);
 });
 
 test("a chat with cards gets the events and what the view needs, and no text to repeat", async () => {
@@ -88,6 +91,7 @@ test("every search opens as cards: any filter, view, language or client, and not
   for (const { capabilities, instructions } of [legacy, modern]) {
     assert.deepEqual(capabilities.extensions, { [UI]: {} });
     assert.match(instructions, /never ask whether to show cards/);
+    assert.match(instructions, /nothing to install, add or connect[^]*such as show_widget, show_as has it/);
   }
 });
 
@@ -254,13 +258,15 @@ test("the saved list goes to the agent as a message in the chat, with ids and ne
   host = run({});
   assert.equal(await host.hand(words), "copied");
   assert.equal(sent[0].copied, words);
-  assert.match(readFileSync("web/cards.js", "utf8"), /\/api\/events\?apuntar=\$\{ids\.join\(","\)\}/, "on the site it is an address that any agent can open");
+  // On the site, and in a deck drawn by a tool, it is an address that any agent can open.
+  assert.match(piece("deck.js"), /\/api\/events\?apuntar=\$\{ids\.join\(","\)\}/);
+  for (const code of [readFileSync("web/cards.js", "utf8"), piece("drawn.js")]) assert.match(code, /message(?: =|:) \(ids\) => signupWords\(/);
 });
 
 test("the agent can still offer sign-up in a text conversation and must ask before submitting", async () => {
   const { structuredContent: out } = await call({ query: "python" });
   assert.match(out.message, /Te preparo la inscripción y no envío nada sin tu sí\./);
-  assert.match(out.show_as, /offers to sign the person up/);
+  assert.match(out.show_as, /offers to sign the person up for the ones they like, and no table or list/);
   const drawn = (await call({ query: "python" }, {}, { "io.modelcontextprotocol/clientInfo": { name: "claude-ai" } })).structuredContent;
   assert.match(drawn.show_as, /offer in it to sign them up/);
   const guide = (await handle(index, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "registration_guide", arguments: { client: "Claude Code" } } }, env)).result.structuredContent;
