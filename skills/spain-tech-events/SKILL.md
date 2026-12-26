@@ -28,7 +28,7 @@ If the person has not said what they like or where, ask that.
 
 The result of `find_events` says in `show_as` how the chat shows it. Chats that
 draw MCP Apps open the events as cards, and the person chooses there. With a tool
-that draws HTML in the conversation, such as `show_widget`, the HTML in `show_as`
+that draws HTML in the conversation, such as `show_widget`, the HTML in `cards_html`
 is the same deck of cards and goes into the tool as it is. A chat that shows saved
 HTML files takes the file at `cards_file`. Where nothing draws, `cards_url` is the
 deck as a page, for a browser panel or the person's own browser, such as

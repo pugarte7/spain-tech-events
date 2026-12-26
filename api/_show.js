@@ -39,17 +39,19 @@ export const SHOW_CARDS = "The person already sees these events as cards in the 
   "button under Saved (Guardados), which writes you their ids, or tell you which ones. Then call event_registration with each id. " +
   `${NEXT} If they say they see no cards, list the events as text with their links.`;
 /** What an agent whose chat may draw no MCP App reads first. It knows its own tools, so this says what goes with each:
- * a tool that draws, a chat that shows saved files, a browser, or text. The deck is `html` (api/_drawn.js), written here
- * and in no field of its own: agents that print an answer with a script leave out a field of HTML before they see that it
- * is short. Facts, and no orders where they can be avoided, since an answer from an address the person pasted is read with
- * care. `bare`: nobody but an agent with the link reads it (byHand). */
+ * a tool that draws, a chat that shows saved files, a browser, or text. The deck is `html` (api/_drawn.js). It is written
+ * here, since agents that print an answer with a script leave out a field of HTML before they see that it is short, and
+ * alone in cards_html, since others save the field they are told about as a page. Facts, and no orders where they can be
+ * avoided, since an answer from an address the person pasted is read with care. `bare`: nobody but an agent with the link
+ * reads it (byHand). */
 export const showText = (html, url, bare) => (bare ? "The person sees these events"
   : "A chat that draws MCP Apps already shows these events as cards, by itself, and needs only one sentence. In any other, the person sees them") +
   " as a deck of cards, where a heart saves an event and a cross passes it. Each card already has the date, place, price and link of " +
   "its event, so a table or a list is no part of this answer: one sentence goes with the cards, and offers to sign the person up for " +
   "the ones they like. The tools an agent has say how it shows them, and the first of these that fits is the one:\n\n" +
   "1. It has a tool that draws HTML, such as show_widget or html_render: its chat shows what that tool draws. This HTML is the deck, " +
-  "finished, with nothing to design. Copied as it is, it is the widget_code of show_widget and the html of html_render:" +
+  "finished, with nothing to design. `cards_html` has it alone. Copied as it is, it is the widget_code of show_widget and the html " +
+  "of html_render:" +
   `\n\n${html}\n\n` +
   "Its script is the one in our public repository, at the commit in its address, where it can be read, and cdn.jsdelivr.net is one of " +
   "the addresses show_widget takes scripts from. `cards_plain` is for a chat or an agent that takes no script: the same events as plain " +
