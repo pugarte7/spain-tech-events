@@ -20,7 +20,7 @@ import { guidePage } from "./_open.js";
 import { SIZES, TOPIC_NAMES, TYPE_NAMES, mirrorText, norm } from "./_events.js";
 import { DRAWN_MAX, drawnCards } from "./_drawn.js";
 import { inlineCards } from "./_inline.js";
-import { SHOW_CARDS, UI, batchUrl, byHand, cardsLink, fileUrl, showText, showsCards, textMessage } from "./_show.js";
+import { SHOW_CARDS, UI, batchUrl, byHand, cardsLink, fileUrl, langOf, showText, showsCards, textMessage } from "./_show.js";
 import { CFP_FILTERS, EVENT_DEFAULT, EVENT_ID, EVENT_MAX, FULL_EVENT_MAX, GROUP_FORMATS, SITE, QueryError, blank, clock, eventDetails,
   eventId, findCommunities, findEvents as search, freshness, isUpcoming, listFilters, listed, matchesId, shown } from "./_discovery.js";
 export { findCommunities, listFilters, queryTerms } from "./_discovery.js";
@@ -120,6 +120,8 @@ const TOOLS = {
           "first matching date of each series, a count of matching dates and up to three subsequent dates per series." },
         view: { type: "string", enum: ["full","summary"], description: "Use summary for a compact shortlist. Full " +
           "details by default. Pass id to retrieve one event." },
+        language: { type: "string", enum: ["es","en"], description: "The language the person writes in, for the words on " +
+          "their cards. Default es. Pass en for a person who writes in English." },
         id: { type: "string", description: "Look up a specific event id from this index." },
         community_id: { type: "string", description: "An id returned by find_communities. Lists that group's events." },
         source: { type: "string", description: "Listing source or feed from list_filters, e.g. luma or meetup-groups." },
@@ -722,17 +724,17 @@ function present(index, found, args, meta, env) {
   const near = found.returned ? null : found.no_match.suggestions, given = near ?? found.events;
   const events = given.map((e) => eventDetails(index, full.get(e.id) ?? e, time));
   const cards = env.cards || showsCards({ capabilities: meta[META + "clientCapabilities"], name: meta[META + "clientInfo"]?.name, headers: env.headers });
-  const origin = env.origin ?? SITE;
+  const origin = env.origin ?? SITE, lang = langOf(args.language);
   if (cards) return { out: { show_as: SHOW_CARDS, ...found }, facts: cardFacts(events, given) };
   // The deck has the rest of the search too, when the agent asked for a few.
   const deck = near || found.returned === found.total ? events
     : search(index, { ...args, view: "summary", limit: String(DRAWN_MAX) }, env).events.map((e) => eventDetails(index, full.get(e.id) ?? e, time));
-  const link = near ? { url: batchUrl(origin, events), all: true } : cardsLink(origin, args, deck), total = near ? near.length : found.total;
-  const html = drawnCards(index, deck, { total: link.all ? total : deck.length, url: link.url, near });
+  const link = near ? { url: batchUrl(origin, events, lang), all: true } : cardsLink(origin, args, deck), total = near ? near.length : found.total;
+  const html = drawnCards(index, deck, { total: link.all ? total : deck.length, url: link.url, near, lang });
   // First, since some chats cut a long result short.
-  const how = { show_as: showText(html, link.url, env.bare), cards_html: html, cards_url: link.url, cards_file: fileUrl(link.url),
+  const how = { show_as: showText(html, link.url, env.bare, lang), cards_html: html, cards_url: link.url, cards_file: fileUrl(link.url),
     message: textMessage(deck, { near, total, first: found.offset + 1, link }),
-    cards_plain: inlineCards(deck, { total, all: link.url, first: found.offset + 1 }) };
+    cards_plain: inlineCards(deck, { total, all: link.url, first: found.offset + 1, lang }) };
   return { out: { ...how, ...found }, facts: env.bare ? null : cardFacts(events, given), brief: env.bare ? { ...how, total } : null };
 }
 

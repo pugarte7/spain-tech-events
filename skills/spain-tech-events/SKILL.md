@@ -33,7 +33,9 @@ is the same deck of cards and goes into the tool as it is. A chat that shows sav
 HTML files takes the file at `cards_file`. Where nothing draws, `cards_url` is the
 deck as a page, for a browser panel or the person's own browser, such as
 `https://spaintechevents.com/tarjetas/?q=ia&lugar=madrid`. In a chat that only shows
-text, `message` is a short numbered list ready to send.
+text, `message` is a short numbered list ready to send. The words on the cards are in
+Spanish: for a person who writes in English, pass `language="en"`, or `idioma=en` in an
+address.
 
 Use `view="summary"` and `series="next"` for a shortlist. For nearby results
 combine `city` and `radius_km`. Use `find_communities` for local groups. Include

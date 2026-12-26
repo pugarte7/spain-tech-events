@@ -170,7 +170,7 @@ function directory(page, pages, { lang, t }) {
 }
 
 function actions(page, { lang, t }) {
-  const cards = cardsUrl("", { ...page.search, agenda: "1" });
+  const cards = cardsUrl("", { ...page.search, agenda: "1", idioma: lang === "en" && lang });
   return `<div class="actions">
     ${page.rows.length ? `<a class="cards" href="${escape(cards)}"><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 0h15v3H2v11H0zM5 5h15v13H5zm2 2v9h11V7z"/></svg>${t("Ver en tarjetas", "View cards")}</a>` : ""}
     <a class="agent" href="${home[lang]}#setup" data-mcp="${SITE}/mcp">
