@@ -35,7 +35,7 @@ test("only the chats known to draw MCP Apps get cards", () => {
 
 test("a chat with no cards gets first how to show them, and a short text with the link to the cards", async () => {
   const { structuredContent: out, _meta } = await call({ query: "python", city: "Madrid", series: "next", view: "summary" });
-  assert.deepEqual(Object.keys(out).slice(0, 4), ["show_as", "cards_url", "message", "cards_plain"]);
+  assert.deepEqual(Object.keys(out).slice(0, 5), ["show_as", "cards_url", "cards_file", "message", "cards_plain"]);
   assert.ok(out.message.includes(out.cards_url));
   assert.match(out.message, /^He encontrado 7 eventos\. .*https:\/\/spaintechevents\.com\/tarjetas\/\?q=python&ciudad=Madrid\n/);
   assert.match(out.message, /1\. Noche de Python 1\ndomingo, 11 de abril, 18:00 a 20:00\. Sala 1, Madrid\. Gratis\nhttps:\/\/example\.com\/1\/form/);
@@ -266,7 +266,7 @@ test("the saved list goes to the agent as a message in the chat, with ids and ne
 test("the agent can still offer sign-up in a text conversation and must ask before submitting", async () => {
   const { structuredContent: out } = await call({ query: "python" });
   assert.match(out.message, /Te preparo la inscripción y no envío nada sin tu sí\./);
-  assert.match(out.show_as, /offers to sign the person up for the ones they like, and no table or list/);
+  assert.match(out.show_as, /a table or a list is no part of this answer: one sentence goes with the cards, and offers to sign the person up/);
   const drawn = (await call({ query: "python" }, {}, { "io.modelcontextprotocol/clientInfo": { name: "claude-ai" } })).structuredContent;
   assert.match(drawn.show_as, /offer in it to sign them up/);
   const guide = (await handle(index, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "registration_guide", arguments: { client: "Claude Code" } } }, env)).result.structuredContent;

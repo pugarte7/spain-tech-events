@@ -5,7 +5,8 @@
 // It answers 200 even when it finds nothing: many chats show a page's text only then.
 //
 // With formato=json it gives the same search to the cards at /tarjetas/ (web/cards.js),
-// twenty at a time, and with ids=… the events of a link that a chat made.
+// twenty at a time, and with ids=… the events of a link that a chat made. With formato=html
+// it is those cards in one file, which an agent saves (drawnFile in api/_drawn.js).
 //
 // With apuntar=ID,ID it says how to sign up for those events, as event_registration does,
 // for an agent that has only the link.
@@ -13,9 +14,9 @@
 // With calendario=ID it gives that event as a calendar file: a phone offers to
 // save it, a computer downloads it.
 import { analytics, countOpened, load, respond } from "./mcp.js";
-import { DRAWN_MAX, drawnCards } from "./_drawn.js";
+import { DRAWN_MAX, drawnCards, drawnFile } from "./_drawn.js";
 import { eventsPage, eventsUrl, signupPage } from "./_open.js";
-import { cardsUrl } from "./_show.js";
+import { batchUrl, cardsUrl } from "./_show.js";
 import { capture } from "./_track.js";
 import { EVENT_ID, findEvents } from "./_discovery.js";
 import { TOPIC_NAMES, TYPE_NAMES, norm } from "./_events.js";
@@ -99,7 +100,7 @@ export default {
     };
     // `private`, as the page: CloudFront's key leaves the query out.
     const cards = (answer, status = 200) => Response.json(answer, { status, headers: { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" } });
-    const forCards = url.searchParams.get("formato") === "json", dated = url.searchParams.get("calendario"),
+    const forCards = url.searchParams.get("formato") === "json", asFile = url.searchParams.get("formato") === "html", dated = url.searchParams.get("calendario"),
       picked = url.searchParams.get("apuntar");
     try {
       const index = await load(url);
@@ -116,6 +117,16 @@ export default {
         const body = await respond(index, msg, { cards: true });
         await count(msg, body);
         return cards({ isError: body.result?.isError, structuredContent: body.result?.structuredContent, asked });
+      }
+      if (asFile) {
+        // Not counted: the agent made this search a moment ago and read this address in its answer.
+        const ids = url.searchParams.get("ids")?.slice(0, 11 * IDS_MAX);
+        const found = ids ? null : findEvents(index, { ...argumentsOf(search), view: "summary", limit: String(DRAWN_MAX) });
+        const near = found && !found.total ? found.no_match?.suggestions ?? [] : null;
+        const { events } = byId(index, ids ?? (near ?? found.events).map((e) => e.id).join(","));
+        return new Response(drawnFile(events, { total: found?.total || events.length, url: ids ? batchUrl(url.origin, events) : cardsUrl(url.origin, search), near: !!near }), {
+          headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer",
+            "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:" } });
       }
       if (picked !== null) {
         const { msg, body, gone, forms } = await signups(index, picked.slice(0, 11 * IDS_MAX));

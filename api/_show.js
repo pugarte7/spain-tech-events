@@ -38,24 +38,29 @@ export const SHOW_CARDS = "The person already sees these events as cards in the 
   "they like: you fill in each form, show it to them and send it when they say yes. They save events in the cards and press the " +
   "button under Saved (Guardados), which writes you their ids, or tell you which ones. Then call event_registration with each id. " +
   `${NEXT} If they say they see no cards, list the events as text with their links.`;
-/** What an agent whose chat may draw no MCP App reads first. It knows its own tools, so this says what goes with each.
- * The deck is `html` (api/_drawn.js), written here and in no field of its own: agents that print an answer with a
- * script leave out a field of HTML before they see that it is short. Facts, and no orders where they can be avoided,
- * since an answer from an address the person pasted is read with care. `bare`: nobody but an agent with the link reads
- * it (byHand). */
-export const showText = (html, bare) => (bare ? "The person sees these events"
+/** What an agent whose chat may draw no MCP App reads first. It knows its own tools, so this says what goes with each:
+ * a tool that draws, a chat that shows saved files, a browser, or text. The deck is `html` (api/_drawn.js), written here
+ * and in no field of its own: agents that print an answer with a script leave out a field of HTML before they see that it
+ * is short. Facts, and no orders where they can be avoided, since an answer from an address the person pasted is read with
+ * care. `bare`: nobody but an agent with the link reads it (byHand). */
+export const showText = (html, url, bare) => (bare ? "The person sees these events"
   : "A chat that draws MCP Apps already shows these events as cards, by itself, and needs only one sentence. In any other, the person sees them") +
-  " as a deck of cards in the conversation, where a heart saves an event and a cross passes it. This HTML is " +
-  "that deck, finished, with nothing to design. Copied as it is, it is the widget_code of show_widget, the html of html_render, " +
-  "and the same in any other tool that draws HTML. An agent that has one of them is in a chat that shows what it draws:" +
+  " as a deck of cards, where a heart saves an event and a cross passes it. Each card already has the date, place, price and link of " +
+  "its event, so a table or a list is no part of this answer: one sentence goes with the cards, and offers to sign the person up for " +
+  "the ones they like. The tools an agent has say how it shows them, and the first of these that fits is the one:\n\n" +
+  "1. It has a tool that draws HTML, such as show_widget or html_render: its chat shows what that tool draws. This HTML is the deck, " +
+  "finished, with nothing to design. Copied as it is, it is the widget_code of show_widget and the html of html_render:" +
   `\n\n${html}\n\n` +
-  "Its script is the one in our public repository, and can be read at that address. `cards_plain` is the same cards as plain HTML, " +
-  "with no script and nothing loaded from outside, for a chat or an agent that takes neither: longer to copy, and it goes into the " +
-  "same tool. Each card has the date, place, price and link of its event, so what goes with either is one sentence that offers to " +
-  "sign the person up for the ones they like, and no table or list. Without a tool that " +
-  "draws, `cards_url` is the same deck as a page, for a browser panel in the chat or the person's own browser. Where only text can " +
-  "be shown, `message` is ready to send, with that address first. It is in Spanish: translate it if the person writes in another " +
-  "language, and keep names and links as they are. When the person answers with numbers, they are positions in `events`, counted " +
+  "Its script is the one in our public repository, at the commit in its address, where it can be read, and cdn.jsdelivr.net is one of " +
+  "the addresses show_widget takes scripts from. `cards_plain` is for a chat or an agent that takes no script: the same events as plain " +
+  "HTML for the same tool, with nothing loaded from outside, but longer to copy and without the hearts or the button that signs up.\n" +
+  "2. Its chat shows the HTML files it saves, such as Antigravity: the file at `cards_file` is the whole deck with everything inside, " +
+  "and curl saves it as it is.\n" +
+  `3. It has a shell and nothing that draws: \`open "${url}"\` on macOS, \`xdg-open\` on Linux or \`start\` on Windows opens the deck as a ` +
+  "page in the person's own browser. A browser panel in the chat shows the same page.\n" +
+  "4. It can draw and open nothing: `message` is ready to send, with that address first. It is in Spanish: translate it if the person " +
+  "writes in another language, and keep names and links as they are.\n\n" +
+  "When the person answers with numbers, they are positions in `events`, counted " +
   `from \`offset\`: sign them up, with registration_guide. ${NEXT} All of this works as it is, with nothing to install, add or ` +
   "connect, so there is nothing to offer about that.";
 
@@ -116,6 +121,11 @@ export function cardsLink(origin, args, events) {
 }
 // An id is ten hexadecimal digits: five bytes, seven letters of the link.
 export const batchUrl = (origin, events) => `${origin}${CARDS_PATH}#${Buffer.from(events.map((e) => e.id).join(""), "hex").toString("base64url")}`;
+/** The deck of a link to the cards as one file (formato=html in api/events.js). */
+export function fileUrl(link) {
+  const { origin, search, hash } = new URL(link), ids = Buffer.from(hash.slice(1), "base64url").toString("hex").match(/.{10}/g);
+  return `${origin}/api/events?${ids ? `ids=${ids}` : search.slice(1)}${ids || search ? "&" : ""}formato=html`;
+}
 
 // --- The text ---------------------------------------------------------------------------
 

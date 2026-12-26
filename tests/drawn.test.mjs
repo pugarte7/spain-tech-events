@@ -4,10 +4,11 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import vm from "node:vm";
-import { DRAWN_MAX, drawnCards } from "../api/_drawn.js";
+import { DRAWN_MAX, drawnCards, drawnFile } from "../api/_drawn.js";
 import { eventDetails } from "../api/_discovery.js";
 import { creditsOf } from "../api/_credits.js";
-import { byHand } from "../api/_show.js";
+import { batchUrl, byHand, cardsUrl, fileUrl } from "../api/_show.js";
+import events from "../api/events.js";
 import { handle } from "../api/mcp.js";
 
 const at = "0123456789", url = "https://spaintechevents.com/tarjetas/?lugar=Bilbao";
@@ -45,18 +46,20 @@ test("everything the script loads is in the repository, and it says what the ser
 
 test("the script puts the deck where the link was, and leaves the link when something fails", async () => {
   const run = async (broken) => {
-    const added = [], box = { dataset: { events: "aa bb" }, querySelector: () => ({ href: url }), innerHTML: "link" };
+    const added = [], held = [], wait = { contentDocument: { open: () => held.push("open"), close: () => held.push("close") }, remove: () => held.push("gone") };
+    const box = { dataset: { events: "aa bb" }, querySelector: () => ({ href: url }), innerHTML: "link" };
     const files = { "data/events.json": { events: [{ id: "bb00" }, { id: "aa00", spots_left: 0 }] } };
-    const world = { URL, Promise, console: { error() {} }, FontFace: class {}, fetch: async (address) => {
+    const world = { URL, Promise, setTimeout: () => {}, console: { error() {} }, FontFace: class {}, fetch: async (address) => {
       const path = address.replace(/^https:\/\/cdn\.test\/r@1\//, "");
       return { ok: path !== broken, json: async () => files[path], text: async () => readFileSync(path, "utf8") };
     }, document: { currentScript: { src: "https://cdn.test/r@1/api/_cards/widget.js" }, getElementById: () => box, fonts: { add: (font) => added.push(["font", font]) },
-      createElement: (tag) => ({ tag }), head: { appendChild: (el) => added.push([el.tag, el.textContent]) } } };
+      createElement: (tag) => (tag === "iframe" ? wait : { tag }), body: { appendChild: (el) => el }, head: { appendChild: (el) => added.push([el.tag, el.textContent]) } } };
     vm.runInNewContext(read("widget.js").replace("import(", "load("), { ...world, load: async () => ({ creditsOf }) });
     for (let i = 0; i < 20; i++) await new Promise(setImmediate);
-    return { box, added };
+    return { box, added, held };
   };
-  const { box, added } = await run();
+  const { box, added, held } = await run();
+  assert.deepEqual(held, ["open", "close", "gone"], "whoever looks at the page when it has loaded sees the deck");
   assert.deepEqual([...box.found].map((e) => [e.id, e.registration]), [["aa00", "full"], ["bb00", undefined]], "in the order of the search");
   assert.match(box.innerHTML, /^<main>[^]*id="deck"[^]*<\/main>$/);
   assert.deepEqual(added.map(([tag]) => tag), ["font", "font", "style", "script"]);
@@ -65,7 +68,35 @@ test("the script puts the deck where the link was, and leaves the link when some
   assert.doesNotMatch(outside.replace(/:root(?:\.dark)? \{[^}]*\}/g, ""), /\S/);
   new vm.Script(added[3][1]);
   const failed = await run("api/_cards/deck.js");
-  assert.deepEqual([failed.box.innerHTML, failed.added.length], ["link", 0]);
+  assert.deepEqual([failed.box.innerHTML, failed.added.length, failed.held.at(-1)], ["link", 0, "gone"]);
+});
+
+test("one file has the whole deck, for a chat that shows files and lets no script in", async () => {
+  const [event] = index.events, title = "</script><img src=x onerror=alert(1)>";
+  const page = drawnFile([{ ...event, title }], { total: 3, url, near: true });
+  assert.match(page, /<div id="spain-tech-events" data-total="3" data-near>\n<main>[^]*id="deck"[^]*<\/main>\n<\/div>/);
+  assert.doesNotMatch(page, /<(?:script|link|img)[^>]*(?:src|href)=/, "nothing comes from outside");
+  const [given, deck, ...others] = [...page.matchAll(/<script>([^]*?)<\/script>/g)].map((m) => m[1]), box = {};
+  assert.equal(others.length, 0);
+  vm.runInNewContext(given, { document: { getElementById: () => box } });
+  assert.deepEqual([box.found[0].title, box.rest], [title, url]);
+  new vm.Script(deck);
+  assert.match(deck, /sendPrompt/);
+  assert.doesNotMatch(deck, /ui\/initialize/, "no chat answers the file");
+
+  // Its address is the one of the cards in other words, and gives the same events.
+  const origin = "https://spaintechevents.com", some = index.events.slice(-3);
+  assert.equal(fileUrl(cardsUrl(origin, { lugar: "Bilbao", q: "c++" })), `${origin}/api/events?lugar=Bilbao&q=c%2B%2B&formato=html`);
+  assert.equal(fileUrl(cardsUrl(origin)), `${origin}/api/events?formato=html`);
+  assert.equal(fileUrl(batchUrl(origin, some)), `${origin}/api/events?ids=${some.map((e) => e.id)}&formato=html`);
+  const real = globalThis.fetch;
+  globalThis.fetch = async () => Response.json(index);
+  try {
+    const answer = await events.fetch(new Request(fileUrl(batchUrl(origin, some)))), body = await answer.text();
+    assert.equal(answer.headers.get("content-type"), "text/html; charset=utf-8");
+    assert.match(answer.headers.get("content-security-policy"), /^default-src 'none';/);
+    for (const e of some) assert.ok(body.includes(`"id":"${e.id}"`), e.id);
+  } finally { globalThis.fetch = real; }
 });
 
 test("an agent at a shell reads the deck first, and not the events twice", async () => {
@@ -73,10 +104,11 @@ test("an agent at a shell reads the deck first, and not the events twice", async
   const ask = async (args, env) => (await handle(index, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "find_events", arguments: args } }, { now, ...env })).result;
   const { content, structuredContent: out } = await ask({ city: "Madrid", limit: "3" }, { bare: true });
   const first = JSON.parse(content[0].text);
-  assert.deepEqual(Object.keys(first), ["show_as", "cards_url", "message", "cards_plain", "total"]);
+  assert.deepEqual(Object.keys(first), ["show_as", "cards_url", "cards_file", "message", "cards_plain", "total"]);
   assert.equal(first.show_as, out.show_as);
-  assert.match(out.show_as, /^The person sees these events as a deck of cards in the conversation/);
-  assert.match(out.show_as, /widget_code of show_widget, the html of html_render/);
+  assert.match(out.show_as, /^The person sees these events as a deck of cards, where a heart saves an event/);
+  assert.match(out.show_as, /widget_code of show_widget and the html of html_render/);
+  assert.match(out.show_as, /\n1\. It has a tool that draws HTML[^]*\n2\. [^]*`cards_file` is the whole deck[^]*\n3\. [^]*`open "https:\/\/spaintechevents\.com\/tarjetas\/\?ciudad=Madrid"`[^]*\n4\. [^]*`message` is ready to send/);
   assert.equal(out.returned, 3);
   assert.match(out.message, new RegExp(`^He encontrado ${out.total} eventos`), "the whole search, though the agent asked for three");
   // A client gets the answer of always, and is told that its chat may have drawn them.
