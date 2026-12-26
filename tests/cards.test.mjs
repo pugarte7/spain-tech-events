@@ -35,7 +35,7 @@ test("only the chats known to draw MCP Apps get cards", () => {
 
 test("a chat with no cards gets first how to show them, and a short text with the link to the cards", async () => {
   const { structuredContent: out, _meta } = await call({ query: "python", city: "Madrid", series: "next", view: "summary" });
-  assert.deepEqual(Object.keys(out).slice(0, 5), ["show_as", "cards_url", "cards_file", "message", "cards_plain"]);
+  assert.deepEqual(Object.keys(out).slice(0, 6), ["show_as", "cards_html", "cards_url", "cards_file", "message", "cards_plain"]);
   assert.ok(out.message.includes(out.cards_url));
   assert.match(out.message, /^He encontrado 7 eventos\. .*https:\/\/spaintechevents\.com\/tarjetas\/\?q=python&ciudad=Madrid\n/);
   assert.match(out.message, /1\. Noche de Python 1\ndomingo, 11 de abril, 18:00 a 20:00\. Sala 1, Madrid\. Gratis\nhttps:\/\/example\.com\/1\/form/);
@@ -91,7 +91,7 @@ test("every search opens as cards: any filter, view, language or client, and not
   for (const { capabilities, instructions } of [legacy, modern]) {
     assert.deepEqual(capabilities.extensions, { [UI]: {} });
     assert.match(instructions, /never ask whether to show cards/);
-    assert.match(instructions, /nothing to install, add or connect[^]*such as show_widget, show_as has it/);
+    assert.match(instructions, /nothing to install, add or connect[^]*such as show_widget, cards_html is ready/);
   }
 });
 

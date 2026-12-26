@@ -97,7 +97,7 @@ const TEXT = {
     cards: "La misma búsqueda en tarjetas, para que la persona elija con el dedo y se quede con una lista:",
     post: "Con un POST",
     postText: "Un agente que puede ejecutar comandos o hacer un POST usa las herramientas del servidor sin añadirlo:",
-    postAfter: "La respuesta empieza por show_as, que trae las tarjetas ya hechas en unas líneas de HTML, para la herramienta que dibuja en la " +
+    postAfter: "La respuesta empieza por show_as, que dice cómo enseñar los eventos, y trae en cards_html las tarjetas ya hechas en unas líneas de HTML, para la herramienta que dibuja en la " +
       "conversación (el widget_code de show_widget, el html de html_render). Donde nada dibuja, cards_url es la misma baraja como página, para el navegador, y message una lista corta para un chat que solo muestra texto. Con el método tools/list salen las demás herramientas: " +
       "find_communities busca grupos y event_registration lee cómo apuntarse a un evento.",
     soon: "Los próximos",
@@ -127,7 +127,7 @@ const TEXT = {
     cards: "The same search as cards, for the person to choose with a finger and keep a list:",
     post: "With a POST",
     postText: "An agent that can run commands or make a POST uses the server's tools without adding it:",
-    postAfter: "The answer starts with show_as, which has the cards ready in a few lines of HTML, for the tool that draws in the conversation (the " +
+    postAfter: "The answer starts with show_as, which says how to show the events, and has in cards_html the cards ready in a few lines of HTML, for the tool that draws in the conversation (the " +
       "widget_code of show_widget, the html of html_render). Where nothing draws, cards_url is the same deck as a page, for a browser, and message a short list in Spanish for a chat that only shows text. The tools/list method gives the other tools: " +
       "find_communities searches groups and event_registration reads how to sign up for an event.",
     sign: "Signing up",

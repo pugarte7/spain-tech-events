@@ -104,8 +104,10 @@ test("an agent at a shell reads the deck first, and not the events twice", async
   const ask = async (args, env) => (await handle(index, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "find_events", arguments: args } }, { now, ...env })).result;
   const { content, structuredContent: out } = await ask({ city: "Madrid", limit: "3" }, { bare: true });
   const first = JSON.parse(content[0].text);
-  assert.deepEqual(Object.keys(first), ["show_as", "cards_url", "cards_file", "message", "cards_plain", "total"]);
+  assert.deepEqual(Object.keys(first), ["show_as", "cards_html", "cards_url", "cards_file", "message", "cards_plain", "total"]);
   assert.equal(first.show_as, out.show_as);
+  assert.match(out.cards_html, /^<[^]*>$/, "only the deck, for an agent that saves the field as a page");
+  assert.ok(out.show_as.includes(`\n\n${out.cards_html}\n\n`));
   assert.match(out.show_as, /^The person sees these events as a deck of cards, where a heart saves an event/);
   assert.match(out.show_as, /widget_code of show_widget and the html of html_render/);
   assert.match(out.show_as, /\n1\. It has a tool that draws HTML[^]*\n2\. [^]*`cards_file` is the whole deck[^]*\n3\. [^]*`open "https:\/\/spaintechevents\.com\/tarjetas\/\?ciudad=Madrid"`[^]*\n4\. [^]*`message` is ready to send/);
