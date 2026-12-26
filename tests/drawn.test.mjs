@@ -105,8 +105,7 @@ test("the cards are in Spanish, and in English only when the agent says that the
   for (const args of [{ city: "Madrid" }, { city: "Madrid", language: "es" }]) {
     const out = await ask(args);
     assert.doesNotMatch(JSON.stringify([out.cards_html, out.cards_url, out.cards_file]), /idioma|data-lang/);
-    assert.match(out.show_as, /in Spanish: the same call with `language`: "en"/);
-    assert.match(out.show_as, /writes in English, the address is https:\/\/spaintechevents\.com\/tarjetas\/\?ciudad=Madrid&idioma=en\n/);
+    assert.match(out.show_as, /in Spanish, and the same call with `language`: "en" gives them in English[^.]*\.$/);
   }
   const spanish = await ask({ city: "Madrid" }), out = await ask({ city: "Madrid", language: "en" });
   assert.deepEqual([out.total, out.cards_url, out.cards_file], [spanish.total, "https://spaintechevents.com/tarjetas/?ciudad=Madrid&idioma=en",

@@ -47,7 +47,7 @@ test("a chat with no cards gets first how to show them, and a short text with th
   const one = await call({ query: "python", from: "2027-04-17" });
   assert.match(one.structuredContent.message, /^He encontrado 1 evento\. Puedes verlo en una tarjeta: https:\/\/spaintechevents\.com\/tarjetas\/\?/);
   // It says that nothing has to be added, and never offers it.
-  assert.match(out.show_as, /works as it is, with nothing to install, add or connect, so there is nothing to offer about that\.$/);
+  assert.match(out.show_as, /works as it is, with nothing to install, add or connect, so there is nothing to offer about that\. The cards are in Spanish[^.]*\.$/);
   assert.doesNotMatch(out.show_as.split("All of this works")[0] + out.message, /conector|connector|instal/i);
 });
 
