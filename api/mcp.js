@@ -41,14 +41,14 @@ const INSTRUCTIONS =
   "Find tech events and communities in Spain. The person sees every find_events search as a deck of cards in the conversation, " +
   "with nothing to install, add or connect: never ask whether to show cards, nor write a table or a list beside them. A chat that " +
   "draws MCP Apps opens the deck by itself. For a tool that draws HTML, such as show_widget, cards_html is ready. " +
-  "With a shell and no such tool, `open <cards_url>` shows it in their browser. A browser panel shows it too. " +
+  "With a shell and no such tool, `open <cards_url>` shows it in their browser or a browser panel. Pass language=en if they write in English. " +
   "Failing that, message is text. " +
   "Another subject, place, date or price is another search. " +
   "Events are meetups, TEDx, hackathons, conferences, workshops, competitions, talks and networking. For discovery use series=next " +
   "and view=summary. Use id for details and series=all for a complete calendar. For nearby events use city and radius_km. " +
-  "Use cfp=open for calls for speakers with a known deadline still ahead, and confirm it at cfp_url. " +
+  "Use cfp=open for calls for speakers with a deadline still ahead, and confirm it at cfp_url. " +
   "Use find_communities for groups, and a group's id as community_id in find_events for its agenda. " +
-  "Use list_filters for filters, counts and source freshness. Dates use Europe/Madrid. " +
+  "list_filters has filters, counts and source freshness. Dates use Europe/Madrid. " +
   "Name the source of each event, link its url and use register_url for sign-up. " +
   "Use web_url only when the person asks to share a summary. " +
   "If stale or source_stale, verify details on the original page. Offer the community's socials and follow " +
