@@ -6,8 +6,8 @@
 import { readFileSync } from "node:fs";
 import { APP_HOST, appToken } from "./_track.js";
 
-export const APP_URI = "ui://events/cards-v7.html";
-const READABLE = new Set([APP_URI, "ui://events/cards-v1.html", "ui://events/cards-v2.html", "ui://events/cards-v3.html", "ui://events/cards-v4.html", "ui://events/cards-v5.html", "ui://events/cards-v6.html"]);
+export const APP_URI = "ui://events/cards-v8.html";
+const READABLE = new Set([APP_URI, "ui://events/cards-v1.html", "ui://events/cards-v2.html", "ui://events/cards-v3.html", "ui://events/cards-v4.html", "ui://events/cards-v5.html", "ui://events/cards-v6.html", "ui://events/cards-v7.html"]);
 const MIME = "text/html;profile=mcp-app";
 
 // What find_events and the list of resources say about it. No ui.domain: some
@@ -20,11 +20,12 @@ export const appResource = {
 };
 
 const file = (path, encoding) => readFileSync(new URL(path, import.meta.url), encoding);
-let html;
-export function appHtml() {
-  return html ??= file("./_events_app.html", "utf8").replace(/__([A-Z]+(?:_[A-Z]+)*)__/g, (whole, name) => ({
+const html = {};
+/** `around` is the last piece, between the deck and what is outside it. */
+export function appHtml(around = "chat") {
+  return html[around] ??= file("./_events_app.html", "utf8").replace(/__([A-Z]+(?:_[A-Z]+)*)__/g, (whole, name) => ({
     STYLES: () => ["deck", "card", "combo"].map((name) => file(`./_cards/${name}.css`, "utf8")).join(""),
-    SCRIPTS: () => ["pixels", "scenes", "words", "card", "combo", "deck", "chat"].map((name) => file(`./_cards/${name}.js`, "utf8")).join("\n").replace("__COUNT_TOKEN__", appToken),
+    SCRIPTS: () => ["pixels", "scenes", "words", "card", "combo", "deck", around].map((name) => file(`./_cards/${name}.js`, "utf8")).join("\n").replace("__COUNT_TOKEN__", appToken),
     DISPLAY_LICENSE: () => file("../web/fonts/OFL-Fraunces.txt", "utf8"),
     DISPLAY_FONT: () => file("../web/fonts/fraunces-latin.woff2", "base64"),
     TEXT_LICENSE: () => file("../web/fonts/OFL-DMSans.txt", "utf8"),

@@ -20,7 +20,7 @@ import { guidePage } from "./_open.js";
 import { SIZES, TOPIC_NAMES, TYPE_NAMES, mirrorText, norm } from "./_events.js";
 import { DRAWN_MAX, drawnCards } from "./_drawn.js";
 import { inlineCards } from "./_inline.js";
-import { SHOW_CARDS, UI, batchUrl, byHand, cardsLink, showText, showsCards, textMessage } from "./_show.js";
+import { SHOW_CARDS, UI, batchUrl, byHand, cardsLink, fileUrl, showText, showsCards, textMessage } from "./_show.js";
 import { CFP_FILTERS, EVENT_DEFAULT, EVENT_ID, EVENT_MAX, FULL_EVENT_MAX, GROUP_FORMATS, SITE, QueryError, blank, clock, eventDetails,
   eventId, findCommunities, findEvents as search, freshness, isUpcoming, listFilters, listed, matchesId, shown } from "./_discovery.js";
 export { findCommunities, listFilters, queryTerms } from "./_discovery.js";
@@ -40,8 +40,9 @@ const EXTENSIONS = { [UI]: {} };
 const INSTRUCTIONS =
   "Find tech events and communities in Spain. The person sees every find_events search as a deck of cards in the conversation, " +
   "with nothing to install, add or connect: never ask whether to show cards, nor write a table or a list beside them. A chat that " +
-  "draws MCP Apps opens the deck by itself. For a tool that draws HTML, such as show_widget, show_as has it in a few lines of HTML. " +
-  "With neither, cards_url opens it in a browser, and message is for a chat that only shows text. " +
+  "draws MCP Apps opens the deck by itself. For a tool that draws HTML, such as show_widget, show_as has it ready. " +
+  "With a shell and no such tool, `open <cards_url>` shows it in their browser. A browser panel shows it too. " +
+  "Failing that, message is text. " +
   "Another subject, place, date or price is another search. " +
   "Events are meetups, TEDx, hackathons, conferences, workshops, competitions, talks and networking. For discovery use series=next " +
   "and view=summary. Use id for details and series=all for a complete calendar. For nearby events use city and radius_km. " +
@@ -110,7 +111,8 @@ const TOOLS = {
         "When nothing matches, no_match explains each filter's impact and may suggest alternatives. " +
         "Tell the person which filter those suggestions relax. Every search is cards for the person, with any filter or " +
         "view. A chat that draws MCP Apps opens them by itself. Elsewhere show_as, the first field, has the same deck as a few lines of " +
-        "HTML, finished, for a tool that draws in the conversation, such as show_widget or html_render, cards_url is a page with it, and message a short list for a chat that only shows text.",
+        "HTML, finished, for a tool that draws in the conversation, such as show_widget or html_render. An agent with a shell " +
+        "and no such tool shows the deck in the person's browser: it runs `open <cards_url>`. A browser panel shows it too. message is a short list, for when nothing can be drawn or opened.",
       _meta: appLink,
       inputSchema: { type: "object", properties: {
         ...SEARCH_FIELDS,
@@ -727,8 +729,8 @@ function present(index, found, args, meta, env) {
     : search(index, { ...args, view: "summary", limit: String(DRAWN_MAX) }, env).events.map((e) => eventDetails(index, full.get(e.id) ?? e, time));
   const link = near ? { url: batchUrl(origin, events), all: true } : cardsLink(origin, args, deck), total = near ? near.length : found.total;
   // First, since some chats cut a long result short.
-  const how = { show_as: showText(drawnCards(index, deck, { total: link.all ? total : deck.length, url: link.url, near }), env.bare),
-    cards_url: link.url, message: textMessage(deck, { near, total, first: found.offset + 1, link }),
+  const how = { show_as: showText(drawnCards(index, deck, { total: link.all ? total : deck.length, url: link.url, near }), link.url, env.bare),
+    cards_url: link.url, cards_file: fileUrl(link.url), message: textMessage(deck, { near, total, first: found.offset + 1, link }),
     cards_plain: inlineCards(deck, { total, all: link.url, first: found.offset + 1 }) };
   return { out: { ...how, ...found }, facts: env.bare ? null : cardFacts(events, given), brief: env.bare ? { ...how, total } : null };
 }

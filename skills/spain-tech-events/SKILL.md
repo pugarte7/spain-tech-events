@@ -29,9 +29,11 @@ If the person has not said what they like or where, ask that.
 The result of `find_events` says in `show_as` how the chat shows it. Chats that
 draw MCP Apps open the events as cards, and the person chooses there. With a tool
 that draws HTML in the conversation, such as `show_widget`, the HTML in `show_as`
-is the same deck of cards and goes into the tool as it is. In any other chat, `message` is a short numbered list ready to send. It starts with a
-link to the same events as cards on the site, where the person can choose with a
-finger: `https://spaintechevents.com/tarjetas/?q=ia&lugar=madrid`.
+is the same deck of cards and goes into the tool as it is. A chat that shows saved
+HTML files takes the file at `cards_file`. Where nothing draws, `cards_url` is the
+deck as a page, for a browser panel or the person's own browser, such as
+`https://spaintechevents.com/tarjetas/?q=ia&lugar=madrid`. In a chat that only shows
+text, `message` is a short numbered list ready to send.
 
 Use `view="summary"` and `series="next"` for a shortlist. For nearby results
 combine `city` and `radius_km`. Use `find_communities` for local groups. Include

@@ -14,10 +14,12 @@ The events come in the way each chat can show them:
 - Chats that draw MCP Apps and have the server open `find_events` as cards.
 - An agent with a tool that draws HTML in the conversation, such as Claude's `show_widget`,
   gets the same deck as a few lines of HTML, even when it only has the link (`api/_drawn.js`).
-- Any other chat gets a short numbered text with a link to the same events as cards
-  on the site, such as `/tarjetas/?q=ia&lugar=madrid`.
+  Where scripts from other sites are blocked, as in Antigravity, `formato=html` gives it as one file.
+- An agent that draws nothing but has a browser panel or a shell, such as Codex or Claude Code in a
+  terminal, opens the same events as cards on the site, such as `/tarjetas/?q=ia&lugar=madrid`.
+- Any other chat gets a short numbered text that starts with that link.
 
-`api/_show.js` decides which, and an unknown client gets the last two. `api/_events_app.html`
+`api/_show.js` says all of this in the answer, and the agent uses what its own tools allow. `api/_events_app.html`
 and the pieces in `api/_cards/` make the one deck behind them all: the view in the chat, the page,
 and the one that `api/_cards/widget.js` loads from this repository through jsDelivr, at the
 deployed commit. `combo.js` and `combo.css` hold the effect of each choice and nothing else, so

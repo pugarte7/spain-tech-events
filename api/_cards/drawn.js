@@ -1,5 +1,6 @@
-// Around the deck when a tool drew it (widget.js): the links work by themselves, every event is
-// already here, and the way to the agent is sendPrompt, where the frame has it, or the clipboard.
+// Around the deck when a tool drew it (widget.js) or an agent saved it as a file (drawnFile in api/_drawn.js):
+// the links work by themselves, every event is already here, and the way to the agent is sendPrompt, where the
+// frame has it, and the clipboard.
 {
   const box = $("#spain-tech-events"), site = "https://spaintechevents.com", total = Number(box.dataset.total);
   // The chat's own text colour, by the names Claude and T3 Code give it, says whether its page is dark.
@@ -23,9 +24,11 @@
     rest: total > box.found.length ? { url: box.rest, total } : null,
     message: (ids) => signupWords(site, ids),
     hand: async (words) => {
-      if (typeof window.sendPrompt === "function") { window.sendPrompt(words); return "written"; }
-      await navigator.clipboard.writeText(words);
-      return "copied";
+      if (typeof window.sendPrompt !== "function") { await navigator.clipboard.writeText(words); return "copied"; }
+      // It says nothing when the chat takes no message, as in Cowork, so the text is on the clipboard too.
+      const copied = navigator.clipboard?.writeText(words).then(() => true, () => false);
+      window.sendPrompt(words);
+      return (await copied) ? "both" : "written";
     },
   };
   paint();

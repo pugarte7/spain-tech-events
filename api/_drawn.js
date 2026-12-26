@@ -7,6 +7,7 @@
 // deck and its events come from the public repository, by way of the one address those frames
 // let through. Single quotes, since the piece travels inside JSON.
 import { readFileSync } from "node:fs";
+import { appHtml } from "./_events_app.js";
 import { inlineCards } from "./_inline.js";
 
 const REPO = "https://cdn.jsdelivr.net/gh/pugarte7/spain-tech-events@";
@@ -30,4 +31,13 @@ export function drawnCards(index, events, { total, url, near, at = commit }) {
   return `<div id='spain-tech-events' data-total='${total}'${near ? " data-near" : ""} data-events='${shown.map((e) => short(e.id, ids)).join(" ")}'>` +
     `<a href='${esc(url)}' target='_blank'>${total === 1 ? "Ver el evento en una tarjeta" : `Ver los ${total} eventos en tarjetas`}</a></div>` +
     `<script src='${REPO}${at}/api/_cards/widget.js'></script>`;
+}
+
+/** The same deck as one file with everything inside, for a chat that shows the HTML files its agent saves and lets no
+ * script in from outside, as Antigravity does (https://antigravity.google/docs/commands/generative-ui). */
+export function drawnFile(events, { total, url, near }) {
+  const given = JSON.stringify({ found: events, rest: url }).replace(/</g, "\\u003c");
+  return appHtml("drawn")
+    .replace("<main>", `<div id="spain-tech-events" data-total="${total}"${near ? " data-near" : ""}>\n<main>`)
+    .replace("</main>", () => `</main>\n</div>\n<script>Object.assign(document.getElementById("spain-tech-events"), ${given});</script>`);
 }

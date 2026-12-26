@@ -14,7 +14,7 @@ let host = {
   site: "",           // same origin on the web, absolute in a chat
   more: null,         // () => Promise<tool result>
   message: null,      // (ids) => what the person asks their agent
-  hand: null,         // (text) => Promise<"sent" | "written" | "copied">
+  hand: null,         // (text) => Promise<"sent" | "written" | "both" | "copied">
   rest: null,         // { url, total }, when the search has more events than can come here
   save() {},
   count() {},         // (step, about the event): what is counted, never who
@@ -146,7 +146,10 @@ function handHtml(saved) {
   const done = (words) => `<p class="done" tabindex="-1">${words}</p>`;
   if (handed === "sent") return done(t("Tu agente ya tiene la lista. Sigue en el chat.", "Your agent has the list. Carry on in the chat."));
   if (handed === "written") return done(t("El mensaje está en el chat. Envíalo y tu agente sigue.", "The message is in the chat. Send it and your agent carries on."));
-  if (handed === "copied") return done(t("Copiado. Pégalo en el chat con tu agente.", "Copied. Paste it into the chat with your agent."));
+  if (handed === "both") return done(t("El mensaje está en el chat. Envíalo y tu agente sigue. Si no lo ves, pégalo: también está copiado.",
+    "The message is in the chat. Send it and your agent carries on. If you do not see it, paste it: it is copied too."));
+  if (handed === "copied") return done(t("Mensaje copiado. Pégalo en el chat con tu agente y envíalo: él rellena cada inscripción y te la enseña antes de enviarla.",
+    "Message copied. Paste it into the chat with your agent and send it: it fills in each sign-up and shows it to you before sending."));
   if (handed === "manual") return done(t("Copia este texto y pégalo en el chat con tu agente.", "Copy this text and paste it into the chat with your agent.")) +
     `<textarea readonly rows="6" aria-label="${t("Mensaje para tu agente", "Message for your agent")}">${esc(host.message(saved.map((e) => e.id)))}</textarea>`;
   const label = saved.length === 1 ? t("Apúntame a este", "Sign me up for this one") : t(`Apúntame a estos ${saved.length}`, `Sign me up for these ${saved.length}`);

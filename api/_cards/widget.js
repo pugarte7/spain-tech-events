@@ -7,6 +7,12 @@
 {
   const script = document.currentScript ?? document.querySelector('script[src$="/api/_cards/widget.js"]');
   const box = document.getElementById("spain-tech-events"), at = (path) => new URL(`../../${path}`, script.src).href;
+  // Holds the page's load event until the deck is there. An agent may look at the page before it shows it, and T3 Code's
+  // html_preview takes the picture at load: with only the link in it, agents drew something else instead.
+  const wait = document.body.appendChild(Object.assign(document.createElement("iframe"), { hidden: true }));
+  const ready = () => { wait.contentDocument?.close(); wait.remove(); };
+  wait.contentDocument?.open();
+  setTimeout(ready, 8000);
   const get = async (path, as = "text") => {
     const response = await fetch(at(path));
     if (!response.ok) throw new Error(`${path} answered ${response.status}`);
@@ -36,5 +42,5 @@ ${css}
     box.innerHTML = /<main>[^]*<\/main>/.exec(page)[0];
     // Closed in a function: the frame has names of its own.
     add("script", `(() => { "use strict";\n${scripts.join("\n")}\n})();`);
-  }).catch((error) => console.error("The cards stay as a link:", error));
+  }).catch((error) => console.error("The cards stay as a link:", error)).finally(ready);
 }
