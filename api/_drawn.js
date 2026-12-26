@@ -1,0 +1,33 @@
+// The events of a search as a piece of HTML that an agent hands to a tool that draws in its
+// conversation, when it has only the link. Claude's show_widget takes it as widget_code, and
+// T3 Code's html_render as html. It is a link to the cards and a script that puts the real deck
+// in its place (api/_cards/widget.js).
+//
+// The agent writes it out letter by letter and the person waits for that, so it is short: the
+// deck and its events come from the public repository, by way of the one address those frames
+// let through. Single quotes, since the piece travels inside JSON.
+import { readFileSync } from "node:fs";
+import { inlineCards } from "./_inline.js";
+
+const REPO = "https://cdn.jsdelivr.net/gh/pugarte7/spain-tech-events@";
+// The commit the deploy was made from (scripts/deploy_aws.sh). Without it, the piece that loads nothing.
+let commit = null;
+try { commit = /^[0-9a-f]{7,40}$/.exec(readFileSync(new URL("./_commit", import.meta.url), "utf8").trim())?.[0]; } catch {}
+
+export const DRAWN_MAX = 50;
+/** The first digits of an id that no other event of the index shares. */
+function short(id, ids) {
+  let n = 5;
+  while (n < id.length && ids.some((other) => other !== id && other.startsWith(id.slice(0, n)))) n++;
+  return id.slice(0, n);
+}
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/'/g, "&#39;").replace(/</g, "&lt;");
+
+/** `url` has all of them as cards on the site, `total` is how many there are, and `near` that none met the whole search. */
+export function drawnCards(index, events, { total, url, near, at = commit }) {
+  if (!at) return inlineCards(events, { total, all: url });
+  const ids = index.events.map((e) => e.id), shown = events.slice(0, DRAWN_MAX);
+  return `<div id='spain-tech-events' data-total='${total}'${near ? " data-near" : ""} data-events='${shown.map((e) => short(e.id, ids)).join(" ")}'>` +
+    `<a href='${esc(url)}' target='_blank'>${total === 1 ? "Ver el evento en una tarjeta" : `Ver los ${total} eventos en tarjetas`}</a></div>` +
+    `<script src='${REPO}${at}/api/_cards/widget.js'></script>`;
+}

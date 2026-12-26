@@ -71,8 +71,10 @@ test("a search opened as a page has whole answers, one line each, and links the 
 test("a search opened as a page brings its cards for a chat that draws HTML, and the link to them ahead of the list", async (t) => {
   t.mock.method(globalThis, "fetch", async () => Response.json(index));
   const [, html] = await open(events, "/api/events?q=evento&lugar=madrid");
-  const [, code] = /<h2>En tarjetas<\/h2>\n[^\n]*\n<pre><code>([^]*?)<\/code><\/pre>/.exec(html);
-  const piece = code.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n));
+  const [deck, piece] = [...html.split("<h2>En tarjetas</h2>")[1].matchAll(/<pre><code>([^]*?)<\/code><\/pre>/g)]
+    .map(([, code]) => code.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)));
+  // Without the commit of a deploy there is no address to load the deck from: tests/drawn.test.mjs has it.
+  assert.equal(deck.split("\n")[0], piece.split("\n")[0]);
   assert.match(piece, /^<style>[^]*<div class="ste">\n(?:<a [^\n]*<\/a>\n){9}<\/div>$/, "eight events and the way to all of them");
   assert.match(piece, /<a href="https:\/\/spaintechevents\.com\/tarjetas\/\?q=evento&amp;lugar=madrid"[^>]*><i>32 eventos<\/i><b>Verlos todos<\/b><\/a>\n<\/div>$/);
   assert.match(piece, /<a href="https:\/\/example\.com\/1\/apuntarse"[^>]*><i>2\. Meetup<\/i><b>Evento 1 &lt;script&gt;x&lt;\/script&gt;<\/b><span>[^<]*18:00<\/span><span>Madrid<\/span><em>Gratis, con lista de espera<\/em>/);

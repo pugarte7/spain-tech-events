@@ -1,0 +1,100 @@
+// The deck that an agent with only the link hands to a tool that draws HTML, such as Claude's show_widget.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import vm from "node:vm";
+import { DRAWN_MAX, drawnCards } from "../api/_drawn.js";
+import { eventDetails } from "../api/_discovery.js";
+import { creditsOf } from "../api/_credits.js";
+import { byHand } from "../api/_show.js";
+import { handle } from "../api/mcp.js";
+
+const at = "0123456789", url = "https://spaintechevents.com/tarjetas/?lugar=Bilbao";
+const read = (name) => readFileSync(`api/_cards/${name}`, "utf8");
+const index = JSON.parse(readFileSync("data/events.json", "utf8"));
+const ids = (piece) => /data-events='([^']*)'/.exec(piece)[1].split(" ");
+
+test("the piece is a link and a script, short to write, and names each event without doubt", () => {
+  const piece = drawnCards(index, index.events, { total: index.events.length, url: `${url}&q='><script>`, at });
+  assert.ok(piece.length < 700, `${piece.length} letters`);
+  assert.doesNotMatch(piece, /["\n]/, "it travels inside JSON");
+  assert.match(piece, /<a href='https:\/\/spaintechevents\.com\/tarjetas\/\?lugar=Bilbao&amp;q=&#39;>&lt;script>' target='_blank'>Ver los \d+ eventos en tarjetas<\/a><\/div><script src='https:\/\/cdn\.jsdelivr\.net\/gh\/pugarte7\/spain-tech-events@0123456789\/api\/_cards\/widget\.js'><\/script>$/);
+  assert.equal(ids(piece).length, DRAWN_MAX);
+  for (const [i, id] of ids(piece).entries()) assert.deepEqual(index.events.filter((e) => e.id.startsWith(id)).map((e) => e.id), [index.events[i].id]);
+  assert.match(drawnCards(index, index.events.slice(0, 1), { total: 1, url, near: true, at }), /data-total='1' data-near data-events='\w+'><a [^>]*>Ver el evento en una tarjeta</);
+  // A copy that nobody deployed has no commit to load from.
+  assert.match(drawnCards(index, index.events.slice(0, 2), { total: 2, url, at: null }), /^<style>[^]*<div class="ste">/);
+});
+
+test("everything the script loads is in the repository, and it says what the server says of an event", () => {
+  const code = read("widget.js");
+  for (const [, path] of code.matchAll(/(?:get|at)\("([^"$]+)"/g)) assert.ok(existsSync(path), path);
+  for (const [, kind, names] of code.matchAll(/pieces\("(\w+)", ([^)]+)\)/g))
+    for (const name of names.match(/\w+/g)) assert.ok(existsSync(`api/_cards/${name}.${kind}`), `${name}.${kind}`);
+  for (const [, name] of code.matchAll(/\["[\w ]+", "[\d ]+", "([\w-]+)"\]/g)) assert.ok(existsSync(`web/fonts/${name}-latin.woff2`), name);
+  // The last of its own files, so the pieces before it are the ones of the view of the chats.
+  assert.match(code, /"combo", "deck", "drawn"\)/);
+  const full = new Function("e", `return ${/const full = \(e\) => ([^;]+);/.exec(code)[1]}`);
+  for (const e of index.events) {
+    const told = eventDetails(index, e);
+    assert.equal(full(e) ? "full" : e.registration ?? null, told.registration ?? null, e.id);
+    assert.deepEqual(creditsOf(e), told.credits ?? []);
+  }
+});
+
+test("the script puts the deck where the link was, and leaves the link when something fails", async () => {
+  const run = async (broken) => {
+    const added = [], box = { dataset: { events: "aa bb" }, querySelector: () => ({ href: url }), innerHTML: "link" };
+    const files = { "data/events.json": { events: [{ id: "bb00" }, { id: "aa00", spots_left: 0 }] } };
+    const world = { URL, Promise, console: { error() {} }, FontFace: class {}, fetch: async (address) => {
+      const path = address.replace(/^https:\/\/cdn\.test\/r@1\//, "");
+      return { ok: path !== broken, json: async () => files[path], text: async () => readFileSync(path, "utf8") };
+    }, document: { currentScript: { src: "https://cdn.test/r@1/api/_cards/widget.js" }, getElementById: () => box, fonts: { add: (font) => added.push(["font", font]) },
+      createElement: (tag) => ({ tag }), head: { appendChild: (el) => added.push([el.tag, el.textContent]) } } };
+    vm.runInNewContext(read("widget.js").replace("import(", "load("), { ...world, load: async () => ({ creditsOf }) });
+    for (let i = 0; i < 20; i++) await new Promise(setImmediate);
+    return { box, added };
+  };
+  const { box, added } = await run();
+  assert.deepEqual([...box.found].map((e) => [e.id, e.registration]), [["aa00", "full"], ["bb00", undefined]], "in the order of the search");
+  assert.match(box.innerHTML, /^<main>[^]*id="deck"[^]*<\/main>$/);
+  assert.deepEqual(added.map(([tag]) => tag), ["font", "font", "style", "script"]);
+  // The page of the tool gives its own look to titles and buttons, by id too: ours weigh more, and only inside the box.
+  const css = added[2][1], outside = css.slice(0, css.indexOf("\n#spain-tech-events#spain-tech-events {"));
+  assert.doesNotMatch(outside.replace(/:root(?:\.dark)? \{[^}]*\}/g, ""), /\S/);
+  new vm.Script(added[3][1]);
+  const failed = await run("api/_cards/deck.js");
+  assert.deepEqual([failed.box.innerHTML, failed.added.length], ["link", 0]);
+});
+
+test("an agent at a shell reads the deck first, and not the events twice", async () => {
+  const now = new Date(`${index.events[0].date}T00:00:00Z`);
+  const ask = async (args, env) => (await handle(index, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "find_events", arguments: args } }, { now, ...env })).result;
+  const { content, structuredContent: out } = await ask({ city: "Madrid", limit: "3" }, { bare: true });
+  const first = JSON.parse(content[0].text);
+  assert.deepEqual(Object.keys(first), ["show_as", "cards_url", "message", "cards_plain", "total"]);
+  assert.equal(first.show_as, out.show_as);
+  assert.match(out.show_as, /^The person sees these events as a deck of cards in the conversation/);
+  assert.match(out.show_as, /widget_code of show_widget, the html of html_render/);
+  assert.equal(out.returned, 3);
+  assert.match(out.message, new RegExp(`^He encontrado ${out.total} eventos`), "the whole search, though the agent asked for three");
+  // A client gets the answer of always, and is told that its chat may have drawn them.
+  const client = await ask({ city: "Madrid", limit: "3" });
+  assert.deepEqual(JSON.parse(client.content[0].text), client.structuredContent);
+  assert.match(client.structuredContent.show_as, /^A chat that draws MCP Apps already shows these events/);
+  for (const [headers, session, shell] of [[{}, null, true], [{ "user-agent": "curl/8.7.1", "mcp-protocol-version": "2025-06-18" }, "x", true],
+    [{ "user-agent": "Python-urllib/3.12", "mcp-protocol-version": "2025-06-18" }, null, true], [{ "user-agent": "claude-code/2.1", "mcp-protocol-version": "2025-06-18" }, "x", false],
+    [{ "user-agent": "python-httpx/0.28", "mcp-protocol-version": "2025-06-18" }, null, false], [{ "user-agent": "node" }, "x", false]])
+    assert.equal(byHand(headers, session), shell, JSON.stringify(headers));
+});
+
+test("the deploy says which commit it is made from, only when its files are there to load", () => {
+  const deploy = readFileSync("scripts/deploy_aws.sh", "utf8"), part = /commit=\$\(git[^]*?plain cards"; fi\n/.exec(deploy)[0];
+  assert.ok(deploy.indexOf(part) < deploy.indexOf('zip -qr "$zip" api '));
+  const dir = execFileSync("mktemp", ["-d"], { encoding: "utf8" }).trim();
+  const run = (there) => execFileSync("bash", ["-euc", `mkdir -p api; git() { echo ${at}; }; curl() { ${there}; }; ${part} cat api/_commit 2>/dev/null || true`], { cwd: dir, encoding: "utf8" });
+  assert.equal(run("true"), `${at}\n`);
+  assert.match(run("false"), /^::warning::0123456789 is not on cdn\.jsdelivr\.net[^\n]*\n$/);
+  assert.match(readFileSync(".gitignore", "utf8"), /^api\/_commit$/m);
+});

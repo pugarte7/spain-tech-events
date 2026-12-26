@@ -8,17 +8,24 @@ const ID = /^[0-9a-f]{10}$/;
 // `events` is what the search found so far. `yes` and `no` hold ids, and `moves` is the way back.
 let events = [], known = new Map(), yes = new Set(), no = new Set(), moves = [];
 let result = null, asked = {}, context = {}, listing = false, handed = "", busy = false, started = false;
-// What surrounds the cards. A chat sets its own in chat.js, and the web page in web/cards.js.
+// What surrounds the cards. A chat sets its own in chat.js, a tool that draws them in drawn.js, and the web page in web/cards.js.
 let host = {
   open: null,         // (url) => Promise, or null when links work by themselves
   site: "",           // same origin on the web, absolute in a chat
   more: null,         // () => Promise<tool result>
   message: null,      // (ids) => what the person asks their agent
-  hand: null,         // (text) => Promise<"sent" | "copied">
+  hand: null,         // (text) => Promise<"sent" | "written" | "copied">
+  rest: null,         // { url, total }, when the search has more events than can come here
   save() {},
   count() {},         // (step, about the event): what is counted, never who
 };
 const tally = (step, e, named) => host.count(step, { event_type: typeOf(e), ...(named && { event_id: e.id }) });
+/** For an agent that has only the link: the address says how to sign up for them. */
+const signupWords = (site, ids) => {
+  const address = `${site}/api/events?apuntar=${ids.join(",")}`;
+  return t(`Apúntame a ${ids.length === 1 ? "este evento" : "estos eventos"}: ${address}\nRellena cada inscripción, enséñamela y envíala solo cuando te diga que sí.`,
+    `Sign me up for ${ids.length === 1 ? "this event" : "these events"}: ${address}\nFill in each sign-up, show it to me and send it only when I say yes.`);
+};
 const chosen = () => [...yes].map((id) => known.get(id)).filter(Boolean);
 const remaining = () => events.filter((e) => !yes.has(e.id) && !no.has(e.id));
 
@@ -131,12 +138,14 @@ function savedHtml(ended) {
     <div class="actions">${actionsHtml(saved, ended)}</div>`;
 }
 const actionsHtml = (saved, ended) => `${saved.length ? handHtml(saved) : ""}
+  ${ended && host.rest ? `<a class="button" ${link(host.rest.url)}>${t(`Ver los ${host.rest.total} en la web`, `See all ${host.rest.total} on the web`)}</a>` : ""}
   <button class="button" type="button" data-do="${ended ? "again" : "deck"}">${ended ? t("Empezar de nuevo", "Start again") : t("Seguir viendo eventos", "Keep looking")}</button>`;
 
 /** The way to the agent: a message in the chat or, where the view cannot write one, a text to paste. */
 function handHtml(saved) {
   const done = (words) => `<p class="done" tabindex="-1">${words}</p>`;
   if (handed === "sent") return done(t("Tu agente ya tiene la lista. Sigue en el chat.", "Your agent has the list. Carry on in the chat."));
+  if (handed === "written") return done(t("El mensaje está en el chat. Envíalo y tu agente sigue.", "The message is in the chat. Send it and your agent carries on."));
   if (handed === "copied") return done(t("Copiado. Pégalo en el chat con tu agente.", "Copied. Paste it into the chat with your agent."));
   if (handed === "manual") return done(t("Copia este texto y pégalo en el chat con tu agente.", "Copy this text and paste it into the chat with your agent.")) +
     `<textarea readonly rows="6" aria-label="${t("Mensaje para tu agente", "Message for your agent")}">${esc(host.message(saved.map((e) => e.id)))}</textarea>`;

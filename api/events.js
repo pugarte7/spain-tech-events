@@ -13,6 +13,7 @@
 // With calendario=ID it gives that event as a calendar file: a phone offers to
 // save it, a computer downloads it.
 import { analytics, countOpened, load, respond } from "./mcp.js";
+import { DRAWN_MAX, drawnCards } from "./_drawn.js";
 import { eventsPage, eventsUrl, signupPage } from "./_open.js";
 import { cardsUrl } from "./_show.js";
 import { capture } from "./_track.js";
@@ -129,7 +130,10 @@ export default {
       const note = !found ? "Esta búsqueda no es válida. En q vale un tema o una tecnología, y en lugar una ciudad o una comunidad autónoma de España."
         : found.total ? null : near.length ? "No hay ningún evento que cumpla todo. Estos son los más parecidos." : "No hay eventos con esa búsqueda.";
       const events = found?.events?.length ? found.events : near;
-      const reply = eventsPage(url.origin, search, { events, total: found?.total || near.length, first: offset + 1, note, asOf: asDay(found?.generated_at), cards: cardsUrl(url.origin, search),
+      // The deck holds more than a page of the list.
+      const deck = () => drawnCards(index, near.length ? near : findEvents(index, { ...argumentsOf(search), view: "summary", limit: String(DRAWN_MAX), offset: String(offset) }).events,
+        { total: found.total || near.length, url: cardsUrl(url.origin, search), near: near.length > 0 });
+      const reply = eventsPage(url.origin, search, { events, total: found?.total || near.length, first: offset + 1, note, asOf: asDay(found?.generated_at), cards: cardsUrl(url.origin, search), deck: events.length ? deck() : null,
         next: found?.next_offset && eventsUrl(url.origin, { ...search, salto: String(found.next_offset) }) });
       await count(msg, body);
       return reply;

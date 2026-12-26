@@ -3,6 +3,7 @@ node_modules/
 .vercel/
 .DS_Store
 __pycache__/
+api/_commit
 data/x-state.json
 data/x-tweets.json
 data/x-profile/

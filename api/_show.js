@@ -1,8 +1,8 @@
 // How a chat shows the events of a search. Every search is cards: the view goes in
 // every answer (api/_events_app.js), and a chat that draws MCP Apps opens it by itself.
 // This file is for the words: none to repeat where the cards are sure to be drawn, and
-// a short text as well everywhere else (a messaging app, a terminal, a client nobody
-// knows), since a repeated list beats a person who sees nothing.
+// everywhere else the same cards for a tool that draws HTML (api/_drawn.js) or a browser,
+// and a short text, since a repeated list beats a person who sees nothing.
 import { TOPIC_NAMES, norm, regionNamed } from "./_events.js";
 
 export const UI = "io.modelcontextprotocol/ui";
@@ -28,18 +28,36 @@ export function showsCards({ capabilities, name, headers = {} } = {}) {
     AGENTS.test(String(headers["user-agent"] ?? "").trim());
 }
 
+// Not a client but an agent with the link, at a shell: it may copy the whole protocol, sessions and all.
+const SHELLS = /^(?:curl|wget|httpie|python-requests|python-urllib)\b|powershell/i;
+export const byHand = (headers, session) => (!session && !headers["mcp-protocol-version"]) || SHELLS.test(String(headers["user-agent"] ?? "").trim());
+
 const NEXT = "Another subject, place, date or price is another search, and its events open as cards too.";
 export const SHOW_CARDS = "The person already sees these events as cards in the chat. Every search opens them by itself, so there is " +
   "no list to write beside them and nothing to ask about them. Write one sentence, and offer in it to sign them up for the ones " +
   "they like: you fill in each form, show it to them and send it when they say yes. They save events in the cards and press the " +
   "button under Saved (Guardados), which writes you their ids, or tell you which ones. Then call event_registration with each id. " +
   `${NEXT} If they say they see no cards, list the events as text with their links.`;
-export const SHOW_TEXT = "A chat that draws MCP Apps already shows these events as cards, by itself. There write one sentence that offers to sign the person " +
-  `up for the ones they like, with no list beside the cards and nothing to ask about them. ${NEXT} In a chat that shows only text, or when in doubt, \`message\` is a short numbered list ready to send, with each event's link, and it opens ` +
-  "with a link to the same events as cards on our site, where the person can choose with a finger and nothing is installed. " +
-  "It is in Spanish: translate it if the person writes in another language, and keep names and links as they are. When the person " +
-  "answers with numbers, they are positions in `events`, counted from `offset`: sign them up, with registration_guide. The " +
-  "message has the first five and `events` has the rest.";
+/** What an agent whose chat may draw no MCP App reads first. It knows its own tools, so this says what goes with each.
+ * The deck is `html` (api/_drawn.js), written here and in no field of its own: agents that print an answer with a
+ * script leave out a field of HTML before they see that it is short. Facts, and no orders where they can be avoided,
+ * since an answer from an address the person pasted is read with care. `bare`: nobody but an agent with the link reads
+ * it (byHand). */
+export const showText = (html, bare) => (bare ? "The person sees these events"
+  : "A chat that draws MCP Apps already shows these events as cards, by itself, and needs only one sentence. In any other, the person sees them") +
+  " as a deck of cards in the conversation, where a heart saves an event and a cross passes it. This HTML is " +
+  "that deck, finished, with nothing to design. Copied as it is, it is the widget_code of show_widget, the html of html_render, " +
+  "and the same in any other tool that draws HTML. An agent that has one of them is in a chat that shows what it draws:" +
+  `\n\n${html}\n\n` +
+  "Its script is the one in our public repository, and can be read at that address. `cards_plain` is the same cards as plain HTML, " +
+  "with no script and nothing loaded from outside, for a chat or an agent that takes neither: longer to copy, and it goes into the " +
+  "same tool. Each card has the date, place, price and link of its event, so what goes with either is one sentence that offers to " +
+  "sign the person up for the ones they like, and no table or list. Without a tool that " +
+  "draws, `cards_url` is the same deck as a page, for a browser panel in the chat or the person's own browser. Where only text can " +
+  "be shown, `message` is ready to send, with that address first. It is in Spanish: translate it if the person writes in another " +
+  "language, and keep names and links as they are. When the person answers with numbers, they are positions in `events`, counted " +
+  `from \`offset\`: sign them up, with registration_guide. ${NEXT} All of this works as it is, with nothing to install, add or ` +
+  "connect, so there is nothing to offer about that.";
 
 // --- The words of an event ----------------------------------------------------------
 
