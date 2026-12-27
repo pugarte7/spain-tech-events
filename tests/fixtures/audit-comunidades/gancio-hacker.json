@@ -1,0 +1,60 @@
+[
+ {
+  "id": 493,
+  "title": "Hacklabbo",
+  "slug": "hacklabbo-97",
+  "start_datetime": 1798052400,
+  "end_datetime": 1798066500,
+  "parentId": 165,
+  "tags": [
+   "hacking",
+   "hacklab",
+   "hacktivism",
+   "italia"
+  ],
+  "place": {
+   "id": 22,
+   "name": "Vag61",
+   "address": "Via Paolo Fabbri 110",
+   "latitude": null,
+   "longitude": null
+  }
+ },
+ {
+  "id": 494,
+  "title": "Hacklabkelo espazioa",
+  "slug": "hacklabkelo-espazioa-165",
+  "start_datetime": 1798052400,
+  "end_datetime": 1798056000,
+  "parentId": 7,
+  "tags": [
+   "gaztetxea",
+   "hacklab"
+  ],
+  "place": {
+   "id": 8,
+   "name": "La Kelo Gaztetxea",
+   "address": "Mahastiak / Las Viñas 63, 48980 Santurtzi",
+   "latitude": null,
+   "longitude": null
+  }
+ },
+ {
+  "id": 495,
+  "title": "Hacklab Iruñerria",
+  "slug": "hacklab-irunerria-33",
+  "start_datetime": 1799172000,
+  "end_datetime": 1799179200,
+  "parentId": 272,
+  "tags": [
+   "hacklab"
+  ],
+  "place": {
+   "id": 40,
+   "name": "El Hadji gunea",
+   "address": "Artikala Kalea 16, (errotxapea) 31014 Pamplona, Navarra",
+   "latitude": null,
+   "longitude": null
+  }
+ }
+]

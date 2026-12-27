@@ -2,16 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { analytics, findEvents, handle, lumaForm, platformOf, queryTerms, reply, respond, whoAnswers } from "../api/mcp.js";
 import { dayOf, isTech, keywordsOf, knownScale, localIso, priceIn, regionIn, regionNamed, regionOf, sizeOf, topicsOf, typeOf } from "../lib/classify.mjs";
-import { parse as bevy } from "../lib/sources/bevy.mjs";
 import { groups } from "../lib/sources/communities.mjs";
 import { nextEdition, record as confSite } from "../lib/sources/confsites.mjs";
 import { parse as developersEvents } from "../lib/sources/developersevents.mjs";
 import { parse as wordcamp } from "../lib/sources/wordcamp.mjs";
-import { dates } from "../lib/sources/devpost.mjs";
 import { madridIso, parse as hackbarna } from "../lib/sources/hackbarna.mjs";
 import { parse as hackathonhub } from "../lib/sources/hackathonhub.mjs";
-import { describe as lumaDescribe, parse as luma } from "../lib/sources/luma.mjs";
-import { found as meetupFound, parse as meetup } from "../lib/sources/meetup.mjs";
+import { parse as meetup } from "../lib/sources/meetup.mjs";
 import { season } from "../lib/sources/mlh.mjs";
 import { parse as ote } from "../lib/sources/ote.mjs";
 import { parse as sarao } from "../lib/sources/sarao.mjs";
@@ -19,7 +16,15 @@ import { parse as saraos } from "../lib/sources/saraos.mjs";
 import { channels, eventDates, messages, record as telegramEvent } from "../lib/sources/telegram.mjs";
 import { eventsFrom, handles, record as xEvent } from "../lib/sources/x.mjs";
 import { build, dedupe, normalize, upcoming } from "../scripts/events.mjs";
-import { communityIndex, communityOf, lumaSocials, networkOf, socialsOf } from "../lib/socials.mjs";
+import { communityIndex, communityOf, networkOf, socialsOf } from "../lib/socials.mjs";
+
+test("every hour is stored on the clock of its place, and text escaped twice is read", () => {
+  const at = (over) => normalize(raw(over));
+  assert.equal(at({ start: "2027-01-14T18:30:00.000Z", end: "2027-01-14T21:30:00.000Z" }).start, "2027-01-14T19:30:00+01:00");
+  assert.equal(at({ start: "2027-07-01T09:00:00Z", city: "Las Palmas de Gran Canaria" }).start, "2027-07-01T10:00:00+01:00");
+  assert.equal(at({ start: "2027-07-01" }).start, "2027-07-01");
+  assert.equal(at({ title: "Jornada de Inform&amp;aacute;tica &amp; IA" }).title, "Jornada de Informática & IA");
+});
 
 test("classify", () => {
   assert.equal(typeOf("HackEPS 2026"), "hackathon");
@@ -29,7 +34,7 @@ test("classify", () => {
   assert.equal(typeOf("Cena con founders"), "networking", "the Spanish word 'con' is not a conference");
   assert.equal(typeOf("Charla con Juan"), "talk");
   assert.deepEqual(topicsOf("Agentes de IA en AWS"), ["ai", "cloud"]);
-  assert.deepEqual(keywordsOf("Agentes de IA con Python y Kubernetes", "FastAPI and Terraform"), ["python", "fastapi", "kubernetes", "terraform", "ai"]);
+  assert.deepEqual(keywordsOf("Agentes de IA con Python y Kubernetes", "FastAPI and Terraform"), ["python", "fastapi", "kubernetes", "terraform", "ai", "ai-agents"]);
   assert.ok(isTech("Lightning Talks: Java 27"));
   assert.ok(!isTech("TUESDAY I TECH HOUSE DJ SET"));
   assert.deepEqual([regionOf("Móstoles"), regionOf(null, "Catalunya"), regionOf("Seville"), regionOf("Bizkaia"), regionOf("Murcia")],
@@ -44,27 +49,8 @@ test("classify", () => {
   assert.deepEqual([knownScale("KubeCon + CloudNativeCon Europe 2027"), knownScale("Kubernetes Night")], ["massive", null]);
 });
 
-test("devpost dates and the mlh season", () => {
-  assert.deepEqual(dates("Sep 06 - 07, 2019"), ["2019-09-06", "2019-09-07"]);
-  assert.deepEqual(dates("Dec 20, 2026 - Jan 05, 2027"), ["2026-12-20", "2027-01-05"]);
-  assert.deepEqual(dates("soon"), [null, null]);
+test("the mlh season", () => {
   assert.deepEqual([season(new Date("2026-11-16")), season(new Date("2027-03-01"))], [2027, 2027]);
-});
-
-const lumaEntry = (over = {}, extra = {}) => ({
-  event: { api_id: "evt-1", name: "Claude Meetup", url: "abc", start_at: "2026-12-01T18:00:00.000Z", end_at: "2026-12-01T20:00:00.000Z",
-    location_type: "offline", timezone: "Europe/Madrid", coordinate: { latitude: 41.4, longitude: 2.17 },
-    geo_address_info: { city: "Barcelona", country_code: "ES", region: "Catalunya", address: "Pier 01", full_address: "Pier 01, Barcelona" }, ...over },
-  calendar: { name: "AI BCN" }, ticket_info: { is_free: true, is_sold_out: false, spots_remaining: 12 }, registration_availability: "open", guest_count: 40, ...extra,
-});
-
-test("luma keeps Spain only, with place and price", () => {
-  const found = luma({ entries: [lumaEntry(), lumaEntry({ api_id: "evt-2", geo_address_info: { city: "Lisbon", country_code: "PT" } }),
-    lumaEntry({ api_id: "evt-3", url: "paid" }, { ticket_info: { is_free: false, price: { cents: 1500, currency: "eur" } } })] }, true);
-  assert.equal(found.length, 2);
-  assert.deepEqual([found[0].url, found[0].registration, found[0].spots_left, found[0].lat, found[0].address],
-    ["https://luma.com/abc", "open", 12, 41.4, "Pier 01, Barcelona"]);
-  assert.deepEqual([found[1].free, found[1].price_min, found[1].currency], [false, 15, "EUR"]);
 });
 
 const page = (state) => `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps: { __APOLLO_STATE__: state } } })}</script>`;
@@ -151,18 +137,20 @@ test("meetup group pages, and the groups of the directory", () => {
     { status: "inactive", communityUrl: "https://www.meetup.com/gone-group/" }]), ["madrid-jug", "python-vlc"]);
 });
 
-test("bevy and developers.events", () => {
-  const found = bevy({ results: [
-    { id: 1, title: "DevFest Zaragoza 2026", start_date: "2026-11-20T09:00:00+01:00", url: "https://gdg.community.dev/events/details/x/",
-      audience_type: "IN_PERSON", event_type_title: "Free registration", chapter: { country: "ES", city: "Zaragoza", state: "Aragón", title: "GDG Zaragoza" } },
-    { id: 2, title: "Elsewhere", start_date: "2026-11-20T09:00:00Z", url: "https://gdg.community.dev/y/", chapter: { country: "PT" } }] }, "gdg.community.dev");
-  assert.deepEqual(found.map((e) => [e.title, e.organizer, e.city, e.free, e.account]), [["DevFest Zaragoza 2026", "GDG Zaragoza", "Zaragoza", true, true]]);
+test("developers.events", () => {
   const [conf] = developersEvents([
     { name: "MorcillaConf 2026", date: [Date.UTC(2026, 11, 12), Date.UTC(2026, 11, 13)], hyperlink: "https://morcillaconf.es", city: "Burgos", country: "Spain",
       location: "Burgos (Spain)", status: "open", tags: [{ key: "tech", value: "javascript" }], cfp: { link: "https://sessionize.com/m", untilDate: Date.UTC(2026, 8, 30) } },
     { name: "Elsewhere", date: [1], hyperlink: "https://x.test", country: "France" }]);
   assert.deepEqual([conf.start, conf.end, conf.city, conf.cfp_url, conf.cfp_end], ["2026-12-12", "2026-12-13", "Burgos", "https://sessionize.com/m", "2026-09-30"]);
   assert.deepEqual([normalize(conf).type, normalize(conf).region, normalize(conf).keywords], ["conference", "CL", ["javascript"]]);
+});
+
+test("hackathonhub: the text is the description and the tags say the subject", () => {
+  const [raw] = hackathonhub("# Hub\n\n## Grok Build Hackathon\n\n- **Date:** 2027-02-20 — 2027-02-20\n- **Location:** Alicante, ES\n- **Format:** onsite\n- **Tags:** ai, developer-tools\n- **URL:** https://hackathonhub.eu/events/grok\n\nA four-hour event with two hours of hands-on hacking time. Curated on Hackathon Hub for European builders.\n");
+  const event = normalize(raw);
+  assert.equal(event.description, "A four-hour event with two hours of hands-on hacking time.");
+  assert.ok(event.topics.includes("ai") && !event.topics.includes("security"));
 });
 
 test("hackathonhub, saraos and hackbarna pages", () => {
@@ -193,7 +181,7 @@ test("a conference's own page gives its next edition, or nothing when it is uncl
   assert.deepEqual([lechazo.title, lechazo.start, lechazo.city, normalize(lechazo).type, normalize(lechazo).region], ["LechazoConf 2027", "2027-05-29", "Valladolid", "conference", "CL"]);
   const [camp] = wordcamp([{ id: 7, title: { rendered: "WordCamp Europe 2027" }, URL: "https://europe.wordcamp.org/2027/", Location: "Málaga, Spain",
     "Start Date (YYYY-mm-dd)": "1811376000", "End Date (YYYY-mm-dd)": "1811548800", "Number of Anticipated Attendees": "3000" }, { id: 8, Location: "Porto, Portugal", "Start Date (YYYY-mm-dd)": "1" }]);
-  assert.deepEqual([camp.start, camp.end, camp.city, normalize(camp).size, normalize(camp).keywords], ["2027-05-27", "2027-05-29", "Málaga", "xl", ["php"]]);
+  assert.deepEqual([camp.start, camp.end, camp.city, normalize(camp).size, normalize(camp).keywords], ["2027-05-27", "2027-05-29", "Málaga", "xl", ["php", "wordpress"]]);
 });
 
 const raw = (over = {}) => ({ source: "luma", source_id: "1", title: "Kubernetes Night", url: "https://luma.com/k8s", start: "2026-12-01T18:00:00.000Z",
@@ -215,6 +203,7 @@ test("normalize, filter and dedupe", () => {
   assert.equal(merged.length, 1);
   assert.deepEqual([merged[0].url, merged[0].also, merged[0].organizer, merged[0].size], ["https://luma.com/k8s", ["https://meetup.com/k8s"], "CNCF Madrid", "large"]);
   assert.ok(upcoming(event, "2026-12-01") && !upcoming(event, "2026-12-02"));
+  assert.ok(upcoming(event, "2024-12-02") && !upcoming(event, "2023-05-10"), "more than two years away is a stand-in date");
 });
 
 test("a post folds into the event it announces, and two channels' posts into one", () => {
@@ -397,10 +386,6 @@ test("socials: the community's own accounts, from the source or the directory, n
   assert.deepEqual(["https://x.com/madridjug", "https://www.linkedin.com/company/acme", "https://www.linkedin.com/in/jane", "https://linktr.ee/x", "https://lechazoconf.com/"]
     .map(networkOf), ["x", "linkedin", null, null, "website"]);
   assert.deepEqual(socialsOf(["https://twitter.com/a?s=20", "https://x.com/b", "https://t.me/c"]), { x: "https://twitter.com/a", telegram: "https://t.me/c" });
-  assert.equal(lumaSocials({ is_personal: true, twitter_handle: "someone" }), null, "a personal calendar is a person");
-  assert.deepEqual(lumaSocials({ slug: "claudecommunity", website: "https://claude.ai", twitter_handle: "@claudeai", linkedin_handle: "/showcase/claude" }),
-    { website: "https://claude.ai", x: "https://x.com/claudeai", linkedin: "https://www.linkedin.com/showcase/claude", luma: "https://luma.com/claudecommunity" });
-  assert.equal(lumaSocials({ slug: "buzoku", linkedin_handle: "/in/hartej" }).linkedin, undefined, "a personal profile is left out");
   const directory = [
     { status: "active", name: "Madrid JUG", communityUrl: "https://www.meetup.com/es-ES/Madrid-JUG/", thumbnailUrl: "https://cdn.test/x.png",
       urls: [{ url: "https://x.com/madridjug" }, { url: "https://t.me/madridjug" }] },
@@ -430,6 +415,19 @@ test("dedupe: a directory's spelling, a translated title at the same minute, and
     "two hackathons in one city on one day");
   assert.equal(dedupe([at({ source: "developers.events", source_id: "a", url: "https://a.test", title: "Platform Engineering Day Europe", start: "2027-03-15" }),
     at({ source: "developers.events", source_id: "k", url: "https://k.test", title: "Kubernetes on Edge Day Europe", start: "2027-03-15" })]).length, 2, "co-located days are separate events");
+  const cloud = [at({ source: "ocgroups", source_id: "o", url: "https://ocgroups.dev/o", title: "OSPOlogy Day Cloud Native | Barcelona 2027", start: "2027-03-15T15:00:00+01:00", city: "Barcelona" }),
+    at({ source: "developers.events", source_id: "c", url: "https://c.test", title: "Cloud Native AI + Inference Day Europe 2027", start: "2027-03-15", city: "Barcelona" })];
+  assert.equal(dedupe(cloud).length, 2, "a technology in common is not an event in common");
+});
+
+test("sarao: the town of the venue, never the one in a street name", () => {
+  const city = (ciudad, lugar, titulo = "Taller de IA") => sarao({ eventos: [{ titulo, ficha: "https://saraoia.com/evento/x", ciudad, lugar, inicio: "2027-02-08T10:00:00+01:00", etiquetas: [] }] })[0].city;
+  assert.equal(city("Madrid", "Universidad Rey Juan Carlos, Campus de Fuenlabrada, Cam. del Molino 5"), "Fuenlabrada");
+  assert.equal(city("A Coruña", "Centro de Nuevas Tecnologías de Galicia, Rúa de Airas Nunes s/n", "Workshop (Santiago): Save the date"), "Santiago de Compostela");
+  assert.equal(city("Madrid", "Puerta Innovación, C. de Toledo, 110"), "Madrid");
+  assert.equal(city("Madrid", "Calle de Alcalá 20"), "Madrid");
+  assert.equal(city("Barcelona", "UPC Campus Nord, C. de Jordi Girona 1-3"), "Barcelona");
+  assert.equal(city("Madrid", "Edificio H", "GGJ27 Universidad Francisco de Vitoria"), "Madrid");
 });
 
 test("a failed crawler keeps the events it read, whatever source they carry", async () => {
@@ -443,7 +441,7 @@ test("a failed crawler keeps the events it read, whatever source they carry", as
 test("an event its source did not list today stays a few days, then goes", async () => {
   const seen = (id, last_seen) => ({ ...normalize(raw({ source_id: id, url: `https://luma.com/${id}`, title: `Night ${id}` })), via: "luma", last_seen, first_seen: "2026-11-01" });
   const sources = { luma: { crawl: async () => [raw({ source_id: "today", url: "https://luma.com/today", title: "Night today" })] } };
-  const index = await build({ sources, directory: [], now: new Date("2026-11-20T08:00:00Z"),
+  const index = await build({ sources, directory: [], http: { text: async () => "<html></html>" }, now: new Date("2026-11-20T08:00:00Z"),
     previous: { events: [seen("recent", "2026-11-18"), seen("old", "2026-11-10"), { ...seen("legacy", null) }] } });
   assert.deepEqual(index.events.map((e) => [e.title, e.last_seen]).sort(), [["Night recent", "2026-11-18"], ["Night today", "2026-11-20"]]);
   assert.deepEqual(index.sources.luma, { read: 1, events: 1, kept: 1 });
@@ -451,23 +449,10 @@ test("an event its source did not list today stays a few days, then goes", async
     normalize(raw({ source: "conference-sites", source_id: "t", url: "https://madridtechshow.es", title: "Madrid Tech Show 2027", start: "2027-10-27" }))]).length, 2, "two fairs sharing a hall");
 });
 
-test("meetup search answers, and a luma description read when the title does not say tech", async () => {
-  const node = (over) => ({ id: "9", title: "Técnicas de optimización de memoria", dateTime: "2026-12-01T19:00:00+01:00", eventUrl: "https://www.meetup.com/madridjug/events/9/",
-    description: "Java y Kubernetes.", eventType: "PHYSICAL", status: "ACTIVE", rsvpState: "JOIN_OPEN", maxTickets: 0, going: { totalCount: 40 }, feeSettings: null,
-    group: { name: "MadridJUG", city: "Madrid", state: "", country: "es", timezone: "Europe/Madrid" }, venue: { name: "Campus", address: "", city: "", state: "", country: "" }, ...over });
-  const events = meetupFound({ data: { eventSearch: { edges: [{ node: node() }, { node: node({ id: "10", status: "CANCELLED" }) },
-    { node: node({ id: "11", group: { name: "AWS Kraków", timezone: "Europe/Warsaw" } }) }] } } }, "Madrid");
-  assert.deepEqual(events.map((e) => [e.source_id, e.city, e.venue, e.attendees, e.trusted]), [["9", "Madrid", "Campus", 40, false]]);
-  assert.throws(() => meetupFound({ errors: [{ message: "field gone" }] }, "Madrid"), /field gone/);
-
-  const asked = [];
-  const http = { json: async (url) => { asked.push(url); return { data: { description_mirror: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "For people who run Apache Flink and Kafka on Kubernetes." }] }] } } }; } };
-  const listing = [{ source_id: "a", title: "Stream Forward Barcelona", organizer: "Ververica", url: "https://luma.com/sf", description: null, start: "2026-12-01T18:00:00.000Z", trusted: false },
-    { source_id: "b", title: "Kubernetes Night", organizer: null, url: "https://luma.com/k8s", description: null }];
-  const [vague, plain] = await lumaDescribe(http, listing);
-  assert.deepEqual(asked, ["https://api.lu.ma/url?url=sf"], "only the event whose title does not say tech is read");
-  assert.equal(plain.description, null);
-  assert.ok(normalize(vague), "its description makes it tech");
+test("a conference on tour is not in Spain on the date of its stop abroad", () => {
+  const home = "<p>London / Malaga / New York</p><h2>Upscale Conf</h2><p>New York, May 5–6, 2027</p><p>Get your ticket. New York, May 5–6, 2027</p>";
+  assert.equal(nextEdition(home, "2026-12-23"), null);
+  assert.deepEqual(nextEdition(`${home}<p>Málaga, November 3–4, 2027</p>`, "2026-12-23"), ["2027-11-03", "2027-11-04"]);
 });
 
 test("dedupe: one evening counted from the welcome and from the first talk, and a conference named two ways", () => {

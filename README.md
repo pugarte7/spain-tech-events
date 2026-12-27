@@ -27,7 +27,7 @@ codex mcp add spain-tech-events \
 
 | Tool | What it does |
 |---|---|
-| `find_events` | Filter by id, group, text, type, topic, city, radius, province, region, dates, price, size, registration, CFP or source |
+| `find_events` | Filter by id, group, text, type, topic, language, city, radius, province, region, dates, price, size, registration, CFP or source |
 | `find_communities` | Find groups by id, subject, city, radius, province, region, type, channel, format or presence of upcoming events |
 | `event_registration` | How sign-up works for one event: state, price, whether it asks for an account and the link |
 | `list_filters` | Available filters, live counts, source health and community coverage |
@@ -109,7 +109,6 @@ The connection page works without downloading the index. English is available at
 through MCP. Event summaries link to the publisher, registration and an iCalendar file.
 The landing page hosts Fraunces and DM Sans locally under the OFL in `web/fonts/`.
 The subtitle rotates through the agent logos, including [Muse from Meta](https://apps.apple.com/us/app/muse-from-meta/id6760173601).
-Each build counts events separately from courses flagged with `training: true`.
 Visitors can cycle through sample questions about upcoming events. Each example
 expires when the event starts, or at local midnight for dates without a time.
 Animations respect reduced motion settings. Loops stop when the illustration
@@ -141,6 +140,33 @@ when sharing the event. Use `register_url` for tickets and `cfp_url` for speakin
 Its `date`, `start` and `end` span the whole month, so date filters find it, and every text says
 the month and that the day is to be confirmed. In `data/reviewed.json` it is `"month": "2027-03"`
 in place of `start` and `end`. A listing of the same event with its day replaces it.
+
+### What an event is about
+
+`topics` has 24 names. The first twelve have not changed (`ai`, `data`, `web`, `mobile`,
+`cloud`, `security`, `blockchain`, `product`, `startups`, `gamedev`, `languages`,
+`hardware`) and the rest are `programming`, `devops`, `testing`, `design`, `networks`,
+`opensource`, `robotics`, `quantum`, `industry`, `marketing`, `education` and
+`diversity`. `keywords` holds the technologies, products, certificates and subjects that the
+title or the text names. The language an event is held in is a field of its own.
+
+An event stays when it is about digital technology or for the people who build it. It
+leaves when technology is only the means, the venue or a word in the organiser's name.
+When the title says nothing, the organiser, the venue, the description and the list it
+comes from decide. In doubt it stays with `borderline: true` and comes after the others
+in search results.
+
+### What the text states
+
+These fields appear only when the text of the event says so, and `evidence` keeps the
+words each was read from: `level`, `duration_hours`, `signup_until`, `capacity`, `free`,
+`price_min`, `streaming`, `food`, `certificate`, `requirements`, `min_age` and `max_age`.
+`languages` comes with `language_basis`: `stated` when the event says it, `text` when it is
+the language of its description.
+
+When a listing gives no description, the daily crawl reads the event's own page once, up to
+240 pages a day and 60 per site, within that site's robots.txt. `description_source: "page"`
+marks a description read there. Eventbrite, Meetup and Luma pages are not read this way.
 
 The file includes today's records. Search rechecks known end times against the current
 instant. A missing end time keeps a listing through the local day. Date filters use
@@ -179,6 +205,7 @@ Each line shows the parameters for one `tools/call` request.
 {"name":"find_events","arguments":{"type":"competition","province":"Bizkaia","query":"robótica"}}
 {"name":"find_communities","arguments":{"city":"Vigo","radius_km":"35"}}
 {"name":"find_events","arguments":{"type":"hackathon","free":"true"}}
+{"name":"find_events","arguments":{"event_language":"en","topic":"programming"}}
 {"name":"find_events","arguments":{"cfp":"open","limit":"5"}}
 {"name":"find_communities","arguments":{"topic":"cloud","has_events":"true"}}
 ```
@@ -186,7 +213,8 @@ Each line shows the parameters for one `tools/call` request.
 Pass a returned group id as `community_id` to `find_events` to see its entire agenda.
 Follow `next_offset` for more results. The default is 20 and the maximum is 50.
 Use `match=all` to require every query term. `registration=open`
-requires an explicit open status. `open=true` also includes unknown availability.
+requires an explicit open status. `open=true` also includes unknown availability and leaves
+out events whose stated sign-up day has passed.
 `free=true` requires confirmed free entry. A budget filter alone keeps unknown prices.
 The CFP filter accepts `open`, `upcoming` or `listed`. Open calls require a link and
 a known future closing time and are ordered by deadline. A Sessionize reminder can
@@ -194,10 +222,13 @@ settle disagreements between feeds. Other unresolved deadlines stay unconfirmed.
 
 Use `series=next` to see the first matching date for each recurring event after filters
 and exclusions. The result includes `total_occurrences` before grouping, `total` after
-grouping and up to three subsequent dates per series. The default `series=all` returns
-the complete agenda. `view=summary` keeps dates, venues' towns, price, availability and
+grouping and up to three subsequent dates per series. Omit it, or use `series=all`,
+to get every date. `view=summary` keeps dates, venues' towns, price, availability and
 links compact. Retrieve full details with `id`. Student and team competitions can have
 `registration=restricted`, which excludes them from `open=true`.
+
+Courses are not events and stay out of the index: training catalogues are not read, and
+the crawl report counts the courses that other sources list. A one-off workshop does count.
 
 The `province` and `radius_km` filters use physical locations only. A radius requires
 `city`, either a municipality name or a five-digit INE municipality code. Distances
@@ -223,21 +254,26 @@ determines which one provides the primary link.
 | Source | What it reads |
 |---|---|
 | Sarao | open JSON feed of in-person AI meetups (CC BY 4.0), placed in their own town and not in the capital that lists them |
-| Luma | tech searches around 55 cities, extra AI searches in the original ten, Madrid and Barcelona feeds and selected detail pages |
-| Luma calendars | the whole calendar of each community the directory links on Luma |
-| Luma cities | local listings without a technology tag, filtered by title or public calendar |
-| Meetup | public GraphQL technology search around the same 55 cities when available |
-| Meetup groups | group pages from Community Builders (CC0), recurring groups and earlier listings, independent of global search |
-| Meetup cities | technology listings in 55 search areas and a rotating sample of up to 100 newly found public groups |
-| Bevy | Google Developer Groups, CNCF, Atlassian, Salesforce, MuleSoft and other vendor community sites |
-| Exponential Fellowship | its events page, each event resolved on Luma |
-| Saraos | the events page of every community its home page links |
-| Eventbrite | core searches daily and additional cities and keywords on a four-day cycle, first pages before second pages |
+| Luma | the [iCal subscription](https://help.luma.com/p/ical-syncing) of 149 public calendars of tech communities ([list](data/luma-calendars.json)) and of any new one that the directory links. It has no prices, places left or sign-up state |
+| Luma cities | the iCal subscriptions of its Madrid and Barcelona pages, filtered by title |
+| Meetup groups | group pages from Community Builders (CC0), recurring groups and earlier listings |
+| Meetup groups, more | the events pages of 206 active Spanish groups that the directory does not list, half of them each day |
+| Bevy | Google Developer Groups, Atlassian, Salesforce, MuleSoft, Databricks, Adobe, Startup Grind and other vendor community sites, from their chapter lists, event sitemaps and event pages |
+| Vendor agendas | [Open Community Groups](https://ocgroups.dev/) (CNCF and Linux Foundation), [AI Tinkerers](https://aitinkerers.org/), [Runroom](https://www.runroom.com/eventos) and [Itnig](https://itnig.net/events) |
+| IEEE | meetings of the Spanish sections, chapters and student branches, from the public [vTools](https://events.vtools.ieee.org/) API |
+| Gancio | tech events in nine open [Gancio](https://gancio.org/) agendas, hacklabs included |
+| Exponential Fellowship | the day, time and city of each event on its events page |
+| Saraos | the events page of every community that its home page or Community Builders' directory links |
+| Eventbrite | core searches daily and additional cities and keywords on a four-day cycle, first pages before second pages. An event that its organiser also publishes is read from there instead |
+| Organisers' own calendars | [Bitcanario](https://bitcanario.com/eventos/), [ULab](https://ulab.es/eventos/), [InnoDays madri+d](https://madrimasd.org/innodays-madrid), [Mallorca Minds](https://www.mallorcaminds.com/) and [SEOFOMO](https://hub.seofomo.co/events/) (Spain only) |
 | Global Game Jam | [Spain jam directory](https://globalgamejam.org/jam-sites/2027?country=ES), then each local venue, date and sign-up page |
 | Student competitions | [FIRST LEGO League](https://firstlegoleague.soy/), programming olympiads and [Ciberliga qualifying windows](https://web.guardiacivil.es/es/destacados/national-cyberleague/fase-clasificatoria/index.html) |
-| Regional workshops | [CyL Digital](https://www.cyldigital.es/formacion), [CeMIT](https://cemit.xunta.gal/es/formacion/formacion-presencial) and [Acelera pyme](https://www.acelerapyme.gob.es/agenda) |
-| Trade associations | [AFE](https://www.afe.es/), [Red Seguridad](https://www.redseguridad.com/agenda) and [ISMS Forum](https://www.ismsforum.es/) |
+| Regional workshops | [Acelera pyme](https://www.acelerapyme.gob.es/agenda) |
+| Regional agendas | tech events in the public calendars of 44 science parks, chambers of commerce, clusters and professional associations |
+| Trade associations | [AFE](https://www.afe.es/), [Red Seguridad](https://www.redseguridad.com/agenda) and [ISMS Forum](https://ismsforum.com/eventos/) |
 | Organisers | [ONE](https://one.gob.es/es/eventos), [DIM-EDU](https://peremarques.net/innovacioneventos.htm) and dated first-party conference pages |
+| Universities | tech events in the public calendars of 38 [Symposium](https://symposium.events/) portals |
+| Campus contests | [Eurobot Spain](https://www.eurobot.es/), [ASTI Challenge](https://astichallenge.com/), [AdaByron](https://ada-byron.es/) regionals, the Catalan, Granada and Cádiz programming olympiads, and gatherings announced by [CODDII](https://www.coddii.org/) and informatics faculties |
 | Community calendars | [WordPress](https://api.wordpress.org/events/1.0/?country=ES), [Pica Pica HackLab](https://www.picahack.org/) and [CTFtime](https://ctftime.org/) |
 | Reviewed announcements | [individually verified listings](data/reviewed.json) retain their verification date, expire after their end date and correct the same event in any other source |
 | TEDx | [TED's Spain directory](https://www.ted.com/tedx/events?q=Spain) and individual venue, access and ticket details |
@@ -248,17 +284,20 @@ determines which one provides the primary link.
 | Regional organisers | [ATANA](https://www.atana.org/), the [Extremadura programming olympiad](https://oiex.unex.es/) and the [COIT congress](https://www.coit.es/congreso-coit-murcia-2027) |
 | eventos.wiki | OpenTechEvents feed (CC BY 4.0) |
 | techconf | techconf.es OpenTechEvents feed (CC BY 4.0) |
-| HackBarna Digest | curated Barcelona events from its iCalendar feed |
+| HackBarna Digest | curated Barcelona events from its iCalendar feed (CC BY 4.0) |
 | Community Builders | OpenTechEvents feed of its own online meetups (CC0) |
 | MLH | paginated season listings |
-| Devpost | hackathon search, kept when the location names Spain |
 | Hackathon Hub | `llms-full.txt`, events in Spain |
 | WordCamp Central | Spanish WordCamps and expected attendance from its public API |
 | Conference sites | the home page of each active conference in Community Builders' directory and of a hand-kept list of university hackathons, read for its next date |
-| developers.events | its open list of developer conferences, with calls for papers |
-| confs.tech | its open data on GitHub, with calls for papers |
+| Congresses | the own sites of 28 congresses that no directory lists, each read for its next date and place, and the [TechMeetups](https://techmeetups.com/) job fairs |
+| Trade fair venues | the public calendars of [Fira de Barcelona](https://www.firabarcelona.com/), [BEC](https://bilbaoexhibitioncentre.com/evento/calendario-de-eventos/), [IFEMA](https://www.ifema.es/calendario/tecnologia) and [FYCMA](https://fycma.com/), kept when the title names technology |
+| Research conferences | editions held in Spain from three open lists: [ccfddl](https://github.com/ccfddl/ccf-deadlines) (MIT), [venue-radar](https://github.com/gon-uri/venue-radar) (MIT) and [conference-radar](https://conference-radar.github.io/) |
+| developers.events | its open list of developer conferences, with calls for papers (CC BY-NC 4.0) |
+| confs.tech | its open data on GitHub (MIT), with calls for papers |
 | dev.events | the Spain page (JSON-LD) |
 | Telegram | public previews of community channels and announcements with a future event date |
+| Telegram, more | five public channels that the directory does not list |
 | X (Twitter) | public announcement posts read by an optional dedicated account using `scripts/x-fetch.py` |
 
 To add a source, register a module in `lib/sources/index.mjs`. Its `crawl(http, now, previous)`
@@ -266,8 +305,31 @@ function returns records or an object containing `records` and a `warning` for p
 Use `trusted: true` for curated listings such as TEDx or university hackathons. General
 listings go through the technology filter in `api/_events.js`.
 
-Sarao, eventos.wiki and techconf.es publish under CC BY 4.0. The MCP asks agents to cite
-the publisher and its event page.
+Sarao, HackBarna Digest, eventos.wiki and techconf.es publish under CC BY 4.0, and
+developers.events under CC BY-NC 4.0, which does not allow commercial use. Each of their
+events carries `credits` with the name and the link to show next to it, in the MCP, in
+`/api/events` and on the website. The MIT notices of confs.tech, ccfddl and venue-radar are
+in [data/NOTICES.md](data/NOTICES.md).
+
+## Reading other sites
+
+Every request says `events-index-bot/1.0` and waits what each robots.txt asks for. A site
+that answers 401, 403 or 405 is not asked again in that run, and after seven days of it
+nobody asks until someone looks and writes the date in `lib/refusals.mjs`. That file also
+lists the sites that are never read because their terms or their robots.txt forbid it.
+
+`dev.events`, `globalgamejam.org` and `www.redseguridad.com` get one more try through the browser
+(`lib/camoufox.mjs`) when they refuse the plain client: Camoufox, a
+Firefox with a normal person's fingerprint, on when `ATS_CAMOUFOX` is 1. The
+`.github/actions/camoufox` step installs it on the runner, opens it once and sets the
+variable; where it does not open, the crawl reads as it does without it, and the host
+keeps failing like any other. It changes the fingerprint, not the address, and solves
+no captcha: a refusal stays one, never a sign the source closed. A host that needed
+the browser once reads there from the first request for the rest of the run. No other
+site opens it (`BROWSER_HOSTS` in `lib/http.mjs`).
+
+To stop reading Eventbrite, Luma, TED, ISMS Forum or DIM-EDU, add its name to `OFF` in
+`api/_reading.js`. Its events leave in the next refresh, except those that another source lists.
 
 ## operating the daily refresh
 
@@ -281,20 +343,12 @@ Read counts precede filtering and the source totals precede deduplication.
 
 A healthy source keeps missing future events for three days after the last sighting.
 A partial read keeps them for seven. A failed source keeps previous upcoming records and
-reports `stale`. An event read on a previous date can also have `source_stale` in search.
+reports `stale`, and so does each site that did not answer inside a source that reads several:
+what a run on another network brought stays until its day. An event read on a previous date can also have `source_stale` in search.
 The daily job rejects empty or entirely failed refreshes. If at least 20 old events are
 still upcoming, it also rejects an index with fewer than a quarter of that number.
 The output is written atomically. With `--only`, the canonical `data/events.json`
 keeps unselected feeds and marks them stale. Use a separate output file for experiments.
-
-A host that still refuses the plain client after the retries (403, 405, 429, 503, a
-challenge) gets one more try through the browser (`lib/camoufox.mjs`): Camoufox, a
-Firefox with a normal person's fingerprint, on when `ATS_CAMOUFOX` is 1. The
-`.github/actions/camoufox` step installs it on the runner, opens it once and sets the
-variable; where it does not open, the crawl reads as it does without it, and the host
-keeps failing like any other. It changes the fingerprint, not the address, and solves
-no captcha: a refusal stays one, never a sign the source closed. A host that needed
-the browser once reads there from the first request for the rest of the run.
 
 To enable X, log in once with a dedicated account using `python scripts/x-fetch.py --login`
 and put the resulting `data/x-state.json` in the repo's `X_STORAGE_STATE` secret for the

@@ -22,6 +22,8 @@ import { readFileSync } from "node:fs";
 import { capture, cut, event, origin, redact, uuidv7 } from "./_track.js";
 import { appLink, appResource, cardFacts, readApp } from "./_events_app.js";
 import { guidePage, questionsUrl } from "./_open.js";
+import { AGENT, switchedOff } from "./_reading.js";
+import { LANGUAGES } from "./_details.js";
 import { SIZES, TOPIC_NAMES, TYPE_NAMES, mirrorText, norm } from "./_events.js";
 import { DRAWN_MAX } from "./_drawn.js";
 import { PER_DECK, shortDeck } from "./_short.js";
@@ -105,7 +107,9 @@ const TOOLS = {
         "place, price, availability, organiser, source and links when known, soonest first by default. Clients with MCP Apps " +
         "show them as cards. Place filters leave out online events unless online is true. understood says which place a name " +
         "was read as. A place it cannot tell comes back as an error with the closest names. When nothing matches, no_match " +
-        "counts the results without each filter and gives the nearest towns with events.",
+        "counts the results without each filter and gives the nearest towns with events. borderline: true marks an event that may " +
+        "not be about technology, listed after the others. Level, hours, sign-up day or requirements appear only when the event's text " +
+        "states them, with its words in evidence.",
       _meta: appLink,
       inputSchema: { type: "object", properties: {
         ...SEARCH_FIELDS,
@@ -119,6 +123,8 @@ const TOOLS = {
         community_id: { type: "string", description: "An id returned by find_communities. Lists that group's events." },
         source: { type: "string", description: "Listing source or feed from list_filters, e.g. luma or meetup-groups." },
         type: { type: "string", enum: TYPE_NAMES, description: "Event format. Conferences include summits and congresses." },
+        event_language: { type: "string", enum: LANGUAGES, description: "The language the event is held in, or of its description when " +
+          "the event states none. language_basis says which (stated or text)." },
         cfp: { type: "string", enum: CFP_FILTERS, description: "Use open for current calls for proposals " +
           "with a known deadline, earliest closing first. Use upcoming for calls that open later, " +
           "or listed for all links including closed and unknown." },
@@ -286,7 +292,7 @@ export async function eventRegistration(index, args = {}, env = {}) {
     ...(platform === "luma" && { form_questions: questionsUrl(env.origin ?? SITE, event.id) }), registration: event.registration ?? "unknown",
     account_required: needsAccount, how: Object.hasOwn(ELIGIBILITY, event.registration) ? ELIGIBILITY[event.registration]
       : platform === "website" && needsAccount ? OWN_ACCOUNT : how };
-  if (platform !== "luma" || env.forms === false) return base;
+  if (platform !== "luma" || env.forms === false || switchedOff("api.lu.ma")) return base;
   if (env.live && env.live.left <= 0)
     throw new QueryError(`at most ${LIVE_PER_REQUEST} live form reads per request: call again for the rest`, "rate_limited");
   if (env.live) env.live.left -= 1;
@@ -294,7 +300,7 @@ export async function eventRegistration(index, args = {}, env = {}) {
   let payload;
   try {
     const answer = await (env.fetch ?? fetch)(`https://api.lu.ma/url?url=${encodeURIComponent(slug)}`,
-      { headers: { accept: "application/json" }, signal: AbortSignal.timeout(8000) });
+      { headers: { accept: "application/json", "user-agent": AGENT }, signal: AbortSignal.timeout(8000) });
     if (!answer.ok) throw new Error(`Luma answered ${answer.status}`);
     payload = await answer.json();
   } catch (e) {

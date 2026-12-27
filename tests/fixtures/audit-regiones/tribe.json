@@ -1,0 +1,146 @@
+{
+ "camaravalladolid.com": {
+  "events": [
+   {
+    "id": 41824,
+    "title": "Tres automatizaciones básicas con IA para vender más con tu empresa",
+    "url": "https://www.camaravalladolid.com/evento/tres-automatizaciones-basicas-con-ia-para-vender-mas-con-tu-empresa/",
+    "start_date": "2027-01-12 08:30:00",
+    "end_date": "2027-01-12 10:30:00",
+    "all_day": false,
+    "timezone": "Europe/Madrid",
+    "description": "",
+    "excerpt": "",
+    "venue": {
+     "venue": "Online"
+    }
+   },
+   {
+    "id": 41899,
+    "title": "Diseña tu plan Básico",
+    "url": "https://www.camaravalladolid.com/evento/disena-tu-plan-basico-70/",
+    "start_date": "2027-01-15 09:30:00",
+    "end_date": "2027-01-15 13:30:00",
+    "all_day": false,
+    "timezone": "Europe/Madrid",
+    "description": "",
+    "excerpt": "",
+    "venue": {
+     "venue": "Cámara Oficial de Comercio de Valladolid",
+     "address": "Avda. Ramón pradera, 5",
+     "city": "Valladolid"
+    }
+   }
+  ]
+ },
+ "sevillatechpark.es": {
+  "events": [
+   {
+    "id": 22204,
+    "title": "New Space &#038; Solutions",
+    "url": "https://sevillatechpark.es/evento/new-space-solutions-2/",
+    "start_date": "2027-03-16 09:00:00",
+    "end_date": "2027-03-19 14:00:00",
+    "all_day": false,
+    "timezone": "Europe/Madrid",
+    "description": "",
+    "excerpt": "",
+    "venue": {
+     "venue": "Auditorio Cartuja",
+     "address": "c/ Albert Einstein s/n",
+     "city": "Sevilla",
+     "country": "España"
+    }
+   }
+  ]
+ },
+ "intechtenerife.es": {
+  "events": [
+   {
+    "id": 16463,
+    "title": "Centro de Alto Rendimiento de Empresas (CARE): Desarrollo de Software con Inteligencia",
+    "url": "https://intechtenerife.es/event/centro-de-alto-rendimiento-de-empresas-care-desarrollo-de-software-con-inteligencia/",
+    "start_date": "2027-01-01 00:00:00",
+    "end_date": "2027-01-01 23:59:59",
+    "all_day": true,
+    "timezone": "UTC+0",
+    "description": "",
+    "excerpt": "",
+    "venue": []
+   }
+  ]
+ },
+ "functionalprint.com": {
+  "events": [
+   {
+    "id": 17173,
+    "title": "Jornada técnica | Electrónica híbrida y microelectrónica",
+    "url": "https://functionalprint.com/evento/jornada-tecnica-electronica-hibrida-y-microelectronica-visita-al-instituto-de-microelectronica-de-barcelona/",
+    "start_date": "2027-01-18 08:00:00",
+    "end_date": "2027-02-10 17:00:00",
+    "all_day": false,
+    "timezone": "UTC+1",
+    "description": "<p>En los próximos meses se anunciarán la fecha definitiva, el programa y la apertura de inscripciones.</p>",
+    "excerpt": "",
+    "venue": {
+     "venue": "Barcelona"
+    }
+   },
+   {
+    "id": 16931,
+    "title": "Pabellón ICEX &#8211; LOPEC 2027: reserva la fecha y participa como visitante",
+    "url": "https://functionalprint.com/evento/abierta-la-convocatoria-espanola-para-lopec-2027-impulso-internacional-para-el-ecosistema-de-electronica-impresa-y-funcional/",
+    "start_date": "2027-03-02 08:00:00",
+    "end_date": "2027-03-04 17:00:00",
+    "all_day": false,
+    "timezone": "UTC+1",
+    "description": "",
+    "excerpt": "",
+    "venue": {
+     "venue": "Munich",
+     "country": "Alemania"
+    }
+   }
+  ]
+ },
+ "camaraleon.com": {
+  "events": [
+   {
+    "id": 30809,
+    "title": "PILDORA INNOVA &#8220;SEO SOCIAL: CÓMO CONVERTIR TIKTOK, INSTAGRAM Y YOUTUBE EN TUS MEJORES CANALES DE VENTA&#8221;",
+    "url": "https://camaraleon.com/event/pildora-innova-seo-social-como-convertir-tiktok-instagram-y-youtube-en-tus-mejores-canales-de-venta/",
+    "start_date": "2027-01-14 09:00:00",
+    "end_date": "2027-01-14 11:00:00",
+    "all_day": false,
+    "timezone": "Europe/Madrid",
+    "description": "",
+    "excerpt": "",
+    "venue": []
+   },
+   {
+    "id": 30812,
+    "title": "PÍLDORA INNOVA&#8221;E-COMMERCE AGÉNTICO: CÓMO PREPARAR TU TIENDA ONLINE PARA QUE LE VENDA A “ROBOTS”&#8221;",
+    "url": "https://camaraleon.com/event/pildora-innovae-commerce-agentico-como-preparar-tu-tienda-online-para-que-le-venda-a-robots/",
+    "start_date": "2027-01-21 09:00:00",
+    "end_date": "2027-01-21 11:00:00",
+    "all_day": false,
+    "timezone": "Europe/Madrid",
+    "description": "",
+    "excerpt": "",
+    "venue": []
+   },
+   {
+    "id": 30816,
+    "title": "PÍLDORA INNOVA &#8220;HIPERPERSONALIZACIÓN EN PYMES: HERRAMIENTAS DE AUTOMATIZACIÓN QUE PREDICEN LA COMPRA&#8221;",
+    "url": "https://camaraleon.com/event/pildora-innova-hiperpersonalizacion-en-pymes-herramientas-de-automatizacion-que-predicen-la-compra/",
+    "start_date": "2027-01-28 09:00:00",
+    "end_date": "2027-01-28 11:00:00",
+    "all_day": false,
+    "timezone": "Europe/Madrid",
+    "description": "",
+    "excerpt": "",
+    "venue": []
+   }
+  ]
+ }
+}

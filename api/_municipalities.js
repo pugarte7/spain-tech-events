@@ -28,7 +28,7 @@ for (const [alias, name] of [
 // inferred from these aliases.
 for (const [place, code] of [
   ["Calpe","03047"], ["Bellaterra","08266"], ["Arcos de la Llana","09023"],
-  ["Quintana de Raneros","24162"], ["Navatejera","24222"],
+  ["Quintana de Raneros","24162"], ["Navatejera","24222"], ["San Millán-Donemiliaga","01053"], ["Elburgo/Burgelu","01021"],
 ]) towns.set(key(place), [codes.get(code)]);
 
 export const provinceOf = name => provinces.get(key(name));
@@ -62,4 +62,15 @@ export function distanceKm(a,b) {
   const dLat = radians(b.lat - a.lat), dLon = radians(b.lon - a.lon);
   const h = Math.sin(dLat/2) ** 2 + Math.cos(radians(a.lat)) * Math.cos(radians(b.lat)) * Math.sin(dLon/2) ** 2;
   return 12742 * Math.asin(Math.min(1,Math.sqrt(h)));
+}
+
+/** The municipality whose centre is closest to a point, and how far it is. Near
+ * a boundary that can be the town next door: use it for the province or region. */
+export function nearestTown(point) {
+  let nearest = null;
+  for (const town of codes.values()) {
+    const km = distanceKm(point, town);
+    if (!nearest || km < nearest.km) nearest = { ...town, km };
+  }
+  return nearest;
 }

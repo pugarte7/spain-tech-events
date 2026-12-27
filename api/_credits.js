@@ -1,5 +1,6 @@
 // The open lists that ask for a visible credit, and the credit each one asks
-// for. A joined event carries every list it came from.
+// for. A joined event carries every list it came from. The licence texts that
+// must travel with the data are in data/NOTICES.md.
 const LISTS = {
   sarao: { name: "Sarao", url: "https://saraoia.com", license: "CC BY 4.0" },
   hackbarna: { name: "HackBarna Digest", url: "https://digest.hackbarna.com", license: "CC BY 4.0" },

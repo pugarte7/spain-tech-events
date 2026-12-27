@@ -1,0 +1,65 @@
+[
+ {
+  "id": 15138,
+  "title": "Sobtec 2027: IX Congrés de Sobirania Tecnològica",
+  "slug": "sobtec-2027-ix-congres-de-sobirania-tecnologica",
+  "start_datetime": 1803718800,
+  "end_datetime": 1803754800,
+  "tags": [
+   "Tecnologia",
+   "Tecnopolítica",
+   "hacktivisme",
+   "xerrada"
+  ],
+  "place": {
+   "id": 44,
+   "name": "Canòdrom",
+   "address": "Carrer de Concepción Arenal, 165, 08027 Barcelona",
+   "latitude": 41.42749465,
+   "longitude": 2.1833220416507695
+  }
+ },
+ {
+  "id": 16403,
+  "title": "Un exercici de remediació entorn de la memòria i l’escriptura",
+  "slug": "un-exercici-de-remediacio-entorn-de-la-memoria-i-lescriptura",
+  "start_datetime": 1799429400,
+  "end_datetime": null,
+  "tags": [
+   "memoria",
+   "sant ma",
+   "sobirania tecnològica",
+   "taller",
+   "xarxes socials",
+   "xerrada"
+  ],
+  "place": {
+   "id": 662,
+   "name": "Hangar",
+   "address": "Carrer Emilia Coranty, 16",
+   "latitude": null,
+   "longitude": null
+  }
+ },
+ {
+  "id": 16308,
+  "title": "exposició \"41 Collages i 1 Sumi-e\" de Noemí Poncela",
+  "slug": "exposicio-41-collages-i-1-sumi-e-de-noemi-poncela",
+  "multidate": true,
+  "start_datetime": 1797094800,
+  "end_datetime": 1800046800,
+  "tags": [
+   "Gràcia",
+   "art",
+   "collage",
+   "exposició"
+  ],
+  "place": {
+   "id": 24,
+   "name": "Ateneu Llibertari de Gràcia",
+   "address": "5 B2, Carrer de l'Alzina, Gràcia, Barcelona, 08024",
+   "latitude": 41.4059836,
+   "longitude": 2.1567601
+  }
+ }
+]

@@ -49,6 +49,9 @@ test("international OpenTechEvents listings keep Spain, price, coordinates and t
   const [e] = found;
   assert.deepEqual([e.city, e.lat, e.price_min, e.currency, e.cfp_start, e.cfp_end],
     ["Sevilla", 37.39, 44, "EUR", "2027-02-01", "2027-04-04T20:00:00Z"]);
+  const priced = (...offers) => ote({ events: [{ ...events[0], offers: offers.map(([name, price]) => ({ name, price, currency: "EUR" })) }] }, "confwatch")[0].price_min;
+  assert.equal(priced(["Conference Pass", 109], ["Conference Pass, grupo de 3 o más", 93], ["Entrada de estudiante", 30]), 109, "the price for anybody");
+  assert.equal(priced(["Student", 30]), 30);
 });
 
 test("current directory locations apply to conference pages and announcements", () => {

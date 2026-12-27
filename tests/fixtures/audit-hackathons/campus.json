@@ -1,0 +1,67 @@
+{
+ "eurobot": "<h1>Eurobot Spain</h1><p>EUROBOT SPAIN 2027</p><p>Eurobot Spain Senior y Eurobot Comunidad de Madrid</p><p>15 a 17 de Abril de 2027</p><p>Eurobot Spain Junior y Profes</p><p>13 a 15 de Mayo de 2027</p><p>Puedes inscribirte hasta el 15 de enero de 2027</p><footer>Aula de Robótica Escuela Politécnica Superior Universidad de Alcalá</footer>",
+ "asti": "<h1>ASTI</h1><p>MARZO 2027</p><p>SEMIFINALES EN 4 CIUDADES. Madrid, Valencia, Valladolid y Zaragoza.</p><p>17 ABRIL 2027</p><p>GRAN FINAL en Burgos. Protagonismo, stand, entrega de premios.</p>",
+ "cadiz": "<h1>IV edición de la Olimpiada Informática de Cádiz (2027)</h1><p>19 noviembre 2026</p><p>La fase local/regional tendrá lugar el viernes <strong>19 de febrero de 2027</strong> en la Escuela Superior de Ingeniería del Campus Universitario de Puerto Real.</p><p>El plazo estará abierto desde el 16 de noviembre de 2026 hasta el 11 de febrero de 2027.</p>",
+ "oicat": "<strong>oiCat 202</strong>7</h2>\n\n\n\n<hr class=\"wp-block-separator has-text-color has-css-opacity has-background is-style-wide\" style=\"background-color:#000000;color:#000000\"/>\n\n\n\n<p class=\"wp-block-paragraph\"><ul>\n<li><strong>Classificatori:</strong> Dissabte, 16 de gener, de 16:00 a 20:00.<br>Presencial o online a <a href=\"https://contest.jutge.org\" data-type=\"link\" data-id=\"https://jutge.org\" target=\"_blank\" rel=\"noreferrer noopener\">contest.jutge.org</a></li>\n<br>\n<li><strong>Final:</strong> Dissabte, 13 de febrer.<br>Presencial a l&#8217;Escola Tècnica Superior d’Enginyeria de la URV",
+ "adabyron": "<title>AdaByron</title><h1>I Edición - Regional de Castilla-La Mancha</h1>\n\t\t\t\t\t\t<h3>Multisede en ESII, ESI y FacSoTI</h3>\n\t\t\t\t</div>\n\t\t<div class=\"col-md-2 subheaderCol subheaderRight\">\n\t\t\t\t<h3>10 de marzo de 2026</h3><p>El próximo 10 de marzo buscamos a los mejores equipos.</p>",
+ "coddii": {
+  "events": [
+   {
+    "id": 16324,
+    "status": "publish",
+    "title": "50 Aniversario estudios universitarios de informática en España | CODDII",
+    "url": "https://www.coddii.org/event/50-aniversario-coddii/",
+    "website": "",
+    "start_date": "2027-04-12 00:00:00",
+    "end_date": "2027-04-12 23:59:59",
+    "timezone": "Europe/Madrid",
+    "all_day": true,
+    "description": "",
+    "organizer": [],
+    "venue": {
+     "venue": "Teatro Cervantes Málaga",
+     "city": null,
+     "country": "Spain"
+    }
+   },
+   {
+    "id": 284501,
+    "status": "publish",
+    "title": "LXVI Asamblea General Ordinaria de RITSI &#8211; CatalAGO",
+    "url": "https://www.coddii.org/event/lxvi-asamblea-general-ordinaria-de-ritsi-catalago/",
+    "website": "",
+    "start_date": "2027-04-15 08:00:00",
+    "end_date": "2027-04-19 17:00:00",
+    "timezone": "Europe/Madrid",
+    "all_day": false,
+    "description": "",
+    "organizer": [],
+    "venue": {
+     "venue": "Escola d’Enginyeria de la UAB",
+     "city": null,
+     "country": null
+    }
+   },
+   {
+    "id": 284649,
+    "status": "publish",
+    "title": "La Universidad de La Laguna acogerá el XVIII Congreso Español de Metaheurísticas, Algoritmos Evolutivos y Bioinspirados",
+    "url": "https://www.coddii.org/event/la-universidad-de-la-laguna-acogera-el-xviii-congreso-espanol-de-metaheuristicas-algoritmos-evolutivos-y-bioinspirados/",
+    "website": "https://maeb2027.es/MAEB2027",
+    "start_date": "2027-06-02 08:00:00",
+    "end_date": "2027-06-04 17:00:00",
+    "timezone": "Europe/Madrid",
+    "all_day": false,
+    "description": "",
+    "organizer": [],
+    "venue": {
+     "venue": "Escuela Superior de Ingeniería y Tecnología (ESIT) de la Universidad de La Laguna",
+     "city": "San Cristóbal de La Laguna",
+     "country": "Spain"
+    }
+   }
+  ]
+ },
+ "seminar": "<title>Seminario de Informática ‘Mirian Andrés’. Sistemas cognitivos. Fundamentos y estado del arte - Universidad de La Rioja</title><p>12 Ene 2027</p><p>12 Ene 2027 11:00 horas</p><p>Seminario Mirian Andrés</p><p>Complejo Científico-Tecnológico</p><h2>Descripción</h2><p>¿Cómo se emula la cognición humana en una máquina?</p><p>Entrada libre hasta completar el aforo.</p>",
+ "seminars": "<section class=\"c-actividad-bucle\"><a href=\"https://www.unirioja.es/actividades/sistemas-cognitivos-fundamentos-y-estado-del-arte/\">Seminario de Informática ‘Mirian Andrés’. Sistemas cognitivos. Fundamentos y estado del arte</a></section><section class=\"c-actividad-bucle\"><a href=\"https://www.unirioja.es/actividades/viii-torneo-de-debate-preuniversitario-2027/\">VIII Torneo de Debate Preuniversitario (2027)</a></section>"
+}

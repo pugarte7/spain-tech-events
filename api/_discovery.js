@@ -2,6 +2,7 @@
 // Evaluate dates when the person asks, even on a delayed or cached index.
 import { creditsOf } from "./_credits.js";
 import { KEYWORD_FORMS, KEYWORD_WORDS, QUERY_KEYWORD, plainWords, words } from "./_classify.js";
+import { LANGUAGES, languageNamed } from "./_details.js";
 import { REGIONS, SIZES, TOPIC_NAMES, TYPE_NAMES, canonicalCity as cityName, dayOf, norm } from "./_events.js";
 import { distanceKm } from "./_municipalities.js";
 import { cityShown, hasSome, holds, isIn, mentioned, namesakes, nearestFirst, nearestTo, placeName, resolve, townNamed, townsOf, wellKnown } from "./_places.js";
@@ -34,7 +35,7 @@ const STOPWORDS = new Set(["a", "an", "and", "the", "of", "in", "on", "for", "to
 const SYNONYMS = [
   ["ai", "ia", "artificial intelligence", "inteligencia artificial", "genai", "gen ai"],
   ["hackathon", "hackathons", "hackaton", "hackatones", "hackathones"], ["tedx", "ted x"],
-  ["workshop", "workshops", "taller", "talleres"], ["talk", "talks", "charla", "charlas", "ponencia", "ponencias"],
+  ["workshop", "workshops", "taller", "talleres"], ["curso", "cursos", "course", "courses", "formacion", "training"], ["talk", "talks", "charla", "charlas", "ponencia", "ponencias"],
   ["conference", "conferences", "conferencia", "conferencias", "congreso", "congresos", "summit", "conf"],
   ["meetup", "meetups", "quedada", "quedadas", "encuentro", "encuentros"],
   ["gdg", "google developer group", "google developer groups"],
@@ -81,10 +82,12 @@ export function queryTerms(query, index) {
 const placeTerm = (term, place, corrected) => ({ term, keyword: null, place, corrected, isIn: isIn(place), pattern: termPattern([...new Set([term, words(place.name)])]) });
 
 // How well a record answers a term: its title, its facts or being in that place, then its text.
-function pointsOf(record, { keyword, pattern, isIn: near }) {
+function pointsOf(record, { term, keyword, pattern, isIn: near }) {
   const text = searchText(record);
+  // "English" finds what is held in English, not what is only described in it.
+  const spoken = record.language_basis === "stated" && languageNamed(term);
   return pattern.test(text.title) ? 3 : pattern.test(text.details) || near?.(record) ? 2 :
-    pattern.test(text.body) || (keyword && record.keywords?.includes(keyword)) ? 1 : 0;
+    pattern.test(text.body) || (keyword && record.keywords?.includes(keyword)) || (spoken && record.languages.includes(spoken)) ? 1 : 0;
 }
 
 /** The terms again, with the words that no record has read as places: "Bilvao", "Zgz". `place` is what the whole query names. */
@@ -186,7 +189,8 @@ const localTime = (iso, region) => {
   return new Intl.DateTimeFormat("sv", { timeZone, dateStyle: "short", timeStyle: "medium" }).format(at).replace(" ", "T") + (zone.slice(3) || "+00:00");
 };
 export function eventDetails(index, e, time = clock()) {
-  return shown({ ...e, start: localTime(e.start, e.region), end: localTime(e.end, e.region), web_url: eventUrl(e.id), community_url: e.community_id ? communityUrl(e.community_id) : null,
+  const { page_read, ...rest } = e; // when we read its page: for the crawl, not for people
+  return shown({ ...rest, start: localTime(e.start, e.region), end: localTime(e.end, e.region), web_url: eventUrl(e.id), community_url: e.community_id ? communityUrl(e.community_id) : null,
     date_note: e.date_precision === "month" ? MONTH_ONLY : null, registration: registrationOf(e), cfp_status: cfpStatus(e, time), credits: creditsOf(e), source_stale: staleListing(index, e) });
 }
 
@@ -328,7 +332,9 @@ function searchFilters(index, args, includeOnline = true) {
       ["city", inCity, (r) => (!r.online || includeOnline) && inCity(r)],
       ...(area ? [area.filter] : []),
     ],
-    compare: (a, b) => terms.length && (score(b).matched.length - score(a).matched.length || score(b).weight - score(a).weight),
+    // `between` decides among records that match as many terms.
+    compare: (a, b, between = 0) => (terms.length && score(b).matched.length - score(a).matched.length) || between ||
+      (terms.length && score(b).weight - score(a).weight),
     explain: (r) => ({ ...(terms.length && { matched_terms: score(r).matched }), ...area?.explain(r) }),
     area:area?.context,
     understood: understood(args.query, terms, [city, province, region]),
@@ -341,8 +347,9 @@ function searchFilters(index, args, includeOnline = true) {
 function seriesKey(event) {
   const host = event.community_id || norm(event.organizer);
   if (!host) return event.id;
+  // One listing gives the venue's name and another adds its street.
   return JSON.stringify([host, norm(event.title), event.type, event.online, event.region,
-    citiesOf(event).map(cityKey).sort(), norm(event.venue)]);
+    citiesOf(event).map(cityKey).sort(), norm(event.venue).split(",")[0].trim()]);
 }
 
 function representatives(rows) {
@@ -378,7 +385,7 @@ function results(index, time, args, name, records, filters, compare, format, all
     return item;
   });
   const out = { ...freshness(index, time), ...(understood.length && { understood }), total: found.length, offset, returned: items.length, [name]: items };
-  if (series) out.total_occurrences = matches.length;
+  if (grouped) out.total_occurrences = matches.length;
   if (area) out.area = area;
   if (offset + limit < found.length) out.next_offset = offset + limit;
   if (!found.length) {
@@ -417,16 +424,20 @@ export function findEvents(index, args = {}, env = {}) {
   const community = blank(args.community_id) ? null : String(args.community_id).trim();
   const source = norm(args.source), registration = norm(args.registration);
   const type = pick("type", TYPE_NAMES), minSize = pick("min_size", SIZES), cfp = pick("cfp", CFP_FILTERS);
+  const language = blank(args.event_language) ? null : languageNamed(args.event_language);
+  if (!blank(args.event_language) && !language) throw new QueryError("event_language must be one of " + LANGUAGES.join(", "));
   const summary = pick("view", ["full","summary"]) === "summary";
   const format = (e) => {
     const item = eventDetails(index,e,time);
     if (!summary) return {...item, ...explain(e)};
-    const { id, title, type, date, start, end, date_precision, date_note, city, cities, region, regions, online, organizer, community_id, free,
+    const { id, title, type, borderline, languages, level, signup_until, date, start, end, date_precision, date_note, city, cities, region, regions, online, organizer, community_id, free,
       price_min, currency, registration, spots_left, url, register_url, cfp_status, cfp_url, cfp_end, source, credits, source_stale } = item;
-    return shown({id, title, type, date, start, end, date_precision, date_note, city, cities, region, regions, online, organizer, community_id, free,
+    return shown({id, title, type, borderline, languages, level, signup_until, date, start, end, date_precision, date_note, city, cities, region, regions, online, organizer, community_id, free,
       price_min, currency, registration, spots_left, url, ...(register_url !== url && {register_url}),
       cfp_status, cfp_url, cfp_end, source, credits, source_stale, ...explain(e)});
   };
+  // What may not be about technology goes after what is, except in a group's own agenda.
+  const doubt = (a, b) => community ? 0 : Number(Boolean(a.borderline)) - Number(Boolean(b.borderline));
   for (const name of ["from", "to", "new_since"])
     if (!blank(args[name]) && !validDay(args[name])) throw new QueryError(name + " must be a calendar date in YYYY-MM-DD");
   const from = blank(args.from) ? time.today : args.from;
@@ -445,17 +456,19 @@ export function findEvents(index, args = {}, env = {}) {
     ["community_id", community, (e) => e.community_id === community],
     ["source", source, (e) => e.source === source || e.via === source || e.also_sources?.includes(source)],
     ["type", type, (e) => e.type === type],
+    ["event_language", language, (e) => e.languages?.includes(language)],
     ["cfp", cfp, (e) => cfp === "listed" ? Boolean(e.cfp_url) : cfpStatus(e, time) === cfp],
     ["online", online !== null, (e) => e.online === online],
     ["free", free !== null, (e) => e.free === free],
     ["max_price", maxPrice !== null, (e) => e.price_min == null || e.free === true ||
       (e.currency === "EUR" && e.price_min <= maxPrice)],
     ["registration", registration, (e) => (registrationOf(e) ?? "unknown") === registration],
-    ["open", open, (e) => !RESTRICTED.has(e.registration) && e.spots_left !== 0],
+    ["open", open, (e) => !RESTRICTED.has(e.registration) && e.spots_left !== 0 && !(e.signup_until < time.today)],
     ["min_size", minSize, (e) => e.size && SIZES.indexOf(e.size) >= SIZES.indexOf(minSize)],
     ["new_since", !blank(args.new_since), (e) => (e.first_seen ?? "") >= args.new_since],
     ...filters,
-  ], (a, b) => (cfp === "open" && byDeadline(a.cfp_end, b.cfp_end)) || compare(a, b) || byDate(a, b),
+  ], (a, b) => (cfp === "open" && byDeadline(a.cfp_end, b.cfp_end)) ||
+    compare(a, b, doubt(a, b)) || byDate(a, b),
   format, env.all, places);
 }
 
@@ -519,6 +532,7 @@ export function listFilters(index, env = {}) {
     ...freshness(index, time), total: events.length, distinct_series:representatives(events).size,
     types: count(events.map((e) => e.type)), topics: count(events.flatMap((e) => e.topics ?? [])),
     keywords: Object.fromEntries(Object.entries(count(events.flatMap((e) => e.keywords ?? []))).slice(0, 60)),
+    languages: count(events.flatMap((e) => e.languages ?? [])),
     regions: Object.fromEntries(Object.entries(count(local.map((e) => e.region))).map(([code, n]) => [code, { name: REGIONS[code], events: n }])),
     cities: count(local.flatMap((e) => [...new Set(citiesOf(e).map(city => cityShown(city,e.region)))])), online: events.filter((e) => e.online).length,
     provinces: count(local.flatMap(e => [...new Set(citiesOf(e).map(city => townNamed(city,e.region)?.province))])),

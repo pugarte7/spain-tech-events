@@ -1,6 +1,7 @@
 // The credit that open lists ask for travels with each of their events.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import events from "../api/events.js";
 import { findEvents } from "../api/_discovery.js";
 
@@ -27,4 +28,10 @@ test("the page of a search shows the credit with its link", async () => {
     assert.match(html, /Fuentes con licencia: HackBarna Digest, <a href="https:\/\/digest\.hackbarna\.com">/);
     assert.equal(html.match(/Fuente: /g).length, 2);
   } finally { globalThis.fetch = real; }
+});
+
+test("the MIT notices are kept whole", () => {
+  const notices = readFileSync(new URL("../data/NOTICES.md", import.meta.url), "utf8");
+  assert.equal(notices.match(/The above copyright notice and this permission notice shall be included/g).length, 3);
+  assert.match(notices, /Source: HackBarna Digest/);
 });

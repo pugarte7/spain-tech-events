@@ -1,0 +1,171 @@
+// How sites are read: one name, a stop at the first refusal, the pauses that
+// each robots.txt asks for, and a switch for the sites that may have to go.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { AGENT, client } from "../lib/http.mjs";
+import { LOOKED_AT, UNREAD, closedHosts, remember } from "../lib/refusals.mjs";
+import { OFF, SITES, sourcesOff, switchedOff } from "../api/_reading.js";
+import { eventRegistration, findEvents } from "../api/mcp.js";
+import { SOURCES } from "../lib/sources/index.mjs";
+import { build, normalize } from "../scripts/events.mjs";
+
+const status = (code) => new Response("", { status: code });
+
+test("every request says what it is, and only the browser of three sites names another", async () => {
+  let sent;
+  await client({ interval: 0, fetchImpl: async (url, { headers }) => { sent = headers; return new Response("ok"); } }).text("https://a.test/");
+  assert.equal(sent["user-agent"], AGENT);
+  assert.equal(AGENT, "events-index-bot/1.0");
+  // tests/browserhosts.test.mjs says which sites the browser is for.
+  for (const dir of ["../lib/", "../lib/sources/", "../scripts/", "../api/"])
+    for (const name of readdirSync(new URL(dir, import.meta.url)).filter((n) => /\.m?js$/.test(n) && dir + n !== "../lib/http.mjs"))
+      assert.doesNotMatch(readFileSync(new URL(dir + name, import.meta.url), "utf8"), /Mozilla\/|AppleWebKit/, dir + name);
+});
+
+test("a site that refuses is not asked again in the run, whichever source wants it", async () => {
+  for (const code of [401, 403, 405]) {
+    const asked = [];
+    const http = client({ interval: 0, fetchImpl: async (url) => { asked.push(url); return url.includes("no.test") ? status(code) : new Response("ok"); } });
+    await assert.rejects(http.text("https://no.test/a"), (e) => e.status === code);
+    await assert.rejects(http.text("https://no.test/b"), (e) => e.status === code);
+    assert.equal(await http.text("https://yes.test/"), "ok");
+    assert.deepEqual(asked, ["https://no.test/a", "https://yes.test/"]);
+    assert.deepEqual([...http.refused], [["no.test", code]]);
+  }
+});
+
+test("a page that is missing or a server that is down is not a refusal", async () => {
+  const http = client({ interval: 0, tries: 1, fetchImpl: async (url) => status(url.endsWith("gone") ? 404 : 503) });
+  await assert.rejects(http.text("https://a.test/gone"));
+  await assert.rejects(http.text("https://a.test/down"));
+  assert.equal(http.refused.size, 0);
+});
+
+test("seven days of refusals close a site until someone looks", async () => {
+  let kept = {};
+  for (let day = 1; day <= 6; day++) kept = remember(kept, { refused: new Map([["no.test", 403]]) }, `2027-01-0${day}`);
+  // A second run in the same day is not another day.
+  kept = remember(kept, { refused: new Map([["no.test", 403]]) }, "2027-01-06");
+  assert.deepEqual(kept, { "no.test": { status: 403, since: "2027-01-01", last: "2027-01-06", days: 6 } });
+  assert.equal(closedHosts(kept).size, 0);
+  kept = remember(kept, { refused: new Map([["no.test", 403]]) }, "2027-01-07");
+  assert.deepEqual([...closedHosts(kept)], ["no.test"]);
+  let asked = 0;
+  const http = client({ interval: 0, closed: closedHosts(kept), fetchImpl: async () => { asked++; return new Response("ok"); } });
+  await assert.rejects(http.text("https://no.test/"), /waiting for someone to look: no\.test/);
+  assert.equal(asked, 0);
+  assert.deepEqual(remember(kept, http, "2027-01-08"), kept, "a site that is not asked stays closed");
+  LOOKED_AT["no.test"] = "2027-01-08";
+  try {
+    assert.equal(closedHosts(kept).size, 0);
+    assert.deepEqual(remember(kept, { refused: new Map([["no.test", 403]]) }, "2027-01-09")["no.test"].days, 1);
+  } finally { delete LOOKED_AT["no.test"]; }
+  assert.deepEqual(remember(kept, { answered: new Set(["no.test"]) }, "2027-01-08"), {}, "an answer clears the count");
+});
+
+test("the index carries the refusals to the next run", async () => {
+  const now = new Date("2027-01-02T08:00:00Z"), sources = { a: { crawl: async (http) => { await http.text("https://no.test/"); return []; } } };
+  const http = () => client({ interval: 0, fetchImpl: async () => status(403) });
+  const first = await build({ sources, directory: [], now, http: http() });
+  assert.deepEqual(first.refusals, { "no.test": { status: 403, since: "2027-01-02", last: "2027-01-02", days: 1 } });
+  assert.match(first.sources.a.error, /403 no\.test/);
+  const second = await build({ sources, directory: [], now: new Date("2027-01-03T08:00:00Z"), http: http(), previous: first });
+  assert.equal(second.refusals["no.test"].days, 2);
+});
+
+test("ACCIÓ gets the fifteen seconds it asks for", async () => {
+  const waits = [], real = globalThis.setTimeout;
+  globalThis.setTimeout = (run, ms, ...rest) => { waits.push(ms); return real(run, 0, ...rest); };
+  try {
+    const http = client({ interval: 1200, fetchImpl: async () => new Response("ok") });
+    await http.text("https://agenda.accio.gencat.cat/a");
+    await http.text("https://other.test/");
+  } finally { globalThis.setTimeout = real; }
+  assert.deepEqual(waits.filter((ms) => ms === 15_000 || ms === 1200), [15_000, 1200]);
+});
+
+test("sites whose terms forbid it are never asked, and what came from them leaves", async () => {
+  let asked = 0;
+  const http = client({ interval: 0, fetchImpl: async () => { asked++; return new Response("ok"); } });
+  for (const host of UNREAD) await assert.rejects(http.text(`https://${host}/`), /not read/);
+  assert.equal(asked, 0);
+  assert.equal(http.refused.size, 0);
+  for (const name of ["odoo", "globalai", "devpost", "meetup", "meetup-cities"]) assert.ok(!Object.hasOwn(SOURCES, name), name);
+  const old = { ...normalize({ source: "conference-sites", source_id: "g", title: "Python Fest 2027", url: "https://grafana.com/x", start: "2027-03-01", city: "Madrid", trusted: true }),
+    via: "conference-sites", last_seen: "2027-01-01" };
+  const index = await build({ sources: { "conference-sites": { crawl: async () => [] } }, directory: [], now: new Date("2027-01-02T08:00:00Z"), http, previous: { events: [old] } });
+  assert.equal(index.count, 0);
+});
+
+test("one change turns a site off everywhere", async () => {
+  assert.deepEqual(OFF, [], "nothing is off until the owner decides");
+  for (const { sources } of Object.values(SITES)) for (const name of sources) assert.ok(Object.hasOwn(SOURCES, name), name);
+  assert.deepEqual(sourcesOff(["ted", "luma"]).slice(0, 2), ["tedx", "luma"]);
+  for (const [site, host] of [["luma", "api.lu.ma"], ["luma", "luma.com"], ["eventbrite", "www.eventbrite.es"], ["ted", "www.ted.com"], ["ismsforum", "ismsforum.com"], ["dimedu", "peremarques.net"]])
+    assert.ok(switchedOff(host, [site]) && !switchedOff(host, []), host);
+  assert.ok(!switchedOff("tedxmalaga.com", ["ted"]) && !switchedOff("notluma.com", ["luma"]));
+  OFF.push("luma");
+  try {
+    await assert.rejects(client({ interval: 0, fetchImpl: async () => new Response("ok") }).text("https://api.lu.ma/x"), /not read/);
+    const day = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    const index = { generated_at: new Date().toISOString(), sources: {}, events: [{ id: "cccccccc01", title: "Noche de Python", date: day, start: day, url: "https://luma.com/k8s", source: "luma" }] };
+    const form = await eventRegistration(index, { id: "cccccccc01" }, { fetch: () => assert.fail("Luma was asked") });
+    assert.deepEqual([form.platform, form.questions, form.account_required], ["luma", undefined, false]);
+  } finally { OFF.pop(); }
+});
+
+test("an unlisted event whose page is gone does not wait three days", async () => {
+  const now = new Date("2027-01-10T08:00:00Z");
+  const old = (id) => ({ ...normalize({ source: "luma", source_id: id, title: `Python ${id}`, url: `https://x.test/${id}`, start: "2027-02-01", city: "Madrid", trusted: true }), via: "a", last_seen: "2027-01-09" });
+  const http = client({ interval: 0, tries: 1, fetchImpl: async (url) => url.endsWith("gone") ? status(404) : url.endsWith("off")
+    ? new Response('<script type="application/ld+json">{"@type":"Event","eventStatus":"https://schema.org/EventCancelled"}</script>')
+    : url.endsWith("down") ? status(503) : new Response("<html></html>") });
+  const run = async (source) => (await build({ sources: { a: source }, directory: [], now, http, previous: { events: ["gone", "off", "down", "fine"].map(old) } })).events.map((e) => e.title).sort();
+  assert.deepEqual(await run({ crawl: async () => [] }), ["Python down", "Python fine"]);
+  assert.deepEqual(await run({ complete: true, crawl: async () => [] }), [], "a complete agenda says it all");
+  for (const name of ["sarao", "developers.events", "confwatch", "eventos.wiki"]) assert.equal(SOURCES[name].complete, true, name);
+  const party = { ...old("party"), title: "Spy Soirée for Python founders" };
+  const kept = await build({ sources: { a: { crawl: async () => [] } }, directory: [], now, http, previous: { events: [party, old("fine")] } });
+  assert.deepEqual(kept.events.map((e) => e.title), ["Python fine"], "today's rules also apply to what is kept");
+});
+
+test("what a run brought from a site stays until its day when the next run gets no answer there", async () => {
+  const now = new Date("2027-01-30T08:00:00Z");
+  const old = (host) => ({ ...normalize({ source: "luma", source_id: host, title: `Python en ${host}`, url: `https://${host}/python`, start: "2027-02-20", city: "Madrid", trusted: true }), via: "several", last_seen: "2027-01-02" });
+  const http = client({ interval: 0, tries: 1, fetchImpl: async (url) => status(url.includes("refuses") ? 403 : url.includes("throttles") ? 429 : 404) });
+  // One reader of several sites: it says that some of them failed.
+  const several = { crawl: async (web) => {
+    for (const host of ["refuses.test", "throttles.test", "answers.test"]) await web.text(`https://${host}/agenda`).catch(() => {});
+    return { records: [{ source: "luma", source_id: "new", title: "Python hoy", url: "https://fine.test/1", start: "2027-02-01", city: "Madrid", trusted: true }], warning: "3 failed" };
+  } };
+  const index = await build({ sources: { several }, directory: [], now, http, previous: { events: ["refuses.test", "throttles.test", "answers.test"].map(old) } });
+  assert.deepEqual(index.events.map((e) => e.title), ["Python hoy", "Python en refuses.test", "Python en throttles.test"]);
+  assert.equal(findEvents(index, { query: "refuses" }, { now }).events[0].source_stale, true);
+});
+
+test("on a day when every site refuses, the published index loses nothing that is still ahead", async () => {
+  const published = JSON.parse(readFileSync(new URL("../data/events.json", import.meta.url), "utf8"));
+  const now = new Date(Date.parse(published.generated_at) + 86_400_000), today = now.toISOString().slice(0, 10);
+  const http = client({ interval: 0, tries: 1, fetchImpl: async () => status(403) });
+  const index = await build({ previous: published, now, http });
+  const ahead = published.events.filter((e) => (e.end ?? e.start).slice(0, 10) >= today).map((e) => e.id), kept = new Set(index.events.map((e) => e.id));
+  assert.deepEqual(ahead.filter((id) => !kept.has(id)), []);
+  assert.equal(index.communities.length, published.communities.length);
+});
+
+test("a list that answers again after days does not lose what it shows by turns", async () => {
+  const now = new Date("2027-01-10T08:00:00Z");
+  const old = (id) => ({ ...normalize({ source: "eventbrite", source_id: id, title: `Python ${id}`, url: `https://${id}.test/x`, start: "2027-02-01", city: "Madrid", trusted: true }), via: "a", last_seen: "2027-01-02" });
+  const http = client({ interval: 0, tries: 1, fetchImpl: async (url) => status(url.includes("gone") ? 404 : url.includes("down") ? 503 : 200) });
+  const run = async (stale, day = now, events = ["gone", "down", "fine"].map(old)) => (await build({ sources: { a: { crawl: async () => [] } }, directory: [], now: day, http, previous: { sources: { a: { stale } }, events } })).events;
+  const kept = await run(true);
+  assert.deepEqual(kept.map((e) => [e.title, e.last_seen]).sort(), [["Python down", "2027-01-02"], ["Python fine", "2027-01-10"]]);
+  assert.deepEqual((await run(undefined, new Date("2027-01-13T08:00:00Z"), kept)).map((e) => e.title).sort(), ["Python down", "Python fine"], "three more days");
+  assert.deepEqual((await run(undefined, new Date("2027-01-14T08:00:00Z"), kept)).map((e) => e.title), ["Python down"]);
+  assert.deepEqual((await run(undefined)).map((e) => e.title), ["Python down"], "without an outage the days of grace count as before");
+  const page = '<h1>Python fine</h1><h2>Descripción</h2><p>Programa de Python con 3 sesiones formativas para equipos que empiezan, los días 1 y 15 de febrero de 2027 en Madrid.</p>';
+  const program = { ...old("fine"), end: "2027-02-15", last_seen: "2027-01-09" };
+  const { events } = await build({ sources: { a: { crawl: async () => [] } }, directory: [], now, http: client({ interval: 0, tries: 1, fetchImpl: async (url) => new Response(url.endsWith("robots.txt") ? "" : page) }), readPages: true, previous: { events: [program] } });
+  assert.deepEqual(events, [], "a course that only its page reveals");
+});

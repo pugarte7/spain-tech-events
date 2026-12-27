@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { REGIONS, canonicalCity, isTech, regionOf, topicsOf } from "../lib/classify.mjs";
-import { searches } from "../lib/coverage.mjs";
-import * as bevy from "../lib/sources/bevy.mjs";
+import { hubs } from "../lib/coverage.mjs";
 import * as communities from "../lib/sources/communities.mjs";
 import * as eventbrite from "../lib/sources/eventbrite.mjs";
 import * as luma from "../lib/sources/luma.mjs";
-import * as calendars from "../lib/sources/lumacalendars.mjs";
 import * as meetup from "../lib/sources/meetup.mjs";
 
 const error = (status) => Object.assign(new Error(String(status)), { status });
@@ -16,10 +14,6 @@ const meetupNode = (id, fields) => ({
   group: { country: "es", city: "Vigo", timezone: "Europe/Madrid" }, ...fields,
 });
 const answer = (nodes, pageInfo) => ({ data: { eventSearch: { edges: nodes.map((node) => ({ node })), pageInfo } } });
-const lumaEntry = (id, fields) => ({ event: {
-  api_id: id, url: id, name: "Data meetup", start_at: time, location_type: "offline",
-  geo_address_info: { country_code: "ES", city: "Oviedo" }, ...fields,
-} });
 
 test("the same city is searchable across provider spellings without guessing unknown towns", () => {
   const places = ["Bilbo", "Donostia / San Sebastián", "València", "Malaga", "Seville", "Mahón", "Hospitalet", "Barakaldo", "  Anceu ", null];
@@ -32,59 +26,19 @@ test("the same city is searchable across provider spellings without guessing unk
 test("regional cybersecurity vocabulary and specialist events survive the tech filter", () => {
   for (const label of ["Ciberseguretat sense filtres", "Ciberseguridade", "Zibersegurtasuna", "¿Y si mañana te hackean?"])
     assert.deepEqual(topicsOf(label), ["security"]);
-  assert.deepEqual(topicsOf("Shopify Partner Meetup Tenerife"), ["web"]);
-  assert.deepEqual(topicsOf("A privacy gateway for EVM permissioned networks"), ["blockchain"]);
+  assert.deepEqual(topicsOf("Shopify Partner Meetup Tenerife"), ["web", "marketing"]);
+  assert.deepEqual(topicsOf("A privacy gateway for EVM permissioned networks"), ["security", "blockchain"]);
   for (const label of ["ISTQB® Foundation Training Course", "Codemotion Madrid 2027", "Re:Location IT Summit"])
     assert.ok(isTech(label), label);
   assert.equal(isTech("Conferencia de la diosa"), false);
 });
 
-test("both searches cover all regions, including the islands and autonomous cities, within daily limits", async () => {
-  const planned = searches("ai", 6);
-  assert.deepEqual(new Set(planned.map((s) => regionOf(s.city))), new Set(Object.keys(REGIONS)));
-  const centres = new Set(planned.map((s) => [s.lat, s.lon].join(",")));
-  assert.equal(centres.size, 55);
-  const fromMeetup = [], fromLuma = [];
-  const found = await meetup.crawl({ json: async (url, headers, { variables: { filter } }) => {
-    fromMeetup.push([filter.lat, filter.lon].join(","));
-    return answer([meetupNode("one")]);
-  } });
-  assert.equal(found.length, 1, "overlapping searches give one event");
-  const listings = await luma.crawl({ json: async (url) => {
-    const params = new URL(url).searchParams;
-    if (params.has("latitude")) fromLuma.push([params.get("latitude"), params.get("longitude")].join(","));
-    return { entries: [lumaEntry("one")] };
-  } });
-  assert.equal(listings.length, 1);
-  for (const calls of [fromLuma, fromMeetup]) {
-    assert.deepEqual(new Set(calls), centres);
-    assert.equal(calls.length, 65);
-  }
+test("the big cities known by their middle cover every region, the islands and the autonomous cities included", () => {
+  assert.deepEqual(new Set(hubs.map((city) => regionOf(city))), new Set(Object.keys(REGIONS)));
+  assert.equal(new Set(hubs).size, 55);
 });
 
-test("Meetup uses venue before group and does not invent a city from the search centre", () => {
-  const foreign = { country: "pt", city: "Porto", timezone: "Europe/Lisbon" };
-  const events = meetup.found(answer([
-    meetupNode(1), meetupNode(2, { venue: foreign }), meetupNode(3, { group: foreign, venue: { country: "ES", city: "Tui" } }),
-    meetupNode(4, { group: { country: "PT", timezone: "Europe/Madrid" }, eventType: "ONLINE" }),
-    meetupNode(5, { group: { timezone: "Atlantic/Canary" }, eventType: "ONLINE" }),
-    meetupNode(6, { group: {} }), meetupNode(7, { group: { country: "es" }, feeSettings: { amount: 0 } }),
-    meetupNode(8, { status: "CANCELED" }),
-  ]), "Madrid");
-  assert.deepEqual(events.map((e) => [e.source_id, e.city, e.online, e.free]),
-    [[1, "Vigo", false, true], [3, "Tui", false, true], [5, null, true, true], [7, null, false, true]]);
-});
-
-test("a denial stops that endpoint and preserves the earlier page as a partial read", async () => {
-  const cursors = [];
-  const result = await meetup.crawl({ json: async (url, headers, { variables }) => {
-    cursors.push(variables.after);
-    if (variables.after) throw error(403);
-    return answer([meetupNode("first")], { hasNextPage: true, endCursor: "next" });
-  } });
-  assert.deepEqual(cursors, [null, "next"]);
-  assert.deepEqual(result.records.map((e) => e.source_id), ["first"]);
-  assert.match(result.warning, /403/);
+test("a denial stops that endpoint", async () => {
   let calls = 0;
   await assert.rejects(eventbrite.crawl({ text: async () => { calls++; throw error(405); } }), /405/);
   assert.equal(calls, 1);
@@ -98,7 +52,7 @@ test("only public active groups are seeds, official links in the last index are 
     { status: "active", urls: ["https://notmeetup.com/abc", "https://meetup.com/members/1", "https://luma.com/user/123"] },
   ];
   assert.deepEqual(communities.groups(directory), ["tech-vigo"]);
-  assert.deepEqual(calendars.slugs(directory), ["team"]);
+  assert.deepEqual(luma.slugs(directory), ["team"]);
   const visited = new Set();
   const previous = { events: [{ register_url: "https://www.meetup.com/es/new-tech/events/1/", also: ["https://notmeetup.com/private/"] },
     ...Array.from({ length: 60 }, (_, i) => ({ url: `https://meetup.com/group${i}/events/1/` }))] };
@@ -117,57 +71,6 @@ test("only public active groups are seeds, official links in the last index are 
   assert.deepEqual(result.map((e) => e.source_id), [1]);
   await communities.crawl(http, new Date("1970-01-02"), previous);
   assert.equal([...visited].filter((g) => /^group\d+$/.test(g)).length, 60, "rotation reaches the remaining groups");
-});
-
-test("Luma calendars follow community accounts and cursor pages even if the directory is down", async () => {
-  const queries = [];
-  const previous = {
-    events: [{ socials: { luma: "https://luma.com/team" }, url: "https://luma.com/event-id" }],
-    communities: [{ url: "https://group.test", socials: { luma: "https://luma.com/cached-group" } }],
-  };
-  const http = { json: async (url) => {
-    const { host, searchParams } = new URL(url);
-    if (host !== "api.lu.ma") throw error(503);
-    if (searchParams.has("url")) {
-      const slug = searchParams.get("url");
-      queries.push(slug);
-      if (slug !== "team") throw error(404);
-      return { kind: "calendar", data: { calendar: { api_id: "cal-1", name: "Team", slug } } };
-    }
-    if (searchParams.get("pagination_cursor") === "next&2") return { entries: [lumaEntry("two")] };
-    return { entries: [lumaEntry("one")], has_more: true, next_cursor: "next&2" };
-  } };
-  const result = await calendars.crawl(http, undefined, previous);
-  assert.match(result.warning, /directory/);
-  assert.deepEqual(result.records.map((e) => [e.source_id, e.socials.luma]), [["one", "https://luma.com/team"], ["two", "https://luma.com/team"]]);
-  assert.equal(queries.includes("event-id"), false);
-  assert.equal(queries.includes("cached-group"), true);
-});
-
-test("an explicit foreign country overrides a Spanish clock and private data stays out of Luma", () => {
-  const online = { location_type: "online", timezone: "Africa/Ceuta", geo_address_info: {} };
-  const events = luma.parse({ entries: [
-    lumaEntry("ceuta", online), lumaEntry("foreign", { ...online, geo_address_info: { country_code: "FR" } }),
-    lumaEntry("cancelled", { canceled_at: time }), lumaEntry("private", { visibility: "private" }),
-    lumaEntry("hidden", { geo_address_info: { country: "España", mode: "obfuscated", full_address: "hidden" }, coordinate: { latitude: 42, longitude: 1 } }),
-  ] });
-  assert.deepEqual(events.map((e) => [e.source_id, e.online, e.address, e.lat]), [["ceuta", true, null, null], ["hidden", false, null, null]]);
-  for (const calendar of [undefined, { name: "Personal" }, { name: "A person", is_personal: true }, { name: "Person", personal_user_api_id: "u" }]) {
-    const event = luma.record({ ...lumaEntry("public"), calendar, hosts: [{ name: "A person" }] });
-    assert.deepEqual([event.organizer, event.socials], [null, null]);
-  }
-});
-
-test("Luma stops at a rate limit and keeps the records already listed", async () => {
-  const calls = [];
-  const result = await luma.crawl({ json: async (url) => {
-    calls.push(url);
-    if (calls.length > 1) throw error(429);
-    return { entries: [lumaEntry("vague", { name: "Spring Gathering" })], has_more: true, next_cursor: "second" };
-  } });
-  assert.equal(calls.length, 2, "do not request detail pages after a rate limit");
-  assert.equal(result.records[0].source_id, "vague");
-  assert.match(result.warning, /429/);
 });
 
 const listing = (items) => `<script type="application/ld+json">${JSON.stringify({
@@ -215,6 +118,10 @@ test("Eventbrite joins local times by ID and follows pagination even for a short
     ["5", date + "T15:30:00+01:00", date + "T17:00:00+01:00"],
   ]);
   assert.equal(eventbrite.parse(listing([item(1)]) + "<script>window.__SERVER_DATA__ = {bad};</script>")[0].start, date);
+  const abroad = (timezone) => eventbrite.parse(listing([item(6)]) + `<script>window.__SERVER_DATA__ = ${JSON.stringify({ search_data: { events: {
+    pagination: { page_number: 1, page_count: 1 }, results: [detail(6, { timezone })] } } })};</script>`)[0];
+  assert.deepEqual([abroad("Europe/London").start, abroad("UTC").end], [date, date], "an event in Madrid on London's clock keeps only its day");
+  assert.equal(abroad("Europe/Paris").start, date + "T15:30:00+02:00");
 });
 
 test("Eventbrite keeps a confirmed multi-day range without inventing closing times", () => {
@@ -231,28 +138,8 @@ test("Eventbrite keeps a confirmed multi-day range without inventing closing tim
     assert.deepEqual(eventbrite.parse(listing([{ ...item, description }])), []);
 });
 
-test("Bevy tolerates a vendor outage without following next links off-site", async () => {
-  const hosts = new Set();
-  const result = await bevy.crawl({ json: async (url) => {
-    const host = new URL(url).hostname;
-    hosts.add(host);
-    if (host !== "gdg.community.dev") throw error(403);
-    return { links: { next: "https://elsewhere.test/next" }, results: [
-      { id: 8, title: "Java", url: "https://gdg.community.dev/x", start_date: time, chapter: { city: "UCAM Catholic University of Murcia", country: "ES" } },
-    ] };
-  } });
-  assert.equal(hosts.has("elsewhere.test"), false);
-  assert.ok(hosts.size > 1);
-  assert.equal(result.records[0].city, "Murcia");
-  assert.match(result.warning, /invalid next page/);
-});
-
 test("a changed feed or access-denied HTML is not a successful empty crawl", async () => {
-  assert.throws(() => meetup.found({ data: {} }), /missing search/);
   assert.throws(() => meetup.parse('<script id="__NEXT_DATA__">{}</script>'), /no group data/);
-  assert.throws(() => luma.parse({}), /missing entries/);
-  assert.throws(() => bevy.parse({}), /missing results/);
   assert.throws(() => eventbrite.parse("<html>challenge</html>"), /missing results/);
   assert.deepEqual(eventbrite.parse(listing([])), []);
-  await assert.rejects(calendars.crawl({ json: async () => ({}) }), /missing calendar/);
 });
