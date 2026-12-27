@@ -1,9 +1,5 @@
 # Sources
 
-The adapters in `lib/sources/` read public feeds and pages. X uses a separate optional
-login. When several sources list the same event, their order in `lib/sources/index.mjs`
-determines which one provides the primary link.
-
 | Source | What it reads |
 |---|---|
 | Sarao | open JSON feed of in-person AI meetups (CC BY 4.0), placed in their own town and not in the capital that lists them |
@@ -53,33 +49,4 @@ determines which one provides the primary link.
 | Telegram, more | five public channels that the directory does not list |
 | X (Twitter) | public announcement posts read by an optional dedicated account using `scripts/x-fetch.py` |
 
-To add a source, register a module in `lib/sources/index.mjs`. Its `crawl(http, now, previous)`
-function returns records or an object containing `records` and a `warning` for partial reads.
-Use `trusted: true` for curated listings such as TEDx or university hackathons. General
-listings go through the technology filter in `api/_events.js`.
-
-Sarao, HackBarna Digest, eventos.wiki and techconf.es publish under CC BY 4.0, and
-developers.events under CC BY-NC 4.0, which does not allow commercial use. Each of their
-events carries `credits` with the name and the link to show next to it, in the MCP, in
-`/api/events` and on the website. The MIT notices of confs.tech, ccfddl and venue-radar are
-in [data/NOTICES.md](../data/NOTICES.md).
-
-## Reading other sites
-
-Every request says `events-index-bot/1.0` and waits what each robots.txt asks for. A site
-that answers 401, 403 or 405 is not asked again in that run, and after seven days of it
-nobody asks until someone looks and writes the date in `lib/refusals.mjs`. That file also
-lists the sites that are never read because their terms or their robots.txt forbid it.
-
-`dev.events`, `globalgamejam.org` and `www.redseguridad.com` get one more try through the browser
-(`lib/camoufox.mjs`) when they refuse the plain client: Camoufox, a
-Firefox with a normal person's fingerprint, on when `ATS_CAMOUFOX` is 1. The
-`.github/actions/camoufox` step installs it on the runner, opens it once and sets the
-variable; where it does not open, the crawl reads as it does without it, and the host
-keeps failing like any other. It changes the fingerprint, not the address, and solves
-no captcha: a refusal stays one, never a sign the source closed. A host that needed
-the browser once reads there from the first request for the rest of the run. No other
-site opens it (`BROWSER_HOSTS` in `lib/http.mjs`).
-
-To stop reading Eventbrite, Luma, TED, ISMS Forum or DIM-EDU, add its name to `OFF` in
-`api/_reading.js`. Its events leave in the next refresh, except those that another source lists.
+The licences and credits are in [data/NOTICES.md](../data/NOTICES.md).
