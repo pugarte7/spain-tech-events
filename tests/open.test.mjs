@@ -86,6 +86,29 @@ test("a search opened as a page brings its cards for a chat that draws HTML, and
   assert.doesNotMatch(shortDeck(made.slice(2, 4), { total: 2, all: SITE }), /Ver los/);
 });
 
+test("only the chat of Claude reads how to see the cards inside it, and the rest of the page is the same", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => Response.json(index));
+  const chat = "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-User/1.0; +claude-user@anthropic.com)";
+  const others = ["Claude-User (claude-code/2.1.358; +https://support.anthropic.com/)", "Claude-User", "Mozilla/5.0 (compatible; ChatGPT-User/1.0; +https://openai.com/bot)", "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1", "Google"];
+  const dialog = /<a href="(https:\/\/claude\.ai\/customize\/connectors[^"]*)">/;
+  for (const [server, path] of [[mcp, "/mcp"], [events, "/api/events?q=evento&lugar=madrid"]]) {
+    const [plain, page] = await open(server, path);
+    // The page depends on who asks for it: no cache may keep it.
+    assert.equal(plain.headers.get("cache-control"), "private, no-store");
+    for (const agent of others) assert.equal((await open(server, path, { "user-agent": agent }))[1], page, agent);
+    const [, inClaude] = await open(server, path, { "user-agent": chat });
+    const url = new URL(dialog.exec(inClaude)[1].replaceAll("&#38;", "&"));
+    assert.deepEqual(Object.fromEntries(url.searchParams), { modal: "add-custom-connector", connectorName: "Spain Tech Events", connectorUrl: `${SITE}/mcp` });
+    // One paragraph more, about a chat without the tool that draws. Where there is one, the deck is what to show.
+    const lines = inClaude.split("\n").filter((line) => !dialog.test(line));
+    assert.equal(inClaude.split("\n").length - lines.length, 1);
+    assert.match(inClaude.split("\n").find((line) => dialog.test(line)), /sin show_widget.*¿Quieres|sin show_widget: ¿quieres/);
+    assert.equal(lines.join("\n").replace("Buscar funciona sin añadir ni instalar nada.", "Nadie tiene que añadir un conector a mano ni instalar nada."), page);
+  }
+  // With nothing found there are no cards to see.
+  assert.doesNotMatch((await open(events, "/api/events?q=nadaenabsoluto", { "user-agent": chat }))[1], dialog);
+});
+
 test("an agent with only the link reads how to sign up for the events the person picked", async (t) => {
   const asked = [];
   t.mock.method(globalThis, "fetch", async (url) => {

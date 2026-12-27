@@ -11,7 +11,7 @@
 // agent that only had the link offered to install it.
 import { createHash } from "node:crypto";
 import { PER_DECK, shortDeck } from "./_short.js";
-import { OFFER, STATUS, cardsUrl, price, when, where } from "./_show.js";
+import { OFFER, STATUS, cardsUrl, connectUrl, price, when, where } from "./_show.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const link = (url) => (/^https?:\/\//i.test(url) ? `<a href="${esc(url)}">${esc(url)}</a>` : esc(url));
@@ -84,7 +84,8 @@ const TEXT = {
     title: "Eventos tech en España",
     what: "Esta dirección es un servidor MCP. Busca meetups, conferencias, hackathons, talleres y comunidades de tecnología en España, leídos " +
       "cada día de las webs de quienes los organizan. Es gratis y no pide registro ni clave.",
-    ways: "Nadie tiene que añadir un conector a mano ni instalar nada. La persona pega este enlace y dice qué le interesa y dónde. El agente " +
+    free: "Nadie tiene que añadir un conector a mano ni instalar nada.",
+    ways: "La persona pega este enlace y dice qué le interesa y dónde. El agente " +
       "busca desde aquí, abriendo una dirección como una página o con un POST, y la apunta a los que elija: rellena la inscripción, se la enseña " +
       "y la envía cuando dice que sí. Los eventos se ven como tarjetas en el chat que dibuja HTML, y " +
       "como una lista corta, con el enlace a las tarjetas delante, en el que solo muestra texto.",
@@ -114,7 +115,8 @@ const TEXT = {
     title: "Tech events in Spain",
     what: "This address is an MCP server. It searches tech meetups, conferences, hackathons, workshops and communities in Spain, read every " +
       "day from the organisers' own pages. It is free and asks for no sign-up or key.",
-    ways: "Nobody has to add a connector by hand, and there is nothing to install. The person pastes this link and says what they like and " +
+    free: "Nobody has to add a connector by hand, and there is nothing to install.",
+    ways: "The person pastes this link and says what they like and " +
       "where. The agent searches from here, opening an address as a page or with a POST, and signs them up for the ones they pick: it fills in " +
       "the form, shows it to them and sends it when they say yes. The events show as cards in a chat that draws HTML, " +
       "and as a short list, after the link to the cards, in one that only shows text.",
@@ -163,7 +165,7 @@ function section(lang, origin, soon = "") {
   const call = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call",
     params: { name: "find_events", arguments: { query: "ia", city: "Madrid", series: "next", view: "summary", ...(english && { language: lang }) } } });
   return `<section lang="${lang}">
-${lang === "es" ? "" : `<h2>${t.title}</h2>\n<p>${t.what}</p>\n<p>${t.ways}</p>\n`}<h${lang === "es" ? 2 : 3}>${t.search}</h${lang === "es" ? 2 : 3}>
+${lang === "es" ? "" : `<h2>${t.title}</h2>\n<p>${t.what}</p>\n<p>${t.free} ${t.ways}</p>\n`}<h${lang === "es" ? 2 : 3}>${t.search}</h${lang === "es" ? 2 : 3}>
 <p>${t.searchText} ${month[lang]}:<br>
 ${link(eventsUrl(origin, { ...example, desde: month.desde, hasta: month.hasta, idioma: english && lang }))}</p>
 <p>${t.fieldsText}</p>
@@ -181,11 +183,21 @@ ${soon}<h3>${t.post}</h3>
 </section>`;
 }
 
-/** `events` are the next ones, when the index could be read. */
-export const guidePage = (origin, events = []) => page({ title: TEXT.es.title, index: true, script: COPY_JS, body: `<section>
+// Only the chat of Claude reads these two (claudeChat in api/_show.js). Its apps for phones draw no HTML,
+// and do draw the cards of a server the person has connected. Claude offers that, in one line, where it has
+// nothing to draw with, and not where it draws the deck: both have been measured, and so has the wording.
+// The condition names the tool, which Claude can check: with "a chat that draws no HTML" Sonnet drew less.
+// Told as a question to end the answer with, or with "nobody has to add a connector" beside it, no agent did.
+const CONNECT = (origin) => `
+<p>Un chat de Claude con show_widget dibuja la baraja y no necesita nada más. En uno sin show_widget, las tarjetas se ven dentro del chat si la persona conecta este servidor. Es opcional, gratis y sin registro, y le llega la búsqueda, no la conversación. Se le puede preguntar una vez, después de la lista: ¿Quieres ver las tarjetas aquí, en el chat? Claude le enseña la ventana para añadirlo y no añade nada sin su confirmación: ${link(connectUrl(origin))}</p>`;
+const CLOSE = (origin) => `<p>Y en un chat de Claude sin show_widget: ¿quieres ver las tarjetas aquí, en el chat? Es opcional, gratis y sin registro: se conecta Spain Tech Events en la ventana de Claude, que no añade nada sin tu confirmación. ${link(connectUrl(origin))}</p>
+`;
+
+/** `events` are the next ones, when the index could be read. `inClaude`: the chat of Claude asked for the page. */
+export const guidePage = (origin, events = [], inClaude = false) => page({ title: TEXT.es.title, index: true, script: COPY_JS, body: `<section>
 <h1>${TEXT.es.title}</h1>
 <p>${TEXT.es.what}</p>
-<p>${TEXT.es.ways}</p>
+<p>${inClaude ? "Buscar funciona sin añadir ni instalar nada." : TEXT.es.free} ${TEXT.es.ways}</p>${inClaude ? CONNECT(origin) : ""}
 <p>También puedes <a href="${esc(cardsUrl(origin))}">ver los eventos en tarjetas</a>.</p>
 <button class="copy" type="button" data-copy="${esc(origin)}/mcp"><code>${esc(origin.replace(/^https?:\/\//, ""))}/mcp</code><span aria-live="polite">Copiar</span></button>
 <script>${COPY_JS}</script>
@@ -212,8 +224,9 @@ const entry = (event, origin) => `<li><strong>${esc(event.title)}</strong> | ${[
 const sources = (events) => [...new Map(events.flatMap((e) => e.credits ?? []).map((c) => [c.name, c])).values()]
   .map((c) => `${esc(c.name)}, ${link(c.url)}${c.license ? ` (${esc(c.license)})` : ""}`).join("; ");
 
-/** `place` is what the place of the search was taken for, and `elsewhere` other places to look in. */
-export function eventsPage(origin, search, { events = [], total = 0, first = 1, note, next, asOf, cards, place, elsewhere = [] }) {
+/** `place` is what the place of the search was taken for, and `elsewhere` other places to look in. `inClaude`: the
+ * chat of Claude asked for the page. */
+export function eventsPage(origin, search, { events = [], total = 0, first = 1, note, next, asOf, cards, place, elsewhere = [], inClaude }) {
   const amount = `${many(total, "evento", "eventos")}, del más cercano al más lejano.`;
   const english = (address, words) => (search.idioma ? "" : `<p lang="en">For a person who writes in English, ${words} ${link(address(origin, { ...search, idioma: "en" }))}</p>\n`);
   const title = `Eventos tech${search.q ? ` de ${search.q}` : ""}${place || search.lugar ? `, ${place || search.lugar}` : " en España"}`;
@@ -229,7 +242,7 @@ ${english(cardsUrl, "the link to the cards is")}${next || first > 1 ? `<p>Aquí 
 ${events.map((e) => entry(e, origin)).join("\n")}
 </ol>
 <p>${total === 1 ? "¿Te interesa?" : "Dime los números de los que te interesen."} ${OFFER}</p>
-<h2>Apuntarse</h2>
+${inClaude ? CLOSE(origin) : ""}<h2>Apuntarse</h2>
 <p>La persona se apunta desde el chat: guarda los que le gustan y pulsa «Apúntame», o dice sus números en la lista. Su agente rellena cada formulario con lo que ya sabe de ella y le pregunta solo lo que falte. Nada se envía hasta que lo ha visto entero y ha dicho que sí. También vale un agente que solo lee páginas: le da el enlace con las respuestas ya preparadas, y ella pulsa el botón. Lo que pide cada inscripción está en su enlace de «Apuntarse».</p>` : ""}
 <h2>Seguir</h2>
 <ul>
