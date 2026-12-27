@@ -55,10 +55,8 @@ export function origin(headers) {
   };
 }
 
-// The cards of a chat send their own steps (_cards/chat.js), with the same public
-// token and only in production.
-export const appToken = ON ? TOKEN : "";
-export const APP_HOST = HOST;
+// Whether the cards of a chat send their steps (_steps.js).
+export const COUNTING = ON;
 
 // An event as the capture API takes it; distinct_id defaults to a fresh id.
 export const event = (name, properties, distinctId = uuidv7()) => ({

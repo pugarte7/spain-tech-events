@@ -7,6 +7,7 @@ import vm from "node:vm";
 import { TOPIC_NAMES, TYPE_NAMES } from "../api/_events.js";
 import { APP_URI, appHtml } from "../api/_events_app.js";
 import { cardsLink, showsCards } from "../api/_show.js";
+import { cardStep } from "../api/_steps.js";
 import eventsApi from "../api/events.js";
 import server, { handle, sessionOf } from "../api/mcp.js";
 
@@ -292,7 +293,7 @@ test("an event's calendar file opens on a phone and names nobody else's event", 
   for (const id of ["ffffffffff", "zz", ""]) assert.equal((await get(id)).status, 404);
 });
 
-test("the calendar file is counted once, and the cards of a chat reach only the counter", async (t) => {
+test("the calendar file is counted once, and the cards of a chat reach only this site", async (t) => {
   const run = (code) => new Promise((done, fail) => execFile(process.execPath, ["--input-type=module", "-e", code],
     { env: { ...process.env, STE_ENV: "production", POSTHOG_PROJECT_TOKEN: "phc_test" } }, (error, out) => (error ? fail(error) : done(JSON.parse(out)))));
   const seen = await run(`
@@ -303,8 +304,38 @@ test("the calendar file is counted once, and the cards of a chat reach only the 
     await get("ab00000001&dnt=1");
     await events.fetch(new Request("https://spaintechevents.com/api/events?formato=json&dnt=1"));
     const states = [(await get("ab00000001")).status, (await get("ab00000001", "HEAD")).status, (await get("ffffffffff")).status];
-    console.log(JSON.stringify({ states, sent: sent.map((e) => [e.event, e.properties.event_id, e.properties.$mcp_server_name]),
-      reach: appResource._meta.ui.csp.connectDomains, token: appHtml().includes('token = "phc_test"') }));`);
-  assert.deepEqual(seen, { states: [200, 200, 404], sent: [["calendar_added", "ab00000001", "spain-tech-events"]], reach: ["https://eu.i.posthog.com"], token: true });
-  assert.match(appHtml(), /token = ""/, "outside production the view counts nothing");
+    const step = async (body, headers = {}) => (await events.fetch(new Request("https://spaintechevents.com/api/events", { method: "POST", headers, body: JSON.stringify(body) }))).status;
+    const saved = { view: "view_7", step: "saved", event_type: "talk" };
+    states.push(await step(saved, { "user-agent": "Mozilla/5.0", "x-forwarded-for": "203.0.113.9", "cloudfront-viewer-country": "ES" }),
+      await step({ ...saved, step: "asked", event_id: "ab00000001" }, { "x-ste-internal": "1" }),
+      await step(saved, { "sec-gpc": "1" }), await step({ ...saved, step: "other" }));
+    console.log(JSON.stringify({ states, sent: sent.map(({ timestamp, ...e }) => (e.event === "card_step" ? e : [e.event, e.properties.event_id, e.properties.$mcp_server_name])),
+      reach: appResource._meta.ui.csp.connectDomains, view: /steps = "([^"]*)"/.exec(appHtml())[1], posthog: /posthog|phc_/.test(appHtml()) }));`);
+  const step = (step, more) => ({ event: "card_step", distinct_id: "view_7", properties: { step, surface: "chat", $mcp_server_name: "spain-tech-events", event_type: "talk", ...more,
+    $geoip_disable: true, $process_person_profile: false } });
+  assert.deepEqual(seen, { states: [200, 200, 404, 204, 204, 204, 400], sent: [["calendar_added", "ab00000001", "spain-tech-events"], step("saved"), step("asked", { event_id: "ab00000001", internal: true })],
+    reach: ["https://spaintechevents.com"], view: "https://spaintechevents.com/api/events", posthog: false });
+  assert.match(appHtml(), /steps = ""/, "outside production the view counts nothing");
+});
+
+test("only a step of the cards goes on from its address, and what the view sends is one", () => {
+  const good = { view: "view_4294967295", step: "page", event_type: "course", event_id: "ab00000001" };
+  assert.equal(cardStep(JSON.stringify(good)).properties.event_id, "ab00000001");
+  for (const bad of [{ ...good, email: "a@b.c" }, { ...good, view: "ana" }, { ...good, view: ["view_1"] }, { ...good, step: "toString" }, { ...good, step: undefined }, { ...good, event_type: "party" },
+    { ...good, event_id: "x" }, { ...good, event_id: undefined }, { ...good, step: "saved" }, [good], null, 1, "saved", {}]) assert.equal(cardStep(JSON.stringify(bad)), null, JSON.stringify(bad));
+  for (const bad of ["", "{", JSON.stringify(good) + " ".repeat(200)]) assert.equal(cardStep(bad), null);
+
+  const posts = [];
+  const count = (signal) => vm.runInNewContext(`const root = { hasAttribute: () => false }, $ = () => ({}); let host = {}, context = {}; const privacyQuery = () => "${signal}";
+    ${readFileSync("api/_cards/chat.js", "utf8").replace("__STEPS_URL__", "https://spaintechevents.com/api/events").replace("function connect() {", "globalThis.count = count; function connect() {")}; globalThis.count`,
+    { crypto, URL, Promise, setTimeout: () => 0, clearTimeout, navigator: {}, ResizeObserver: class { observe() {} disconnect() {} }, addEventListener() {}, window: { parent: { postMessage() {} } },
+      fetch: async (url, options) => { posts.push([url, options]); } });
+  count("&dnt=1")("saved", { event_type: "talk" });
+  assert.equal(posts.length, 0, "a browser that asks not to be tracked sends nothing");
+  count("")("signup", { event_type: "hackathon", event_id: "ab00000001" });
+  const [[url, { method, mode, credentials, body }]] = posts;
+  assert.deepEqual([url, method, mode, credentials], ["https://spaintechevents.com/api/events", "POST", "no-cors", "omit"]);
+  const { distinct_id, properties } = cardStep(body);
+  assert.match(distinct_id, /^view_\d+$/);
+  assert.deepEqual([properties.step, properties.event_type, properties.event_id], ["signup", "hackathon", "ab00000001"]);
 });
