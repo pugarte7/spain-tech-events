@@ -6,24 +6,25 @@ agent fills in each form with what it knows of you, shows it to you and sends it
 say yes. The server requires no account or API key.
 
 Paste `https://spaintechevents.com/mcp` into your agent's chat and ask. There is
-nothing to install and no connector to add. Opened as a page, the link tells any agent
-how to search, and `/api/events?q=ia&lugar=madrid` gives a search as text.
+nothing to install and no connector to add first. Opened as a page, the link tells any agent
+how to search, and `/api/events?q=ia&lugar=madrid` gives a search as text. Under the events, the
+agent can ask once whether you want Spain Tech Events added to it, and does that itself if you say yes
+(`api/_add.js`).
 
 The events come in the way each chat can show them:
 
 - Chats that draw MCP Apps and have the server open `find_events` as cards.
 - An agent with a tool that draws HTML in the conversation, such as Claude's `show_widget`,
-  gets the same deck as a few lines of HTML, even when it only has the link (`api/_drawn.js`). One that
-  can only open pages gets a plainer deck, whole and short enough to copy (`api/_short.js`).
-  Where scripts from other sites are blocked, as in Antigravity, `formato=html` gives it as one file.
+  gets a plainer deck, whole and short enough to copy, even when it only has the link (`api/_short.js`).
+  It loads nothing from outside. For a chat that shows the files its agent saves, as Antigravity does,
+  `formato=html` gives the full deck as one file (`api/_drawn.js`).
 - An agent that draws nothing but has a browser panel or a shell, such as Codex or Claude Code in a
   terminal, opens the same events as cards on the site, such as `/tarjetas/?q=ia&lugar=madrid`.
 - Any other chat gets a short numbered text that starts with that link.
 
-`api/_show.js` says all of this in the answer, and the agent uses what its own tools allow. `api/_events_app.html`
-and the pieces in `api/_cards/` make the one deck behind them all: the view in the chat, the page,
-and the one that `api/_cards/widget.js` loads from this repository through jsDelivr, at the
-deployed commit. `combo.js` and `combo.css` hold the effect of each choice and nothing else, so
+`api/_show.js` says in the answer what each of these is, and the agent uses what its own tools allow. `api/_events_app.html`
+and the pieces in `api/_cards/` make the full deck: the view in the chat, the page and the file.
+`combo.js` and `combo.css` hold the effect of each choice and nothing else, so
 another one can take their place.
 
 The person saves events with a swipe and presses "Apúntame a estos". The view sends the chat
@@ -36,7 +37,7 @@ for each client, and agents find it through
 [`.well-known/skills/index.json`](https://spaintechevents.com/.well-known/skills/index.json).
 
     codex mcp add spain-tech-events --url https://spaintechevents.com/mcp
-    claude mcp add --transport http spain-tech-events https://spaintechevents.com/mcp
+    claude mcp add --transport http --scope user spain-tech-events https://spaintechevents.com/mcp
 
 Try asking “Find three hackathons in Spain and tell me how to sign up.”
 See the [four tools](#tools) or [read the coverage report in Spanish](docs/cobertura-mcp-2026-12-21.md).

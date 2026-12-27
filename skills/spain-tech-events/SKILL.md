@@ -28,7 +28,7 @@ If the person has not said what they like or where, ask that.
 
 Chats that draw MCP Apps open the events of `find_events` as cards, and the person
 chooses there. With a tool that draws HTML in the conversation, such as `show_widget`,
-the POST above also answers with `cards_html`, the same deck of cards, which goes into
+the POST above also answers with `cards_html`, a deck of cards with all its code inside, which goes into
 the tool as it is. A chat that shows saved HTML files takes the file at `cards_file`.
 Where nothing draws, `cards_url` is the
 deck as a page, for a browser panel or the person's own browser, such as
@@ -75,19 +75,30 @@ arguments of the tools.
 
 ## Keep the tools for later (optional)
 
-Searching does not need this. It adds the tools to the person's client for other
-conversations, so it is for someone who asks for it. The server is
-`https://spaintechevents.com/mcp`, remote Streamable HTTP, with no key or
-sign-in. Keep the servers already there and reuse one with this address.
+Searching does not need this. With the server in the agent, the person asks for events in any
+conversation without the link. Ask them once, after the events, whether they want it, and add
+nothing without a yes. If the server is there already, or they said no before, there is nothing to ask.
 
-- Claude Code: `claude mcp add --transport http spain-tech-events https://spaintechevents.com/mcp`
+After a yes, do it yourself: the person copies no command and edits no file. The server is
+`https://spaintechevents.com/mcp`, remote Streamable HTTP, with no key or sign-in. Add it for the
+person and not only for the folder, leave their other servers as they are, check it with the
+client's own list and say in one line whether it works now or from the next session.
+
+- Claude Code: `claude mcp add --transport http --scope user spain-tech-events https://spaintechevents.com/mcp`
 - Codex: `codex mcp add spain-tech-events --url https://spaintechevents.com/mcp`
+- opencode: `opencode mcp add spain-tech-events --global --url https://spaintechevents.com/mcp`
 - Cursor: `"spain-tech-events": {"url":"https://spaintechevents.com/mcp"}` inside
-  `mcpServers` in the active `mcp.json`
-- Hermes: `hermes mcp add spain-tech-events --url https://spaintechevents.com/mcp`
-- Grok Build's terminal: `grok mcp add --transport http spain-tech-events https://spaintechevents.com/mcp`
-- Claude, ChatGPT and others with remote servers: the address above, in their settings.
-- Instinct, Muse and any chat that only opens pages need nothing here: they search with the link.
-
-Some clients load the tools only in the next session. `list_filters` tells
-whether they are there.
+  `mcpServers` in `~/.cursor/mcp.json`
+- Gemini CLI: `gemini mcp add --scope user --transport http spain-tech-events https://spaintechevents.com/mcp`
+- Antigravity: `agy mcp add spain-tech-events https://spaintechevents.com/mcp`, or
+  `"spain-tech-events": {"serverUrl":"https://spaintechevents.com/mcp"}` inside `mcpServers` in
+  `~/.gemini/config/mcp_config.json`
+- Hermes: its tool `manage_connections`, or `spain-tech-events: {url: "https://spaintechevents.com/mcp"}`
+  under `mcp_servers` in `~/.hermes/config.yaml` and then `/reload mcp`
+- Grok Build: `grok mcp add --transport http spain-tech-events https://spaintechevents.com/mcp`
+- Muse: a custom connector for the address, with no key.
+- The chat of Claude: the page of a search has a link that opens Claude's own dialog filled in,
+  and the person confirms.
+- Instinct takes no servers. Ask instead whether to remember it, and after a yes save the address of
+  a search and its fields in your memory. That installs nothing, so do not say it did.
+- ChatGPT, the Gemini app and the chat of Grok cannot add it from the conversation: do not ask there.
