@@ -17,6 +17,7 @@
 // save it, a computer downloads it.
 import { analytics, countOpened, internalRequest, load, respond } from "./mcp.js";
 import { agentOf } from "./_add.js";
+import { opener } from "./_callers.js";
 import { DRAWN_MAX, drawnFile } from "./_drawn.js";
 import { eventsPage, eventsUrl, questionsPage, signupPage } from "./_open.js";
 import { resolve } from "./_places.js";
@@ -106,10 +107,12 @@ export default {
       return new Response(step ? null : "This address is for GET. A POST takes one step of the cards and nothing else.\n",
         { status: step ? 204 : 400, headers: { "Cache-Control": "no-store" } });
     }
-    const count = async (msg, body) => {
+    const count = async (msg, body, who) => {
       if (privateVisit) return;
-      try { await capture(analytics(Object.fromEntries(request.headers), msg, body, started)); } catch (e) { console.error(e); }
+      try { await capture(analytics(Object.fromEntries(request.headers), msg, body, started, null, who)); } catch (e) { console.error(e); }
     };
+    // Who is behind a page of text, never behind the cards, which a person opens (_callers.js).
+    const agent = () => opener(Object.fromEntries(request.headers));
     // `private`, as the page: CloudFront's key leaves the query out.
     const cards = (answer, status = 200) => Response.json(answer, { status, headers: { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" } });
     const forCards = url.searchParams.get("formato") === "json", asFile = url.searchParams.get("formato") === "html", dated = url.searchParams.get("calendario"),
@@ -151,7 +154,7 @@ export default {
       if (picked !== null) {
         const { msg, body, gone, forms } = await signups(index, picked.slice(0, 11 * IDS_MAX));
         const reply = signupPage(url.origin, forms, { gone, note: forms.length || gone ? "" : "Falta el id de un evento. Está en la dirección de «Apuntarse» de cada evento de una búsqueda." });
-        if (msg.length) await count(msg, body);
+        if (msg.length) await count(msg, body, agent());
         return reply;
       }
       const asked = argumentsOf(search);
@@ -170,7 +173,7 @@ export default {
       const reply = eventsPage(url.origin, search, { place: searchRead(understood.filter((u) => u.field !== "query")), elsewhere: elsewhere.map(([name, lugar]) => [name, { ...search, ...(!asked.region && !asked.city && { q: "" }), ciudad: "", lugar }]),
         events, total: found?.total || near.length, first: offset + 1, note, asOf: asDay(found?.generated_at), cards: cardsUrl(url.origin, search), agent: asksToAdd,
         next: found?.next_offset && eventsUrl(url.origin, { ...search, salto: String(found.next_offset) }) });
-      await count(msg, body);
+      await count(msg, body, agent());
       return reply;
     } catch (e) {
       console.error(e);

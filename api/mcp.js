@@ -25,6 +25,7 @@ import { SIZES, TOPIC_NAMES, TYPE_NAMES, mirrorText, norm } from "./_events.js";
 import { DRAWN_MAX } from "./_drawn.js";
 import { PER_DECK, shortDeck } from "./_short.js";
 import { AGENTS, addServer, agentOf } from "./_add.js";
+import { caller, opener } from "./_callers.js";
 import { UI, batchUrl, byHand, claudeChat, cardsLink, fileUrl, langOf, missedPlace, showText, showsCards, textMessage } from "./_show.js";
 import { CFP_FILTERS, EVENT_DEFAULT, EVENT_ID, EVENT_MAX, FULL_EVENT_MAX, GROUP_FORMATS, SITE, QueryError, blank, clock, eventDetails,
   eventId, findCommunities, findEvents, freshness, isUpcoming, listFilters, listed, matchesId, shown } from "./_discovery.js";
@@ -563,8 +564,9 @@ export const internalRequest = (headers) => Boolean(String(headers["x-ste-intern
   INTERNAL_AGENTS.test(String(headers["user-agent"] ?? ""));
 
 // What PostHog's MCP Analytics reads, one event per handshake, tool list and call
-// of a known tool. The arguments are filters and event ids, never personal.
-export function analytics(headers, msg, out, started, sessionId = null) {
+// of a known tool. The arguments are filters and event ids, never personal. `who` is
+// what a call says of the person behind it (_callers.js).
+export function analytics(headers, msg, out, started, sessionId = null, who = {}) {
   const messages = Array.isArray(msg) ? msg : [msg];
   const replies = new Map((Array.isArray(out) ? out : [out]).filter(isObject).map((r) => [r.id, r]));
   const session = `ses_${sessionId ?? uuidv7()}`;
@@ -601,7 +603,7 @@ export function analytics(headers, msg, out, started, sessionId = null) {
       try { measured = result && TOOLS[params.name].measure ? TOOLS[params.name].measure(result) : {}; }
       catch (e) { console.error(e); }
       events.push(event("$mcp_tool_call", {
-        ...common, $mcp_tool_name: params.name, $mcp_resource_name: params.name,
+        ...common, ...who, $mcp_tool_name: params.name, $mcp_resource_name: params.name,
         $mcp_tool_description: defined.description,
         $mcp_is_error: failed, $mcp_duration_ms: duration,
         $mcp_error_type: failed ? (answered?.result?.isError ? kind ?? "validation" : "internal") : undefined,
@@ -670,7 +672,7 @@ export async function countOpened(name, request, about = {}) {
 }
 
 async function opened(request, url) {
-  await countOpened("link_opened", request);
+  await countOpened("link_opened", request, opener(Object.fromEntries(request.headers)));
   // The next events are worth a moment, not a wait: without them the page still tells how to search.
   const index = await Promise.race([load(url), new Promise((done) => { setTimeout(done, 2000).unref?.(); })]).catch(() => null);
   return guidePage(url.origin, index ? findEvents(index, { series: "next", limit: "6" }).events : [], claudeChat(request.headers.get("user-agent")));
@@ -692,13 +694,13 @@ export default {
     const started = Date.now();
     try {
       const headers = Object.fromEntries(request.headers);
-      const session = sessionOf(headers, msg);
+      const session = sessionOf(headers, msg), bare = byHand(headers, session.id);
       let index;
       const [status, body] = await reply(null, headers, msg,
         { getIndex: () => (index ??= load(url)), forms: false, origin: url.origin, cards: session.cards, headers, agent: session.agent,
-          bare: byHand(headers, session.id) });
+          bare });
       let events = [];
-      try { events = analytics(headers, msg, body, started, session.id); } catch (e) { console.error(e); }
+      try { events = analytics(headers, msg, body, started, session.id, caller(bare ? "link" : "connector", headers, msg)); } catch (e) { console.error(e); }
       await capture(events);
       return json(body, status, session.minted && status === 200 ? { "Mcp-Session-Id": session.header } : {});
     } catch (e) {

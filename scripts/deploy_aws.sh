@@ -37,11 +37,24 @@ invalidation=$(aws cloudfront create-invalidation --distribution-id "$AWS_DISTRI
   --query Invalidation.Id --output text)
 aws cloudfront wait invalidation-completed --distribution-id "$AWS_DISTRIBUTION" --id "$invalidation"
 
+# The keys that count users live only in the function's package (api/_callers.js),
+# so they go from the one in use to the next. The first time there are none. If
+# the package cannot be read the deploy stops here, with the function and its
+# keys as they were. The log is public: nothing here may print a key.
+keys=$(mktemp -d)
+trap 'rm -rf "$keys" "${zip:-}"' EXIT
+package=$(aws lambda get-function --function-name ste-web --query Code.Location --output text)
+curl -fsS --retry 3 -o "$keys/in-use.zip" "$package"
+unzip -tqq "$keys/in-use.zip" > /dev/null
+unzip -p "$keys/in-use.zip" caller-keys.json > "$keys/in-use.json" 2> /dev/null || test ! -s "$keys/in-use.json"
+node scripts/caller-keys.mjs "$keys/in-use.json" > "$keys/caller-keys.json"
+
 # The files as they are in the repository, so handler.mjs finds api/ where it
 # imports it from. package.json says they are modules.
 zip="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/ste-function.zip"
 rm -f "$zip"
 zip -qr "$zip" api web/fonts web/calendar.js data/municipalities.json data/places.json ops/aws/handler.mjs package.json
+zip -qj "$zip" "$keys/caller-keys.json"
 aws lambda update-function-code --function-name ste-web --zip-file "fileb://$zip" --query CodeSha256 --output text > /dev/null
 aws lambda wait function-updated-v2 --function-name ste-web
 echo "Deployed: site uploaded, edge invalidated, function updated."

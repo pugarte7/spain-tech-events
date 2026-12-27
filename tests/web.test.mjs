@@ -293,6 +293,7 @@ test("the privacy page is in both languages, linked from every page, and true to
     assert.doesNotMatch(html, /mailto:|[\w.+-]+@[\w.-]+\.[a-z]+/i);
     assert.equal(html.match(/<h1>/g).length, 1);
     assert.match(html, /doce meses|twelve months/, "Claude's directory asks how long the data is kept");
+    assert.match(html, /clave cambia cada cuatro semanas|key changes every four weeks/, "what api/_callers.js does");
   }
   assert.equal(es.match(/<h2>/g).length, en.match(/<h2>/g).length);
   const count = readFileSync(join(output, "count.js"), "utf8");
