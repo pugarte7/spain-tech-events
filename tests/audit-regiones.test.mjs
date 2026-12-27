@@ -63,6 +63,9 @@ test("Catalan calendars: ACCIÓ, Clúster Digital, Canòdrom and TIC Salut", asy
   assert.deepEqual((await listed("canodrom.barcelona")).map(brief), [["2027-01-30T10:00:00+01:00", "2027-01-30T14:00:00+01:00", "Barcelona"]]);
   const { detail } = site("canodrom.barcelona");
   assert.deepEqual(detail('<form id="session_new_user">'), { url:"https://canodrom.barcelona/es/agenda" }, "a page for members only");
+  const meeting = '<script type="application/ld+json">{"@type":"Event","startDate":"2027-03-23T18:00:00+01:00","endDate":"2027-03-23T19:30:00+01:00"}</script>';
+  assert.deepEqual(detail(meeting, { start:"2027-02-09T18:00:00+01:00" }), { url:"https://canodrom.barcelona/es/agenda" }, "the same workshop on another day");
+  assert.deepEqual(detail(meeting, { start:"2027-03-23T18:00:00+01:00" }), {});
   assert.deepEqual(detail("<h1>Comfy</h1>"), {});
   assert.deepEqual((await listed("ticsalutsocial.cat")).map(brief), [["2027-01-21", "2027-01-21", "Barcelona"], ["2027-06-08", "2027-06-08", "Barcelona"]]);
 });

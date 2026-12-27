@@ -109,7 +109,7 @@ const GENERIC_TECH = /\b(tech(?!no\b|ni[cq])\w*|\w+tech|digital twins?|it|ti|tic
 const NOT_TECH = new RegExp("\\b(" + [
   // Parties, sport and hobbies
   "dj", "tardeo", "tech house", "techno", "speed dating", "(?:coffee|heartbeat) run", "run(?:ning)? club", "social run", "drinks club", "spy soiree", "cuffing", "pitch your friend", "after dark", "casino night", "poker", "nye", "nochevieja", "ice barcelona", "exposicion(?=:)",
-  "yoga", "tantra", "wine", "vino", "experiencia culinaria", "manualidades", "conocer (?:gente|en buen plan)", "language exchange", "intercambio de idiomas", "the unity reunion",
+  "yoga", "tantra", "somatic", "wine", "vino", "experiencia culinaria", "manualidades", "conocer (?:gente|en buen plan)", "language exchange", "intercambio de idiomas", "the unity reunion",
   "club de (?:videojuegos|lectura|cine|debate)", "(?:camaras? )?fotografic\\w+", "fotografia",
   // Money and general business
   "inversores sma", "property deal network", "forinvest", "(?:antes de|como|donde|para) invertir", "capital markets", "mercados? de capitales", "subvenciones", "(?:tus|sus|las) finanzas", "finanzas personales", "commercial effectiveness",

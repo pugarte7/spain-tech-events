@@ -124,9 +124,9 @@ test("what a calendar no longer lists leaves that day, unless a calendar could n
 
 test("events that only a person's calendar has are reviewed by hand and keep their id", async () => {
   const mine = reviewed.filter((e) => e.source === "luma");
-  assert.equal(mine.length, 5);
+  assert.equal(mine.length, 6);
   const { events } = await build({ now: new Date("2026-12-27T12:00:00+01:00"), directory: [], sources: { reviewed: { crawl: () => mine.map((e) => ({ ...e, trusted: true })) } } });
-  assert.deepEqual(events.map((e) => [e.id, e.city, e.organizer]), [["2e17e85e5a", "Oviedo", null], ["297e5db304", "Barcelona", null], ["9a0f92afad", "Málaga", "Costa del Tech by FJX"], ["39958b56d4", "Madrid", null], ["13ef2742f8", "La Orotava", null]]);
+  assert.deepEqual(events.map((e) => [e.id, e.city, e.organizer]), [["2e17e85e5a", "Oviedo", null], ["297e5db304", "Barcelona", null], ["02b4396638", "Málaga", "Startup Oasis"], ["9a0f92afad", "Málaga", "Costa del Tech by FJX"], ["39958b56d4", "Madrid", null], ["13ef2742f8", "La Orotava", null]]);
 });
 
 test("Exponential's page gives the event without its guests and without asking Luma", async () => {
