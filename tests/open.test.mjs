@@ -5,7 +5,8 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { TYPE_NAMES } from "../api/_events.js";
-import { KINDS, inlineCards } from "../api/_inline.js";
+import { KINDS } from "../api/_inline.js";
+import { shortDeck } from "../api/_short.js";
 import events from "../api/events.js";
 import mcp from "../api/mcp.js";
 import { llms } from "../scripts/discovery.mjs";
@@ -71,18 +72,18 @@ test("a search opened as a page has whole answers, one line each, and links the 
 test("a search opened as a page brings its cards for a chat that draws HTML, and the link to them ahead of the list", async (t) => {
   t.mock.method(globalThis, "fetch", async () => Response.json(index));
   const [, html] = await open(events, "/api/events?q=evento&lugar=madrid");
-  const [deck, piece] = [...html.split("<h2>En tarjetas</h2>")[1].matchAll(/<pre><code>([^]*?)<\/code><\/pre>/g)]
-    .map(([, code]) => code.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)));
-  // Without the commit of a deploy there is no address to load the deck from: tests/drawn.test.mjs has it.
-  assert.equal(deck.split("\n")[0], piece.split("\n")[0]);
-  assert.match(piece, /^<style>[^]*<div class="ste">\n(?:<a [^\n]*<\/a>\n){9}<\/div>$/, "eight events and the way to all of them");
-  assert.match(piece, /<a href="https:\/\/spaintechevents\.com\/tarjetas\/\?q=evento&amp;lugar=madrid"[^>]*><i>32 eventos<\/i><b>Verlos todos<\/b><\/a>\n<\/div>$/);
-  assert.match(piece, /<a href="https:\/\/example\.com\/1\/apuntarse"[^>]*><i>2\. Meetup<\/i><b>Evento 1 &lt;script&gt;x&lt;\/script&gt;<\/b><span>[^<]*18:00<\/span><span>Madrid<\/span><em>Gratis, con lista de espera<\/em>/);
-  // An agent copies it word by word into a chat: short, with nothing to run and nothing to load.
-  assert.ok(piece.length < 6000, `${piece.length} letters`);
-  assert.doesNotMatch(piece, /<script|javascript:|url\(|@import|<(?:img|link|iframe)/i);
+  const piece = /<pre><code>([^]*?)<\/code><\/pre>/.exec(html)[1].replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n));
+  // The piece comes before the list and before how to sign up: after them, agents drew cards of their own.
+  assert.ok(html.indexOf("<pre>") < html.indexOf("<ol start") && html.indexOf("<pre>") < html.indexOf("<h2>Apuntarse</h2>"));
+  assert.match(html, /Lleva los 10 primeros eventos y el enlace a los 32, de uno en uno/);
+  assert.match(piece, /^<style>[^]*<div class="ste">\n(?:<article [^\n]*<\/article>\n){10}<nav hidden>[^\n]*<\/nav>\n<p><a href="https:\/\/spaintechevents\.com\/tarjetas\/\?q=evento&amp;lugar=madrid"[^>]*>Ver los 32<\/a><\/p>\n<\/div>\n<script>[^]*<\/script>$/);
+  assert.match(piece, /<article id="aaaaaaaa01"[^>]*><header><b>Meetup<\/b><h3>Evento 1 ‹script›x‹\/script›<\/h3><\/header><p><b>[^<]*18:00<\/b><br>Madrid<\/p><p>Gratis, con lista de espera · <a href="https:\/\/example\.com\/1\/apuntarse"/);
+  // An agent copies it word by word into a chat, and runs only what it can read: short, and with nothing to load.
+  assert.ok(piece.length < 6500, `${piece.length} letters`);
+  assert.doesNotMatch(piece, /<script\s|javascript:|url\(|@import|fetch\(|import\(|innerHTML|<(?:img|link|iframe)/i);
+  assert.doesNotMatch(html, /jsdelivr/);
   assert.ok(html.indexOf(`>${SITE}/tarjetas/?q=evento`) < html.indexOf("<ol start"));
-  assert.doesNotMatch(inlineCards(made.slice(2, 4), { total: 2, all: "" }), /Verlos todos/);
+  assert.doesNotMatch(shortDeck(made.slice(2, 4), { total: 2, all: SITE }), /Ver los/);
 });
 
 test("an agent with only the link reads how to sign up for the events the person picked", async (t) => {

@@ -14,7 +14,7 @@
 // With calendario=ID it gives that event as a calendar file: a phone offers to
 // save it, a computer downloads it.
 import { analytics, countOpened, load, respond } from "./mcp.js";
-import { DRAWN_MAX, drawnCards, drawnFile } from "./_drawn.js";
+import { DRAWN_MAX, drawnFile } from "./_drawn.js";
 import { eventsPage, eventsUrl, signupPage } from "./_open.js";
 import { resolve } from "./_places.js";
 import { batchUrl, cardsUrl, langOf, missedPlace, searchRead } from "./_show.js";
@@ -150,11 +150,8 @@ export default {
         : NOT_A_PLACE[reason] ?? "Esta búsqueda no es válida. En q vale un tema o una tecnología, y en lugar una ciudad o una comunidad autónoma de España.";
       const elsewhere = near.length ? [] : found ? nearest.map((t) => [`${t.city}, a ${t.distance_km} km`, t.city]) : places.map((name) => [name, name]);
       const events = found?.events?.length ? found.events : near;
-      // The deck holds more than a page of the list.
-      const deck = () => drawnCards(index, near.length ? near : findEvents(index, { ...asked, view: "summary", limit: String(DRAWN_MAX), offset: String(offset) }).events,
-        { total: found.total || near.length, url: cardsUrl(url.origin, search), near: near.length > 0, missed, read, lang: search.idioma });
       const reply = eventsPage(url.origin, search, { place: searchRead(understood.filter((u) => u.field !== "query")), elsewhere: elsewhere.map(([name, lugar]) => [name, { ...search, ...(!asked.region && !asked.city && { q: "" }), ciudad: "", lugar }]),
-        events, total: found?.total || near.length, first: offset + 1, note, asOf: asDay(found?.generated_at), cards: cardsUrl(url.origin, search), deck: events.length ? deck() : null,
+        events, total: found?.total || near.length, first: offset + 1, note, asOf: asDay(found?.generated_at), cards: cardsUrl(url.origin, search),
         next: found?.next_offset && eventsUrl(url.origin, { ...search, salto: String(found.next_offset) }) });
       await count(msg, body);
       return reply;
