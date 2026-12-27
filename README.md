@@ -16,10 +16,4 @@ then ask for what you want.
 
 it fills in each form and sends it only when you say yes. free, with no account.
 
-## sources
-
-[public calendars, communities and organisers’ own pages](docs/sources.md), read every day. see the [credits and licences](data/NOTICES.md).
-
-<br>
-
-<p align="center"><a href="docs/developers.md">for developers</a> &nbsp;·&nbsp; <a href="https://github.com/pugarte7/spain-tech-events/issues">report a problem</a> &nbsp;·&nbsp; <a href="https://spaintechevents.com/en/privacy/">privacy</a></p>
+<p align="center"><sub><a href="docs/sources.md">sources</a> &nbsp;·&nbsp; <a href="https://spaintechevents.com/en/privacy/">privacy</a></sub></p>
