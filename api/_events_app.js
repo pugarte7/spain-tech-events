@@ -55,7 +55,7 @@ export function cardsPage() {
 <meta name="description" content="Eventos tech en España en tarjetas. Guarda los que te interesen, apúntate y añádelos a tu calendario.">
 <meta name="theme-color" content="#f9f6f0">
 <meta name="referrer" content="no-referrer">
-<link rel="icon" type="image/png" href="/bit.png">`)
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">`)
     .replace("</head>", "<link rel=\"stylesheet\" href=\"/cards.css\">\n</head>")
     .replace("</body>", "<script src=\"/count.js\"></script>\n<script src=\"/cards.js\"></script>\n</body>");
 }

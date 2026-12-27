@@ -73,10 +73,10 @@ function metadata(page, title, words, { t, lang, month }) {
 <meta property="og:url" content="${SITE}${page.path[lang]}">
 <meta property="og:title" content="${escape(name)}">
 <meta property="og:description" content="${escape(description)}">
-<meta property="og:image" content="${SITE}/og.png">
+<meta property="og:image" content="${SITE}/${t("og.png", "og-en.png")}?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Spain Tech Events">
+<meta property="og:image:alt" content="Spain Tech Events. ${t("Busca eventos y apúntate con tu agente.", "Find events and sign up with your agent.")}">
 <meta name="twitter:card" content="summary_large_image">`;
 }
 
@@ -192,7 +192,10 @@ export function agendaHtml(page, pages, lang) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#faf6ee">
 ${metadata(page, subject + " " + place, intro.text, language)}
-<link rel="icon" type="image/png" href="/bit.png">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">

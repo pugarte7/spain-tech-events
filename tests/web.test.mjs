@@ -48,15 +48,17 @@ test("the setup page has one MCP link, one rotating agent slot and a discoverabl
     assert.match(footer, /href="https:\/\/saraoia.com\/">Sarao \(CC BY 4.0\)<\/a>/);
     assert.match(footer, /href="https:\/\/digest.hackbarna.com\/">HackBarna Digest<\/a>/);
     assert.match(footer, /spain-tech-events#sources"/);
-    assert.equal(page.split(url).length, 2);
-    assert.ok(page.includes(`<code id="address" data-copy="${url}">spaintechevents.com/mcp</code>`));
+    assert.equal(visibleText(page).split(url).length, 2);
+    const ticket = page.split('<div class="command">')[1].split("</div>")[0];
+    assert.match(ticket, /<img src="\/favicon\.svg"[^>]+alt=""/);
+    assert.equal(visibleText(ticket.match(/<code id="address">(.+)<\/code>/)[1]), url);
+    assert.match(ticket, /<button type="button" id="copy" aria-describedby="address" disabled>/);
+    assert.match(page, /role="status" id="message" class="sr" aria-atomic="true"/);
   }
   assert.doesNotMatch(html, /<article|id="(agenda|filters|results)"|type="search"/);
   assert.match(html, /data-stars/);
   assert.doesNotMatch(read("app.js"), /fetch\((?!"\/api\/stars")|events\.json|localStorage|mcp add|mcpServers/);
   assert.ok(read("listing.js").length);
-  assert.match(html, /property="og:image" content="https:\/\/spaintechevents\.com\/og\.png"/);
-  assert.ok(readFileSync(join(output,"og.png")).length > 0);
   const response = await mcp.fetch(new Request(url, { headers: { accept: "text/event-stream" } }));
   assert.equal(response.status,405);
   const about = await response.json();
@@ -72,6 +74,38 @@ test("the setup page has one MCP link, one rotating agent slot and a discoverabl
   const urls = [...new Set(md.match(/https:\/\/[^\s"`]+/g))];
   assert.ok(urls.includes(url) && urls.every((u) => new URL(u).origin === new URL(url).origin));
   assert.ok(md.indexOf("/api/events?q=") < md.indexOf("mcp add"), "searching comes before installing");
+});
+
+test("the ticket icons and the share image for each language ship in the static build", (t) => {
+  const { output, read } = build(t);
+  const bytes = file => readFileSync(join(output, file));
+  function png(file, width, height) {
+    const data = bytes(file);
+    assert.equal(data.toString("ascii", 1, 4), "PNG", file);
+    assert.deepEqual([data.readUInt32BE(16), data.readUInt32BE(20)], [width, height], file);
+  }
+  assert.match(read("favicon.svg"), /viewBox="0 0 16 16"/);
+  const ico = bytes("favicon.ico");
+  assert.equal(ico.readUInt16LE(2), 1);
+  assert.deepEqual(Array.from({ length: ico.readUInt16LE(4) }, (_, i) => ico[6 + 16 * i]), [16, 32, 48]);
+  png("apple-touch-icon.png", 180, 180);
+  for (const { src, sizes, type } of JSON.parse(read("site.webmanifest")).icons) {
+    if (type === "image/png") png(src, ...sizes.split("x").map(Number));
+    else assert.equal(src, "/favicon.svg");
+  }
+  for (const [lang, home, agenda, image] of [
+    ["es", "", "eventos/", "og.png"], ["en", "en/", "en/events/", "og-en.png"],
+  ]) {
+    png(image, 1200, 630);
+    for (const path of [home, agenda]) {
+      const head = read(path + "index.html").split("</head>")[0];
+      assert.ok(head.includes(`<html lang="${lang}"`));
+      assert.ok(head.includes(`property="og:image" content="${SITE}/${image}?v=2"`));
+      for (const file of ["favicon.ico", "favicon.svg", "apple-touch-icon.png", "site.webmanifest"])
+        assert.ok(head.includes(`href="/${file}"`), path + file);
+    }
+  }
+  assert.notDeepEqual(bytes("og.png"), bytes("og-en.png"));
 });
 
 const template = '<!-- facts --><!-- examples --><span data-stars hidden></span>';

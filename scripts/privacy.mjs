@@ -93,7 +93,10 @@ export function privacyPages() {
   <link rel="canonical" href="${SITE}${PATHS[lang]}">
   <link rel="alternate" hreflang="es" href="${SITE}${PATHS.es}">
   <link rel="alternate" hreflang="en" href="${SITE}${PATHS.en}">
-  <link rel="icon" type="image/png" href="/bit.png">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
   <link rel="preload" href="/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">

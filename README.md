@@ -1,15 +1,64 @@
-# spain-tech-events
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/header-ste-dark.png"><img alt="spain tech events" width="100%" src="docs/img/header-ste-light.png"></picture></p>
 
-Spain Tech Events is an MCP server for finding tech events, communities and open
-calls for speakers in Spain, and for signing up to them. You pick the events, and your
-agent fills in each form with what it knows of you, shows it to you and sends it when you
-say yes. The server requires no account or API key.
+<p align="center">find tech events in spain and sign up with your agent.</p>
 
-Paste `https://spaintechevents.com/mcp` into your agent's chat and ask. There is
-nothing to install and no connector to add first. Opened as a page, the link tells any agent
-how to search, and `/api/events?q=ia&lugar=madrid` gives a search as text. Under the events, the
-agent can ask once whether you want Spain Tech Events added to it, and does that itself if you say yes
-(`api/_add.js`).
+<p align="center"><a href="https://spaintechevents.com/">spaintechevents.com</a> &nbsp;·&nbsp; <a href="#tools">tools</a> &nbsp;·&nbsp; <a href="#sources">sources</a></p>
+
+## connect
+
+paste this link into your agent’s chat.
+
+```text
+https://spaintechevents.com/mcp
+```
+
+> when is málagajam 2027?
+
+[málagajam](https://malagajam.com/) · málaga · 29–31 jan 2027
+
+### from the terminal
+
+```sh
+codex mcp add spain-tech-events \
+  --url https://spaintechevents.com/mcp
+```
+
+<details><summary>all four tools</summary>
+
+| Tool | What it does |
+|---|---|
+| `find_events` | Filter by id, group, text, type, topic, city, radius, province, region, dates, price, size, registration, CFP or source |
+| `find_communities` | Find groups by id, subject, city, radius, province, region, type, channel, format or presence of upcoming events |
+| `event_registration` | How sign-up works for one event: state, price, whether it asks for an account and the link |
+| `list_filters` | Available filters, live counts, source health and community coverage |
+
+[examples and filters](#tools)
+
+</details>
+
+<details><summary>claude code and other clients</summary>
+
+```sh
+claude mcp add --transport http --scope user spain-tech-events https://spaintechevents.com/mcp
+```
+
+the [agent skill](skills/spain-tech-events/SKILL.md) lists the commands for other clients.
+agents can find it in [the skills index](https://spaintechevents.com/.well-known/skills/index.json).
+
+</details>
+
+## how it works
+
+search for events, communities and open calls for speakers. pick the events you want to attend.
+your agent fills in each form, asks for missing details and waits for your approval before it sends anything.
+the server needs no account or api key.
+
+your agent can open the link without installing a connector. for example,
+[`/api/events?q=ia&lugar=madrid`](https://spaintechevents.com/api/events?q=ia&lugar=madrid)
+returns matches as text. after the search, your agent can offer to save the mcp server for later chats
+(`api/_add.js`). the server uses streamable http.
+
+<details><summary>how agents show events</summary>
 
 The events come in the way each chat can show them:
 
@@ -31,20 +80,13 @@ The person saves events with a swipe and presses "Apúntame a estos". The view s
 only the ids. On the site the button copies an address, `/api/events?apuntar=ID,ID`, which any
 agent can open to read what each sign-up asks. Nothing is submitted without an explicit yes.
 
-An agent that takes MCP servers can also keep the tools for later conversations, over
-Streamable HTTP. The [agent skill](skills/spain-tech-events/SKILL.md) has the command
-for each client, and agents find it through
-[`.well-known/skills/index.json`](https://spaintechevents.com/.well-known/skills/index.json).
+</details>
 
-    codex mcp add spain-tech-events --url https://spaintechevents.com/mcp
-    claude mcp add --transport http --scope user spain-tech-events https://spaintechevents.com/mcp
+[coverage report in spanish](docs/cobertura-mcp-2026-12-21.md)
 
-Try asking “Find three hackathons in Spain and tell me how to sign up.”
-See the [four tools](#tools) or [read the coverage report in Spanish](docs/cobertura-mcp-2026-12-21.md).
+## run locally
 
-## Run locally
-
-Use Node.js 22 or later. The web app, crawlers, MCP server and tests have no npm dependencies.
+Use Node.js 22 or later. Run `npm ci` to install the crawler dependencies.
 
     npm test
     npm run coverage                                 # geographic gaps, recurring dates and feed health
@@ -80,7 +122,7 @@ refresh it through the cached `/api/stars` endpoint.
 workflow publishes that index and each push to `main` to AWS (`ops/aws`): the file at
 `/api/v1/events.json` and the MCP server at `/mcp` (`api/mcp.js`).
 
-## Index v3
+## index v3
 
 Each event carries its title, type, topics, keywords, schedule and primary URL.
 When published, the record includes venue, price, coordinates, registration status,
@@ -105,14 +147,7 @@ instant. A missing end time keeps a listing through the local day. Date filters 
 Europe/Madrid and include ongoing events. The site displays Canary Islands times for
 Canarian venues. Price and sign-up status can be unknown. Confirm details at the source.
 
-## Tools
-
-| Tool | What it does |
-|---|---|
-| `find_events` | Filter by id, group, text, type, topic, city, radius, province, region, dates, price, size, registration, CFP or source |
-| `find_communities` | Find groups by id, subject, city, radius, province, region, type, channel, format or presence of upcoming events |
-| `event_registration` | How sign-up works for one event: state, price, whether it asks for an account and the link |
-| `list_filters` | Available filters, live counts, source health and community coverage |
+## tools
 
 Every tool is read-only. Names, descriptions and results say what a tool does and never how the
 agent should behave, since Claude's directory rejects a connector that does. The procedure to sign a
@@ -179,7 +214,7 @@ answer is an error with their names. For a known place with no events, `no_match
 closest towns that have some. `api/_places.js` reads the names for every search, from
 `data/places.json`. To refresh them from Wikidata, run `node scripts/places.mjs`.
 
-## Sources
+## sources
 
 The adapters in `lib/sources/` read public feeds and pages. X uses a separate optional
 login. When several sources list the same event, their order in `lib/sources/index.mjs`
@@ -234,7 +269,7 @@ listings go through the technology filter in `api/_events.js`.
 Sarao, eventos.wiki and techconf.es publish under CC BY 4.0. The MCP asks agents to cite
 the publisher and its event page.
 
-## Operating the daily refresh
+## operating the daily refresh
 
 The workflow tests the project first and writes a per-source summary, including
 the provinces with zero or one in-person listing. `npm run coverage` computes the
@@ -265,7 +300,7 @@ To enable X, log in once with a dedicated account using `python scripts/x-fetch.
 and put the resulting `data/x-state.json` in the repo's `X_STORAGE_STATE` secret for the
 daily run. When that secret is missing the X source is simply skipped.
 
-## Analytics
+## analytics
 
 Setting `POSTHOG_PROJECT_TOKEN` on the function enables analytics for MCP handshakes, tool
 lists and tool calls. The events include filters and event ids. The local preview

@@ -79,8 +79,9 @@ function updateStars() {
 
 function setupCopy() {
   const copy = $("copy"), address = $("address"), message = $("message");
-  const label = address.textContent;
+  const url = address.textContent;
   let attempt = 0, reset;
+  address.classList.add("compact");
   copy.disabled = false;
   copy.onclick = async () => {
     const current = ++attempt;
@@ -88,8 +89,9 @@ function setupCopy() {
     message.classList.add("sr");
     message.textContent = "";
     try {
-      await navigator.clipboard.writeText(address.dataset.copy);
+      await navigator.clipboard.writeText(url);
       if (current !== attempt) return;
+      address.classList.add("compact");
       copy.setAttribute("data-ok", "");
       window.posthog?.capture?.("link_copied");
       message.textContent = t("Enlace copiado. Pégalo en tu chat.", "Link copied. Paste it in your chat.");
@@ -97,13 +99,14 @@ function setupCopy() {
     } catch {
       if (current !== attempt) return;
       copy.removeAttribute("data-ok");
-      address.textContent = address.dataset.copy;
+      bit.classList.remove("happy");
+      address.classList.remove("compact");
       window.getSelection()?.selectAllChildren(address);
       message.textContent = t("Enlace seleccionado. Usa la opción de copiar de tu dispositivo.", "Link selected. Use your device’s copy command.");
       message.classList.remove("sr");
     }
     reset = setTimeout(() => {
-      address.textContent = label;
+      address.classList.add("compact");
       copy.removeAttribute("data-ok");
       message.classList.add("sr");
       message.textContent = "";

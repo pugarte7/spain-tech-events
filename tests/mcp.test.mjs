@@ -191,6 +191,19 @@ test("invalid dates, flags and paging produce actionable tool errors on both too
     assert.equal((await handle(index, request("find_communities", args), env)).result.isError, true);
 });
 
+test("both MCP handshakes identify the server with the same small inline ticket", async () => {
+  const call = async (method, params) => (await handle(index, { jsonrpc: "2.0", id: 1, method, params }, env)).result;
+  const { serverInfo } = await call("initialize", { protocolVersion: "2025-11-25" });
+  const discovery = await call("server/discover", { _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28" } });
+  assert.deepEqual(discovery._meta["io.modelcontextprotocol/serverInfo"], serverInfo);
+  const png = readFileSync("web/icon-128.png");
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [128, 128]);
+  assert.ok(png.length < 10_000 && JSON.stringify(serverInfo).length < 16_000);
+  assert.deepEqual(serverInfo.icons, [
+    { src: "data:image/png;base64," + png.toString("base64"), mimeType: "image/png", sizes: ["128x128"] },
+  ]);
+});
+
 test("modern MCP discovery returns structured results and redacts private context in analytics", async () => {
   const version = "2026-07-28";
   const msg = request("find_communities", { query: "GDG", context: "Help someone@example.com find GDG" });
