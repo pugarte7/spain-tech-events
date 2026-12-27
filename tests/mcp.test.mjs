@@ -30,6 +30,16 @@ const index = {
 const request = (name, args, id = 1) => ({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } });
 const ids = (args, data = index) => findEvents(data, args, env).events.map((e) => Number(e.id));
 
+test("an event's hours are the ones on its clock, even when its list gives UTC", () => {
+  const index = { generated_at: "2027-04-03T04:00:00Z", events: [
+    event(1, "2027-07-01", { region: "MD", start: "2027-07-01T17:00:00.000Z", end: "2027-07-01T19:30:00.000Z" }),
+    event(2, "2027-12-01", { region: "CN", start: "2027-12-01T18:00:00Z" }),
+    event(3, "2027-12-02", { region: "MD", start: "2027-12-02T19:00:00+01:00" })] };
+  const [summer, canary, told] = findEvents(index, {}, env).events;
+  assert.deepEqual([summer.start, summer.end], ["2027-07-01T19:00:00+02:00", "2027-07-01T21:30:00+02:00"]);
+  assert.deepEqual([canary.start, told.start], ["2027-12-01T18:00:00+00:00", "2027-12-02T19:00:00+01:00"]);
+});
+
 test("an event links to one community and the community leads back to its agenda and sign-up", async () => {
   const groups = findCommunities(index, { query: "google developer group k8s", match: "all", region: "ES-MD" }, env);
   assert.equal(groups.total, 1);
@@ -211,7 +221,6 @@ test("the HTTP endpoint connects without data, retries an unavailable index and 
   assert.ok(start.headers.get("Mcp-Session-Id"));
   const listed = await post({ jsonrpc: "2.0", id: 1, method: "tools/list" });
   assert.ok((await listed.json()).result.tools.some((tool) => tool.name === "find_communities"));
-  assert.equal((await post(request("registration_guide", {}))).status, 200);
   assert.equal(attempts.length, 0);
   const unavailable = await (await post(request("find_events", {}))).json();
   assert.equal(unavailable.result.isError, true);

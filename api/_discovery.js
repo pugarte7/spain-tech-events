@@ -178,8 +178,15 @@ function staleListing(index, e) {
   if (e.last_seen && Number.isFinite(Date.parse(index.generated_at)) && e.last_seen < dayOf(index.generated_at)) return true;
   return null;
 }
+// Luma and TEDx give UTC, and agents read "18:00:00Z" out as six in the evening.
+const localTime = (iso, region) => {
+  if (!/T.*Z$/.test(iso ?? "")) return iso;
+  const at = new Date(iso), timeZone = region === "CN" ? "Atlantic/Canary" : "Europe/Madrid";
+  const zone = new Intl.DateTimeFormat("en", { timeZone, timeZoneName: "longOffset" }).formatToParts(at).find((p) => p.type === "timeZoneName").value;
+  return new Intl.DateTimeFormat("sv", { timeZone, dateStyle: "short", timeStyle: "medium" }).format(at).replace(" ", "T") + (zone.slice(3) || "+00:00");
+};
 export function eventDetails(index, e, time = clock()) {
-  return shown({ ...e, web_url: eventUrl(e.id), community_url: e.community_id ? communityUrl(e.community_id) : null,
+  return shown({ ...e, start: localTime(e.start, e.region), end: localTime(e.end, e.region), web_url: eventUrl(e.id), community_url: e.community_id ? communityUrl(e.community_id) : null,
     date_note: e.date_precision === "month" ? MONTH_ONLY : null, registration: registrationOf(e), cfp_status: cfpStatus(e, time), credits: creditsOf(e), source_stale: staleListing(index, e) });
 }
 

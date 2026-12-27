@@ -26,11 +26,11 @@ If the person has not said what they like or where, ask that.
 
 ## Show the events
 
-The result of `find_events` says in `show_as` how the chat shows it. Chats that
-draw MCP Apps open the events as cards, and the person chooses there. With a tool
-that draws HTML in the conversation, such as `show_widget`, the HTML in `cards_html`
-is the same deck of cards and goes into the tool as it is. A chat that shows saved
-HTML files takes the file at `cards_file`. Where nothing draws, `cards_url` is the
+Chats that draw MCP Apps open the events of `find_events` as cards, and the person
+chooses there. With a tool that draws HTML in the conversation, such as `show_widget`,
+the POST above also answers with `cards_html`, the same deck of cards, which goes into
+the tool as it is. A chat that shows saved HTML files takes the file at `cards_file`.
+Where nothing draws, `cards_url` is the
 deck as a page, for a browser panel or the person's own browser, such as
 `https://spaintechevents.com/tarjetas/?q=ia&lugar=madrid`. In a chat that only shows
 text, `message` is a short numbered list ready to send. The words on the cards are in
@@ -46,9 +46,11 @@ details for verification.
 ## Sign the person up
 
 Offer it in the sentence that presents the events. When the person picks some, read
-`registration_guide` first and call `event_registration` for each one, with the tools.
-Without them, open `https://spaintechevents.com/api/events?apuntar=ID,ID`, the
-address beside each event of a search, which says what each sign-up asks.
+[signing-up.md](https://spaintechevents.com/.well-known/skills/spain-tech-events/signing-up.md)
+first: the whole procedure, how to get a browser and a template for their notes. Then
+open `https://spaintechevents.com/api/events?apuntar=ID,ID`, the address beside each
+event of a search, which says what each form asks. `event_registration` has the state,
+the price and the link of one event.
 
 1. Say first which ones are paid, full, closed or by invitation only.
 2. Write the answers yourself from what you already know: their notes, their CV or

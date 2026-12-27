@@ -40,11 +40,6 @@ export const claudeChat = (agent) => /\bClaude-User\/\d/.test(agent ?? "");
 export const connectUrl = (origin) => `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Spain%20Tech%20Events&connectorUrl=${encodeURIComponent(`${origin}/mcp`)}`;
 
 const NEXT = "Another subject, place, date or price is another search, and its events open as cards too.";
-export const SHOW_CARDS = "The person already sees these events as cards in the chat. Every search opens them by itself, so there is " +
-  "no list to write beside them and nothing to ask about them. Write one sentence, and offer in it to sign them up for the ones " +
-  "they like: you fill in each form, show it to them and send it when they say yes. They save events in the cards and press the " +
-  "button under Saved (Guardados), which writes you their ids, or tell you which ones. Then call event_registration with each id. " +
-  `${NEXT} If they say they see no cards, list the events as text with their links.`;
 /** What an agent whose chat may draw no MCP App reads first. It knows its own tools, so this says what goes with each:
  * a tool that draws, a chat that shows saved files, a browser, or text. The deck is `html` (api/_drawn.js). It is written
  * here, since agents that print an answer with a script leave out a field of HTML before they see that it is short, and
@@ -70,7 +65,7 @@ export const showText = (html, url, bare, lang) => (bare ? "The person sees thes
   "4. It can draw and open nothing: `message` is ready to send, with that address first. It is in Spanish: translate it if the person " +
   "writes in another language, and keep names and links as they are.\n\n" +
   "When the person answers with numbers, they are positions in `events`, counted " +
-  `from \`offset\`: sign them up, with registration_guide. ${NEXT} All of this works as it is, with nothing to install, add or ` +
+  `from \`offset\`: sign them up. ${new URL(url).origin}/api/events?apuntar=ID,ID, with their ids, says how and what each form asks. ${NEXT} All of this works as it is, with nothing to install, add or ` +
   "connect, so there is nothing to offer about that." +
   // Last: ahead of the tools, it took agents away from drawing.
   (lang === "en" ? "" : ' The cards are in Spanish, and the same call with `language`: "en" gives them in English, for a person who writes in English.');

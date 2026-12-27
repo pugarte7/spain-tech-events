@@ -109,6 +109,6 @@ test("no text says a day: the chat, the page, the card in both languages, the ag
   const ask = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "event_registration", arguments: { id: event.id } } };
   const form = (await handle(crawled, ask, { now })).result.structuredContent;
   assert.deepEqual([form.platform, form.account_required], ["website", true]);
-  assert.match(form.how, /^This site asks for its own account[^]+they sign in or create the account themselves[^]+choose and type the password/);
+  assert.match(form.how, /^This site asks for its own account before the sign-up/);
   assert.doesNotMatch(signup, DAY);
 });

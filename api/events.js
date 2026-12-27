@@ -9,13 +9,13 @@
 // it is those cards in one file, which an agent saves (drawnFile in api/_drawn.js).
 //
 // With apuntar=ID,ID it says how to sign up for those events, as event_registration does,
-// for an agent that has only the link.
+// for an agent that has only the link. With preguntas=ID it says only what the form asks.
 //
 // With calendario=ID it gives that event as a calendar file: a phone offers to
 // save it, a computer downloads it.
 import { analytics, countOpened, load, respond } from "./mcp.js";
 import { DRAWN_MAX, drawnFile } from "./_drawn.js";
-import { eventsPage, eventsUrl, signupPage } from "./_open.js";
+import { eventsPage, eventsUrl, questionsPage, signupPage } from "./_open.js";
 import { resolve } from "./_places.js";
 import { batchUrl, cardsUrl, claudeChat, langOf, missedPlace, searchRead } from "./_show.js";
 import { capture } from "./_track.js";
@@ -103,7 +103,7 @@ export default {
     // `private`, as the page: CloudFront's key leaves the query out.
     const cards = (answer, status = 200) => Response.json(answer, { status, headers: { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" } });
     const forCards = url.searchParams.get("formato") === "json", asFile = url.searchParams.get("formato") === "html", dated = url.searchParams.get("calendario"),
-      picked = url.searchParams.get("apuntar");
+      picked = url.searchParams.get("apuntar"), asks = url.searchParams.get("preguntas");
     try {
       const index = await load(url);
       if (dated !== null) {
@@ -132,6 +132,11 @@ export default {
           near: !!near, missed: missedPlace(found), read: searchRead(found?.understood), lang: search.idioma }), {
           headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer",
             "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:" } });
+      }
+      if (asks !== null) {
+        // Not counted: event_registration gave this address a moment ago.
+        const { gone, forms } = await signups(index, asks.slice(0, 11 * IDS_MAX));
+        return questionsPage(url.origin, forms, { gone });
       }
       if (picked !== null) {
         const { msg, body, gone, forms } = await signups(index, picked.slice(0, 11 * IDS_MAX));
