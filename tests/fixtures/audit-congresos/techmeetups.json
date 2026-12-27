@@ -1,0 +1,30 @@
+{
+ "events": [
+  {
+   "id": 109827,
+   "title": "Zurich Job Fair",
+   "start_date": "2027-01-28 18:00:00",
+   "end_date": "2027-01-28 21:00:00",
+   "timezone": "Europe/Zurich",
+   "url": "https://techmeetups.com/event/zurich-tech-job-fair/",
+   "venue": {
+    "venue": "Gelbe Saal &#8211; Volkshaus Zürich",
+    "address": "Stauffacherstrasse 60",
+    "city": "Zürich"
+   }
+  },
+  {
+   "id": 111362,
+   "title": "Valencia Job Fair",
+   "start_date": "2027-05-06 18:00:00",
+   "end_date": "2027-05-06 21:00:00",
+   "timezone": "Europe/Madrid",
+   "url": "https://techmeetups.com/event/valencia-tech-job-fair/",
+   "venue": {
+    "venue": "Hotel ILUNION Valencia 4",
+    "address": "1 Carrer de la Vall d'Aiora",
+    "city": "València"
+   }
+  }
+ ]
+}

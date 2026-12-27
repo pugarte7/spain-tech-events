@@ -1,0 +1,165 @@
+{
+ "data": [
+  {
+   "type": "events",
+   "id": "605785",
+   "attributes": {
+    "title": "IEEE & ComSoc Univalle Induction – Secretary Candidates Meeting",
+    "start-time": "2026-12-23T01:00:00.000Z",
+    "end-time": "2026-12-23T02:00:00.000Z",
+    "time-zone": {
+     "name": "America/Bogota",
+     "utc-offset": -5
+    },
+    "primary-host": {
+     "spoid": "SBC95801H",
+     "name": "Universidad del Valle,COM19",
+     "class_code": "SUBT",
+     "class_description": "Technical SPO",
+     "type_code": "BRCH",
+     "type_description": "Student Branch Chapter",
+     "section_spoids": "R90705",
+     "region_spoids": "R9",
+     "society_spoids": "COM019",
+     "report_submitted": "2026-12-23T02:34:25.000Z",
+     "report_updated": "2026-12-23T02:34:25.000Z"
+    },
+    "keywords": "#IEEE #ComSoc #Induction #Officer #Training #Leadership #Transition #Univalle",
+    "location-type": "virtual",
+    "address1": null,
+    "city": null,
+    "postal-code": null,
+    "building": null,
+    "latitude": null,
+    "longitude": null,
+    "max-registrations": null,
+    "cancelled": false,
+    "publish": true,
+    "virtual": true,
+    "link": "https://events.vtools.ieee.org/m/605785"
+   },
+   "relationships": {
+    "country": {
+     "data": null
+    }
+   }
+  },
+  {
+   "type": "events",
+   "id": "596317",
+   "attributes": {
+    "title": "5ª Jornada FP de Ciberseguridad Industrial e Infraestructuras Críticas - CiberFP 2027",
+    "start-time": "2027-02-18T16:00:00.000Z",
+    "end-time": "2027-02-18T19:30:00.000Z",
+    "time-zone": {
+     "name": "Europe/Madrid",
+     "utc-offset": 1
+    },
+    "primary-host": {
+     "spoid": "LGR80023CS",
+     "name": "IEEE Spain Section Cybersecurity Group",
+     "class_code": "SUBG",
+     "class_description": "Geographic SPO",
+     "type_code": "LGRP",
+     "type_description": "Local Group",
+     "section_spoids": "R80023",
+     "region_spoids": "R8",
+     "society_spoids": null,
+     "report_submitted": null,
+     "report_updated": null
+    },
+    "keywords": " #CiberFP #Cybersecurity #OT #ICS #IndustrialCybersecurity #Madrid #FP #OWASP",
+    "location-type": "physical",
+    "address1": "Calle Francos Rodríguez, 106",
+    "city": "Madrid",
+    "postal-code": "28039",
+    "building": "IES Virgen de la Paloma",
+    "latitude": "40.4601536",
+    "longitude": "-3.7162214",
+    "max-registrations": null,
+    "cancelled": false,
+    "publish": true,
+    "virtual": false,
+    "link": "https://events.vtools.ieee.org/m/596317"
+   },
+   "relationships": {
+    "country": {
+     "data": {
+      "type": "countries",
+      "id": "194"
+     }
+    }
+   }
+  },
+  {
+   "type": "events",
+   "id": "604812",
+   "attributes": {
+    "title": "129th IEEE Region 8 Committee Meeting",
+    "start-time": "2027-10-02T07:00:00.000Z",
+    "end-time": "2027-10-03T11:00:00.000Z",
+    "time-zone": {
+     "name": "Europe/Madrid",
+     "utc-offset": 1
+    },
+    "primary-host": {
+     "spoid": "R8",
+     "name": "Europe, Middle East, Africa - Region 8",
+     "class_code": "SUBG",
+     "class_description": "Geographic SPO",
+     "type_code": "REGN",
+     "type_description": "Region",
+     "section_spoids": null,
+     "region_spoids": "R8",
+     "society_spoids": null,
+     "report_submitted": null,
+     "report_updated": null
+    },
+    "keywords": "#Region-8 #Committee_meetings #Leadership #Region",
+    "location-type": "physical",
+    "address1": "Hotel Meliá Sevilla",
+    "city": "Seville",
+    "postal-code": "41004 ",
+    "building": "",
+    "latitude": "37.378322",
+    "longitude": "-5.983142",
+    "max-registrations": null,
+    "cancelled": false,
+    "publish": true,
+    "virtual": false,
+    "link": "https://events.vtools.ieee.org/m/604812"
+   },
+   "relationships": {
+    "country": {
+     "data": {
+      "type": "countries",
+      "id": "194"
+     }
+    }
+   }
+  }
+ ],
+ "included": [
+  {
+   "type": "countries",
+   "id": "194",
+   "attributes": {
+    "name": "Spain",
+    "abbreviation": "ES"
+   }
+  },
+  {
+   "type": "countries",
+   "id": "45",
+   "attributes": {
+    "name": "Colombia",
+    "abbreviation": "CO"
+   }
+  }
+ ],
+ "meta": {
+  "paging": {
+   "total_pages": 1
+  }
+ }
+}

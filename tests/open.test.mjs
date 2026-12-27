@@ -181,5 +181,5 @@ test("the page-only examples in llms.txt are real searches excluded from indexin
 
 test("the guide's ready-made searches use only types and words the server takes", () => {
   const source = readFileSync("api/_open.js", "utf8");
-  for (const [, type] of source.matchAll(/tipo: "(\w+)"/g)) assert.ok(["hackathon", "conference", "tedx"].includes(type));
+  for (const [, type] of source.matchAll(/tipo: "(\w+)"/g)) assert.ok(["hackathon", "conference", "tedx", "curso"].includes(type));
 });

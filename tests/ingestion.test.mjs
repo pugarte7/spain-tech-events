@@ -23,10 +23,10 @@ test("one invalid record cannot disable the feed, non-tech and foreign records a
       start: "2027-02-12T19:00", timezone: "Atlantic/Canary", city: "Bilbo" }),
   ]) };
   const index = await build({ sources, now, directory: [] });
-  assert.deepEqual(index.sources.listing, { read: 10, events: 1, invalid: 6 });
+  assert.deepEqual(index.sources.listing, { read: 10, events: 1, invalid: 6, off_topic: 1 });
   const [e] = index.events;
   assert.deepEqual([e.start, e.end, e.register_url, e.cfp_url, e.free, e.city, e.region, e.last_seen],
-    ["2027-02-12T19:00:00+00:00", null, e.url, null, true, "Bilbao", "PV", "2027-01-04"]);
+    ["2027-02-12T20:00:00+01:00", null, e.url, null, true, "Bilbao", "PV", "2027-01-04"]);
   assert.notEqual(event(null, { url: "https://example.test/1" }).id, event(null, { url: "https://example.test/2" }).id);
 });
 
@@ -96,7 +96,8 @@ test("partial reads retain a week, failures retain upcoming events, fresh listin
     old(2, { last_seen: "2026-12-28" }), old(3, { last_seen: "2026-12-27" }), old(4, { via: "blocked", start: "2026-11-14" })] };
   const sources = { blocked: offline, listing: listing({ records: [row(6, { source: "meetup", url: row(1).url,
     registration: "closed" })], warning: "one city unavailable" }) };
-  const index = await build({ sources, previous, now, directory: [] });
+  const http = { text: async () => "<html></html>" };
+  const index = await build({ sources, previous, now, directory: [], http });
   assert.equal(index.sources.listing.warning, "one city unavailable");
   assert.deepEqual(index.events.map((e) => [e.title, e.first_seen, e.last_seen, e.registration, e.spots_left]), [
     ["Python meetup 6", "2026-11-11", "2027-01-04", "closed", null],
@@ -158,7 +159,7 @@ test("current and legacy directory locations, stable IDs, no contacts, inactive 
   const groups = publicCommunities(rows);
   assert.equal(groups.length, 2);
   assert.deepEqual([groups[1].cities, groups[1].regions], [["Valencia", "Granollers"], ["VC", "CT"]]);
-  assert.deepEqual(groups[0].topics, ["cloud", "languages"]);
+  assert.deepEqual(groups[0].topics, ["cloud", "languages", "programming"]);
   assert.doesNotMatch(JSON.stringify(groups), /secret|obsolete|person|foo\.example/);
   assert.equal(groups[0].id, publicCommunities(directoryRows([{ ...community, id: 999, communityUrl: "https://www.meetup.com/madrid-jug" }]))[0].id);
 });

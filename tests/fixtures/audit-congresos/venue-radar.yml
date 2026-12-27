@@ -1,0 +1,63 @@
+- id: cogsci-2027
+  series: CogSci
+  year: 2027
+  title: Annual Meeting of the Cognitive Science Society
+  short_title: CogSci 2027
+  website: https://cognitivesciencesociety.org/cogsci-2027/
+  cfp_url: https://cognitivesciencesociety.org/cogsci-2027/
+  location: Bilbao, Spain
+  mode: in-person
+  conference_start: '2027-07-28'
+  conference_end: '2027-07-31'
+  timezone: Europe/Madrid
+  topics:
+  - Cognitive Science & Computational Cognition
+  - Computational Neuroscience
+  - Machine Learning
+  - Natural Language Processing & LLMs
+  size: L
+  submission_type: Paper-based / abstract presentations
+  relevance: high
+  last_checked: '2026-11-14'
+  confidence: confirmed
+- id: ncm-2027
+  series: NCM
+  year: 2027
+  title: Annual Meeting of the Society for the Neural Control of Movement
+  short_title: NCM 2027
+  website: https://ncm-society.org/2027-meeting/
+  cfp_url: https://ncm-society.org/submission/
+  location: Seville, Spain
+  mode: in-person
+  conference_start: '2027-04-26'
+  conference_end: '2027-04-30'
+  timezone: Europe/Madrid
+  topics:
+  - Systems & Experimental Neuroscience
+  - Computational Neuroscience
+  size: M
+  submission_type: Abstract-based / non-archival
+  last_checked: '2026-11-30'
+  confidence: confirmed
+- id: "icml-2026"
+  series: "ICML"
+  year: 2026
+  title: "International Conference on Machine Learning"
+  short_title: "ICML 2026"
+  website: "https://icml.cc/Conferences/2026"
+  cfp_url: "https://icml.cc/Conferences/2026/CallForPapers"
+  location: "Seoul, South Korea"
+  mode: "in-person"
+  conference_start: "2026-07-06"
+  conference_end: "2026-07-11"
+  timezone: "Etc/GMT+12"
+  topics:
+    - "Machine Learning"
+    - "Learning Theory & Statistical Foundations"
+    - "Deep Representation Learning"
+    - "Time Series & Sequential Data"
+  size: "XXL"
+  submission_type: "Paper-based"
+  relevance: "high"
+  last_checked: "2026-08-20"
+  confidence: "confirmed"

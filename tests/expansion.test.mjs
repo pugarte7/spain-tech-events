@@ -3,28 +3,26 @@ import assert from "node:assert/strict";
 import { findEvents } from "../api/_discovery.js";
 import { build, dedupe, normalize } from "../scripts/events.mjs";
 import { pages } from "../lib/pages.mjs";
-import { cityGroups } from "../lib/sources/meetupcities.mjs";
 import { parse as meetup } from "../lib/sources/meetup.mjs";
 import { crawl, searches } from "../lib/sources/eventbrite.mjs";
 import { sites, detail } from "../lib/sources/ggj.mjs";
 import { lego, olympiad, cyberLeague } from "../lib/sources/competitions.mjs";
-import { cemit, cemitDetails, cyl, one, acelera } from "../lib/sources/publicprograms.mjs";
-import { ctftime, wordpress, picahack } from "../lib/sources/chapters.mjs";
-import { fairs, regionalSecurity, security } from "../lib/sources/association.mjs";
+import { one, acelera } from "../lib/sources/publicprograms.mjs";
+import { crawlPicahack, ctftime, wordpress, picahack } from "../lib/sources/chapters.mjs";
+import { fairs, isms, regionalSecurity, security } from "../lib/sources/association.mjs";
 import { structured, education } from "../lib/sources/organisers.mjs";
 
 const today = "2026-12-21", now = new Date(today), url = "https://example.org/meetup";
 
-test("public Meetup discovery excludes private and foreign groups and their events", () => {
+test("a Meetup page excludes private and foreign groups and their events", () => {
   const state = {};
   for (const [i,row] of [{country:"es"}, {country:"es",isPrivate:true}, {country:"pt"}].entries()) {
     state["Group:" + i] = {...row,link:"https://www.meetup.com/group-" + i};
     state["Event:" + i] = {id:i,group:{__ref:"Group:" + i},title:"Cloud meetup",dateTime:"2027-01-30",eventUrl:url};
   }
   const html = '<script id="__NEXT_DATA__">' + JSON.stringify({props:{pageProps:{__APOLLO_STATE__:state}}}) + '</script>';
-  assert.deepEqual(cityGroups(html),["group-0"]);
   assert.deepEqual(meetup(html).map(e => e.source_id),[0]);
-  assert.throws(() => cityGroups("<html>login required</html>"));
+  assert.throws(() => meetup("<html>login required</html>"));
 });
 
 test("general discovery keeps relevant events and filters social invitations with a tech group name", () => {
@@ -102,27 +100,7 @@ test("school competition dates that share a calendar link stay separate and onli
     assert.equal(findEvents({events},{region,online:"true"},{now}).total,1);
 });
 
-test("Galician course hours can span the new year and do not expose the teacher or attendees", () => {
-  const html = '<div class="activity"><div class="activity-name"><a href="/es/formacion/formacion-presencial/123">Robótica educativa</a></div>' +
-    '<span class="center">Sarreaus</span><span class="location">Ourense</span><div class="activity-modality">Presencial</div>' +
-    '<span class="activity-date-day">23</span><span class="activity-date-month">Dic</span><span class="activity-date-year">26</span><span class="seats">8</span>';
-  const [course] = cemit(html).events;
-  assert.equal(course.city,"Sarreaus");
-  const info = "23 Dic - 04 Ene Sarreaus Horario 09:15-10:30 Plazas totales 8 Plazas libres 0 Profesores Nonpublic Person";
-  const detail = cemitDetails(course,info);
-  assert.equal(detail.end,"2027-01-04T10:30:00");
-  assert.equal(detail.spots_left,0);
-  assert.equal(detail.registration,"full");
-  assert.equal(JSON.stringify(detail).includes("Nonpublic"),false);
-  assert.deepEqual(cemitDetails(course,info.replace("23 Dic","20 Dic")),{});
-  assert.equal(cemit(html.replace("Robótica educativa","Introducción al correo")).events.length,0);
-});
-
-test("public calendars require dated tech sessions or a Spanish province", () => {
-  const card = '<article class="card--course"><a href="/curso/python">Python</a>' +
-    '<div class="field--name-field-reference-center">Miranda de Ebro (Burgos)</div><time datetime="2027-01-10"></time></article>';
-  assert.equal(cyl(card).events[0].city,"Miranda de Ebro");
-  assert.equal(cyl(card.replace("Python","Correo electrónico")).events.length,0);
+test("public calendars require a dated session or a Spanish province", () => {
   const startup = '<article class="node--type-event"><a href="/es/agenda/test"></a><h3 class="field--name-title">Startup Day</h3>' +
     '<div class="field--name-field-location-province">Zaragoza</div><div class="field--name-field-date test">14 febrero 2027</div></article>';
   assert.equal(one(startup.replace("Zaragoza","London"),today).events.length,0);
@@ -143,6 +121,21 @@ test("local chapters and specialist calendars require Spanish venues or hosts", 
   const ics = "BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:1\nSUMMARY:Charla\nLOCATION:Oviedo\nDTSTART:20270101T190000Z\nEND:VEVENT\nEND:VCALENDAR";
   assert.equal(picahack(ics).length,1);
   assert.equal(picahack(ics.replace("Oviedo","Paris")).length,0);
+  const linked = month => picahack(ics.replace("LOCATION", `URL:https://www.picahack.org/talleres-${month}.html\nLOCATION`))[0].url;
+  assert.equal(linked("enero-2027"), "https://www.picahack.org/talleres-enero-2027.html");
+  assert.equal(linked("noviembre-2026"), "https://www.picahack.org/", "the programme of another month");
+});
+
+test("PicaHack: the programme corrects the venue of an older calendar", async () => {
+  const ics = ["20261229", "20270112"].map((day, i) => `BEGIN:VEVENT\nUID:${i}\nSUMMARY:PicaCharla\nLOCATION:El Olivar (Oviedo - Asturias)\nDTSTART;TZID=Europe/Madrid:${day}T190000\nEND:VEVENT`).join("\n");
+  const page = "https://www.picahack.org/ciclo-charlas-diciembre-2026-enero-2027.html";
+  const pages = { "https://www.picahack.org/cal.ics":`BEGIN:VCALENDAR\n${ics}\nEND:VCALENDAR`,
+    "https://www.picahack.org/":'<!-- <a href="/talleres-enero-2025.html"> --><a href="/jornada-abril-2022.html">x</a><a href="/ciclo-charlas-diciembre-2026-enero-2027.html">Ciclo</a>',
+    [page]:"<ul><li><strong>Criptografía</strong>. Martes 29 de diciembre de 2026 a las siete (19:00 h) en el Hotel de Asociaciones (Calle Rosa María Menéndez López, número 48 - Oviedo - Asturias).</li></ul>" };
+  const read = await crawlPicahack({ text:async url => pages[url] ?? assert.fail(url) }, now);
+  assert.deepEqual(read.map(e => [e.venue, e.url]), [["Hotel de Asociaciones (Calle Rosa María Menéndez López, número 48 - Oviedo - Asturias)", page], ["El Olivar (Oviedo - Asturias)", "https://www.picahack.org/"]]);
+  const partial = await crawlPicahack({ text:async url => { if (!url.endsWith(".ics")) throw new Error("down"); return pages[url]; } }, now);
+  assert.deepEqual([partial.records.length, partial.warning], [2, "PicaHack programme: down"]);
 });
 
 test("organiser sites check place, cancellation, dates, subject and regional announcements", () => {
@@ -162,6 +155,29 @@ test("organiser sites check place, cancellation, dates, subject and regional ann
   const regional = normalize(regionalSecurity(agenda,url,2027)[0]);
   assert.deepEqual([regional.city,regional.region],[null,"GA"]);
   assert.throws(() => security("<html>No calendar</html>"));
+});
+
+test("ISMS Forum reads its yearly calendar and the page of the next forum once", async () => {
+  const calendar = "https://ismsforum.com/noticias/presentamos-la-agenda-de-eventos-de-isms-forum-prevista-para-2027/";
+  const card = (slug,title,date,place) => '<article class="x"><a href="https://ismsforum.com/eventos/' + slug + '/"><h3>' + title +
+    "</h3></a><span>Fechas</span><span>" + date + "</span><span>Horarios</span><span>9:00 - 15:00</span><span>Lugar</span><span>" + place +
+    "</span><a>Ver evento</a></article>";
+  const site = {
+    "https://ismsforum.com/": '<a href="' + calendar + '">Agenda</a>',
+    "https://ismsforum.com/eventos/": '<section class="events-search">' +
+      card("galicia","VIII Foro Regional de Ciberseguridad de ISMS Galicia","28 de enero de 2027","Auditorio de Abanca en A Coruña (Riego de Agua, 3).") +
+      card("mexico","Foro de México","9 de junio de 2027","Torre Scotiabank, Ciudad de México") +
+      card("madrid","Foro pasado","7 de mayo de 2026","Madrid, España"),
+    [calendar]: "fechas previstas para 2027:<ul><li><strong>28 de enero:</strong> VIII Foro Regional ISMS Forum Galicia</li>" +
+      "<li><strong>22 de abril:</strong> VI Foro Regional ISMS Forum Valencia</li><li><strong>11 de febrero:</strong> XIX Foro DPI</li></ul>",
+  };
+  const http = { text:async (address) => site[address] ?? assert.fail(address) };
+  const events = await isms(http,new Date("2026-12-23"));
+  assert.deepEqual(events.map(e => [e.source_id,e.start]),
+    [["2027/Galicia","2027-01-28T09:00:00"],["2027/Valencia","2027-04-22"]]);
+  assert.equal(normalize(events[0]).city,"A Coruña");
+  site["https://ismsforum.com/"] = "";
+  assert.match((await isms(http,new Date("2026-12-23"))).warning,/schedule link/);
 });
 
 test("reviewed listings keep the real verification day and expire normally", async () => {

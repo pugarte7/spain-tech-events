@@ -2,7 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { normalize } from "../scripts/events.mjs";
 import { SOURCES } from "../lib/sources/index.mjs";
-import { dates } from "../lib/sources/devpost.mjs";
 import { parse as startupEvents } from "../lib/sources/startupjobs.mjs";
 
 const tedx = {
@@ -33,7 +32,7 @@ test("TEDx reads every Spain page, keeps local days and public ticket links, and
   const [a, b] = events.map((e) => normalize(e));
   assert.deepEqual([a.type, a.start, a.end, a.register_url, a.registration], ["tedx", "2027-01-14", null, a.url, null]);
   assert.deepEqual([b.start, b.venue, b.register_url, b.registration, b.socials.website],
-    [second.beginAt, "Teatro", tickets, "open", "https://example.org/"]);
+    ["2027-04-23T16:00:00+02:00", "Teatro", tickets, "open", "https://example.org/"]);
 });
 
 test("TEDx preserves the whole directory when detail pages are blocked and rejects unfiltered or broken HTML", async () => {
@@ -47,6 +46,9 @@ test("TEDx preserves the whole directory when detail pages are blocked and rejec
   assert.match(warning, /detail/);
   assert.deepEqual(records.map((e) => e.registration), ["invite_only", "not_open_yet", "full"]);
   assert.equal(records[2].start, "2027-01-13T15:00:00Z");
+  const placeholder = { ...tedx, id: "5", beginAt: "2027-05-14T22:00:00Z", endAt: "2027-05-15T10:00:00Z" };
+  const [unset] = await SOURCES.tedx.crawl({ text: async (url) => url.endsWith("/5") ? tedHtml({ detail: { event: placeholder } }) : directory([placeholder]) });
+  assert.deepEqual([unset.start, unset.end], ["2027-05-15", null], "midnight is an hour nobody has set");
   await assert.rejects(SOURCES.tedx.crawl({ text: async () => directory([tedx]).replace('"Spain"', 'null') }), /Spain/);
   await assert.rejects(SOURCES.tedx.crawl({ text: async () => "<html/>" }), /page data/);
 });
@@ -63,19 +65,6 @@ test("MLH can find a Spanish hackathon on page three and ignores past events and
   } });
   assert.equal(records.length, 1);
   assert.deepEqual([records[0].city, records[0].start, records[0].end], ["A Coruña", "2027-02-26", "2027-02-28"]);
-});
-
-test("Devpost checks the country and keeps the first page when the next fails", async () => {
-  assert.deepEqual(dates("Dec 29 – Jan 03, 2027"), ["2026-12-29", "2027-01-03"]);
-  const { records, warning } = await SOURCES.devpost.crawl({ json: async (url) => {
-    if (new URL(url).searchParams.get("page") === "2") throw new Error("offline");
-    const hackathons = ["Valencia, Venezuela", "Online", "Campus, Valencia, Spain"].map((location, id) => ({
-      id, title: "Hackathon", displayed_location: { location }, submission_period_dates: "Mar 01 - 03, 2027", invite_only: true,
-    }));
-    return { hackathons, meta: { total_count: 5, per_page: 3 } };
-  } });
-  assert.match(warning, /page 2/);
-  assert.deepEqual(records.map((e) => [e.city, e.registration]), [["Valencia", "invite_only"]]);
 });
 
 test("Hackathon Hub follows only first-party Markdown pages and checks the canonical event before using a link", async () => {
