@@ -1,5 +1,5 @@
 // /privacidad/ and /en/privacy/: who runs the site and what it counts. The text
-// has to match web/count.js, api/_track.js, api/_steps.js and ops/aws.
+// has to match web/count.js, api/_track.js, api/_callers.js, api/_steps.js and ops/aws.
 const SITE = "https://spaintechevents.com";
 const PATHS = { es: "/privacidad/", en: "/en/privacy/" };
 const X = "https://x.com/pugarte7", REPO = "https://github.com/pugarte7/spain-tech-events";
@@ -28,6 +28,10 @@ const TEXT = {
       ["Cuando preguntas a tu agente", [
         "El servidor recibe lo que tu agente le pide y envía a PostHog la herramienta usada, el programa cliente, el país, los filtros y las palabras de la búsqueda, cuántos resultados hubo, los errores y lo que tardó. Antes de enviarlo borra lo que parece un correo, un teléfono, una IP o una clave. No envía tu IP.",
         "Lo que hablas con tu agente se queda con tu agente y se rige por sus condiciones."]],
+      ["Cuántas personas lo usan", [
+        "Lo que hace tu agente en el servidor llega a PostHog con un código, para saber cuántas personas lo usan. Da igual si lo has añadido o si solo abre el enlace. Calculamos el código con la dirección IP de la conexión y una clave aleatoria. En ChatGPT, en lugar de la IP, usamos el identificador anónimo de usuario que envía OpenAI. No enviamos a PostHog ni la IP ni ese identificador.",
+        "La clave cambia cada cuatro semanas. La anterior se borra con la siguiente actualización de la web, que suele ser diaria. Desde entonces nadie puede saber de qué conexión salió un código ni relacionarlo con los siguientes. Mientras la clave existe, el código es un dato seudónimo sobre ti, y solo lo usamos para contar.",
+        "El chat de Claude y otros servicios que llaman desde servidores compartidos no llevan código."]],
       ["Cuánto tiempo se guarda", [
         "PostHog guarda lo que contamos durante doce meses."]],
       ["Cuando te apuntas", [
@@ -59,6 +63,10 @@ const TEXT = {
       ["When you ask your agent", [
         "The server receives what your agent asks for and sends PostHog the tool used, the client program, the country, the filters and search words, how many results there were, errors and how long it took. Before sending it, the server removes whatever looks like an email, a phone number, an IP or a key. It does not send your IP.",
         "What you discuss with your agent stays with your agent, under its terms."]],
+      ["How many people use it", [
+        "What your agent does on the server goes to PostHog with a code, so that we know how many people use it. It is the same whether you have added the server or your agent only opens the link. We work the code out from the IP address of the connection and a random key. In ChatGPT, instead of the IP, we use the anonymous user ID that OpenAI sends. We send PostHog neither the IP nor that ID.",
+        "The key changes every four weeks. The old one is deleted with the site’s next update, which is usually daily. From then on nobody can tell which connection a code came from or link it to later ones. While the key exists, the code is pseudonymous data about you, and we use it only to count.",
+        "Claude’s chat and other services that call from shared servers get no code."]],
       ["How long it is kept", [
         "PostHog keeps what we count for twelve months."]],
       ["When you sign up", [

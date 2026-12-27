@@ -45,6 +45,8 @@ export async function handler(event) {
   const headers = new Headers(Object.entries(sent).filter(([name]) => !EDGE.includes(name)));
   // CloudFront names itself when the client sent no User-Agent.
   if (headers.get("user-agent") === "Amazon CloudFront") headers.delete("user-agent");
+  // CloudFront puts the caller's address in this header. Without it a function URL puts CloudFront's own, which is nobody's.
+  if (headers.get("x-forwarded-for") === event.requestContext?.http?.sourceIp) headers.delete("x-forwarded-for");
   // The MCP reads its index from the name it was asked by.
   const [host, stream] = String(sent["x-ste-host"] ?? "").split(" ");
   if (stream === "stream") headers.set("accept", "text/event-stream");

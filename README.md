@@ -270,3 +270,6 @@ daily run. When that secret is missing the X source is simply skipped.
 Setting `POSTHOG_PROJECT_TOKEN` on the function enables analytics for MCP handshakes, tool
 lists and tool calls. The events include filters and event ids. The local preview
 disables analytics.
+
+People are counted with a code that lasts four weeks (`api/_callers.js`), never with an
+address. `docs/mcp-users.sql` is the PostHog query that counts them.
