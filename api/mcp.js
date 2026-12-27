@@ -20,7 +20,7 @@ import { guidePage } from "./_open.js";
 import { SIZES, TOPIC_NAMES, TYPE_NAMES, mirrorText, norm } from "./_events.js";
 import { DRAWN_MAX, drawnCards } from "./_drawn.js";
 import { inlineCards } from "./_inline.js";
-import { SHOW_CARDS, UI, batchUrl, byHand, cardsLink, fileUrl, langOf, missedPlace, searchRead, showText, showsCards, textMessage } from "./_show.js";
+import { SHOW_CARDS, UI, batchUrl, byHand, claudeChat, cardsLink, fileUrl, langOf, missedPlace, searchRead, showText, showsCards, textMessage } from "./_show.js";
 import { CFP_FILTERS, EVENT_DEFAULT, EVENT_ID, EVENT_MAX, FULL_EVENT_MAX, GROUP_FORMATS, SITE, QueryError, blank, clock, eventDetails,
   eventId, findCommunities, findEvents as search, freshness, isUpcoming, listFilters, listed, matchesId, shown } from "./_discovery.js";
 export { findCommunities, listFilters, queryTerms } from "./_discovery.js";
@@ -1017,7 +1017,7 @@ async function opened(request, url) {
   await countOpened("link_opened", request);
   // The next events are worth a moment, not a wait: without them the page still tells how to search.
   const index = await Promise.race([load(url), new Promise((done) => { setTimeout(done, 2000).unref?.(); })]).catch(() => null);
-  return guidePage(url.origin, index ? search(index, { series: "next", limit: "6" }).events : []);
+  return guidePage(url.origin, index ? search(index, { series: "next", limit: "6" }).events : [], claudeChat(request.headers.get("user-agent")));
 }
 
 export default {

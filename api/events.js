@@ -17,7 +17,7 @@ import { analytics, countOpened, load, respond } from "./mcp.js";
 import { DRAWN_MAX, drawnFile } from "./_drawn.js";
 import { eventsPage, eventsUrl, signupPage } from "./_open.js";
 import { resolve } from "./_places.js";
-import { batchUrl, cardsUrl, langOf, missedPlace, searchRead } from "./_show.js";
+import { batchUrl, cardsUrl, claudeChat, langOf, missedPlace, searchRead } from "./_show.js";
 import { capture } from "./_track.js";
 import { EVENT_ID, QueryError, findEvents } from "./_discovery.js";
 import { TOPIC_NAMES, TYPE_NAMES, norm } from "./_events.js";
@@ -151,7 +151,7 @@ export default {
       const elsewhere = near.length ? [] : found ? nearest.map((t) => [`${t.city}, a ${t.distance_km} km`, t.city]) : places.map((name) => [name, name]);
       const events = found?.events?.length ? found.events : near;
       const reply = eventsPage(url.origin, search, { place: searchRead(understood.filter((u) => u.field !== "query")), elsewhere: elsewhere.map(([name, lugar]) => [name, { ...search, ...(!asked.region && !asked.city && { q: "" }), ciudad: "", lugar }]),
-        events, total: found?.total || near.length, first: offset + 1, note, asOf: asDay(found?.generated_at), cards: cardsUrl(url.origin, search),
+        events, total: found?.total || near.length, first: offset + 1, note, asOf: asDay(found?.generated_at), cards: cardsUrl(url.origin, search), inClaude: claudeChat(request.headers.get("user-agent")),
         next: found?.next_offset && eventsUrl(url.origin, { ...search, salto: String(found.next_offset) }) });
       await count(msg, body);
       return reply;

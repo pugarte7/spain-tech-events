@@ -33,6 +33,12 @@ export function showsCards({ capabilities, name, headers = {} } = {}) {
 const SHELLS = /^(?:curl|wget|httpie|python-requests|python-urllib)\b|powershell/i;
 export const byHand = (headers, session) => (!session && !headers["mcp-protocol-version"]) || SHELLS.test(String(headers["user-agent"] ?? "").trim());
 
+// The chat of Claude opening a page, on any device: Claude Code says "Claude-User (claude-code/2.1.358; …)".
+export const claudeChat = (agent) => /\bClaude-User\/\d/.test(agent ?? "");
+// Claude's own dialog to add a server, filled in. The person reads it and confirms, or not:
+// https://claude.com/docs/connectors/building/directory-vs-custom
+export const connectUrl = (origin) => `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Spain%20Tech%20Events&connectorUrl=${encodeURIComponent(`${origin}/mcp`)}`;
+
 const NEXT = "Another subject, place, date or price is another search, and its events open as cards too.";
 export const SHOW_CARDS = "The person already sees these events as cards in the chat. Every search opens them by itself, so there is " +
   "no list to write beside them and nothing to ask about them. Write one sentence, and offer in it to sign them up for the ones " +
