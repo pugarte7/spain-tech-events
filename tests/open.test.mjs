@@ -86,7 +86,7 @@ test("a search opened as a page brings its cards for a chat that draws HTML, and
   assert.doesNotMatch(shortDeck(made.slice(2, 4), { total: 2, all: SITE }), /Ver los/);
 });
 
-test("only the chat of Claude reads how to see the cards inside it, and the rest of the page is the same", async (t) => {
+test("only the chat of Claude reads the question to add the server, and the rest of the page is the same", async (t) => {
   t.mock.method(globalThis, "fetch", async () => Response.json(index));
   const chat = "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-User/1.0; +claude-user@anthropic.com)";
   const others = ["Claude-User (claude-code/2.1.358; +https://support.anthropic.com/)", "Claude-User", "Mozilla/5.0 (compatible; ChatGPT-User/1.0; +https://openai.com/bot)", "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1", "Google"];
@@ -99,10 +99,10 @@ test("only the chat of Claude reads how to see the cards inside it, and the rest
     const [, inClaude] = await open(server, path, { "user-agent": chat });
     const url = new URL(dialog.exec(inClaude)[1].replaceAll("&#38;", "&"));
     assert.deepEqual(Object.fromEntries(url.searchParams), { modal: "add-custom-connector", connectorName: "Spain Tech Events", connectorUrl: `${SITE}/mcp` });
-    // One paragraph more, about a chat without the tool that draws. Where there is one, the deck is what to show.
+    // One paragraph more, for a chat that draws and for one that does not: the person is asked after the events in both.
     const lines = inClaude.split("\n").filter((line) => !dialog.test(line));
     assert.equal(inClaude.split("\n").length - lines.length, 1);
-    assert.match(inClaude.split("\n").find((line) => dialog.test(line)), /sin show_widget.*¿Quieres|sin show_widget: ¿quieres/);
+    assert.match(inClaude.split("\n").find((line) => dialog.test(line)), /show_widget dibuja la baraja.*¿Quieres añadir|baraja que dibuja show_widget, o de esta lista.*¿Quieres añadir/);
     assert.equal(lines.join("\n").replace("Buscar funciona sin añadir ni instalar nada.", "Nadie tiene que añadir un conector a mano ni instalar nada."), page);
   }
   // With nothing found there are no cards to see.
