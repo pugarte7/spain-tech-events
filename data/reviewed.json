@@ -372,5 +372,62 @@
     "end": "2027-05-29",
     "fallback_type": "conference",
     "keywords": "drupal, open source, desarrollo web"
+  },
+  {
+    "source": "luma",
+    "source_id": "evt-rAQGEeG9iIBXDft",
+    "url": "https://luma.com/4g0tbw2b",
+    "verified": "2026-12-27",
+    "title": "[🌴 Startup Oasis] Innovation Café - Malaga!",
+    "organizer": "Startup Oasis",
+    "city": "Málaga",
+    "venue": "Museo Carmen Thyssen Málaga",
+    "start": "2027-01-15T10:00:00+01:00",
+    "end": "2027-01-15T12:30:00+01:00",
+    "free": false,
+    "price_min": 5,
+    "currency": "EUR",
+    "address": "Museo Carmen Thyssen Málaga, Plaza Carmen Thyssen, Calle Compañía, Distrito Centro, 29008 Málaga, Spain",
+    "lat": 36.7214095,
+    "lon": -4.4229986,
+    "description": "We meet at 10:00 at Carmen Thyssen Museum Cafe! 🚀 Hey, everyone! This is a bi-weekly morning coffee event that is uniting the like-minded entrepreneur minds of Málaga ☕️ IMPORTANT! To support our community, please RSVP HERE! 😍 As per tradition, no formal agenda or moderation — just raw, unfiltered conversations in English and now a bit in Spanish 🗣️ Our focus remains on cultivating relationshi…",
+    "keywords": "startups, networking",
+    "socials": {
+      "luma": "https://luma.com/StartupOasis",
+      "meetup": "https://www.meetup.com/startup-oasis/"
+    },
+    "registration": "open"
+  },
+  {
+    "source": "hackudc",
+    "url": "https://hackudc.com/",
+    "verified": "2026-12-27",
+    "title": "HackUDC 2027",
+    "organizer": "HackUDC",
+    "city": "A Coruña",
+    "start": "2027-02-26",
+    "end": "2027-02-28",
+    "free": true,
+    "registration": "full",
+    "fallback_type": "hackathon",
+    "keywords": "hackathon, software libre, programación, inteligencia artificial",
+    "venue": "Facultade de Informática (FIC), Universidade da Coruña, Campus de Elviña, Spain",
+    "lat": 43.370733,
+    "lon": -8.395853,
+    "description": "Quinta edición: HackUDC 2027 celebra cinco ediciones del hackathon de código abierto organizado por estudiantes. La participación es completamente gratuita, incluyendo Wi-Fi, espacios de trabajo, desayuno, almuerzo, cena y refrigerios durante todo el evento. Las aulas ofrecen áreas para breves períodos de descanso. - Elegibilidad: Abierto a estudiantes de universidades, formación profesional, colegios de educación secundaria y otras vías educativas, así como a graduados con hasta un año desde la finalización de sus estudios. No se requiere experiencia previa en programación. - Qué traer: Documento de identidad válido, portátil, cargador y cualquier hardware necesario para tu proyecto."
+  },
+  {
+    "source": "canodrom",
+    "url": "https://comunitat.canodrom.barcelona/assemblies/comunitat/f/1651/meetings/3282",
+    "verified": "2026-12-27",
+    "title": "Comfy’n’chill",
+    "organizer": "Canòdrom",
+    "city": "Barcelona",
+    "venue": "Canòdrom",
+    "start": "2027-02-09T18:00:00+01:00",
+    "end": "2027-02-09T19:30:00+01:00",
+    "fallback_type": "talk",
+    "keywords": "ComfyUI, IA generativa, open source",
+    "description": "¿Te interesa la IA generativa, pero no quieres depender de las grandes plataformas tecnológicas? ComfyUI es una herramienta de código abierto para crear imágenes con inteligencia artificial desde tu propio ordenador, sin pasar por Midjourney ni por los servidores de nadie. En el grupo de estudio Comfy'n'chill aprendemos a utilizarla juntas, sin prisas y con buen rollo. Cada sesión comienza con una pequeña introducción a la herramienta. Después nos organizamos en grupos según los intereses y el nivel de persona, ¡y nos ponemos manos a la obra! Probamos, nos equivocamos, nos ayudamos y compartimos lo que vamos descubriendo. ¿Qué necesitas?"
   }
 ]

@@ -1,0 +1,62 @@
+// What a person corrected on the organisers' pages stays corrected while the lists repeat the mistake.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { offTopic } from "../lib/classify.mjs";
+import { parse as developers } from "../lib/sources/developersevents.mjs";
+import * as eventbrite from "../lib/sources/eventbrite.mjs";
+import * as hackbarna from "../lib/sources/hackbarna.mjs";
+import { SOURCES } from "../lib/sources/index.mjs";
+import * as sarao from "../lib/sources/sarao.mjs";
+import { build } from "../scripts/events.mjs";
+
+const NOW = new Date("2026-12-28T06:00:00Z");
+const http = { text:async () => { throw new Error("503"); }, json:async () => { throw new Error("503"); } };
+const run = (sources, previous) => build({ now:NOW, http, directory:[], previous, sources });
+const listed = (source, id, title, start, more = {}) => ({ source, source_id:id, title, start, url:`https://${source}.test/${id}`, trusted:true, ...more });
+
+test("a party and a meetup that is online leave HackBarna's list, also from an earlier day", async () => {
+  const rows = ["SideQuest • EOY Celebration @ MotorOil", "Speed Networking, Find Your Next Collaborator/Mentor/Friend for Woman in Tech", "SideQuest: hack your agent"]
+    .map((title, i) => listed("hackbarna", i, title, "2027-01-06T17:00:00+01:00", { city:"Barcelona", fallback_type:"meetup" }));
+  const { keepsEvent, ...before } = { ...hackbarna, crawl:async () => rows };
+  const old = await run({ hackbarna:before });
+  assert.equal(old.count, 3);
+  for (const crawl of [async () => rows, async () => { throw new Error("503"); }])
+    assert.deepEqual((await run({ hackbarna:{ ...hackbarna, crawl } }, old)).events.map((e) => e.title), ["SideQuest: hack your agent"]);
+});
+
+test("Sarao: an evening that Meetup has called off is out, and the jam starts when its tickets say", async () => {
+  const evento = (ficha, inicio, inscripcion) => ({ ficha:`https://saraoia.com/evento/${ficha}`, titulo:"Game jam de IA", ciudad:"Barcelona", inicio, inscripcion });
+  const eventos = [evento("a", "2027-01-06T19:00:00+01:00", "https://www.meetup.com/the-vcc/events/316677517"), evento("b", "2027-01-20T19:00:00+01:00", "https://www.meetup.com/the-vcc/events/1"),
+    evento("2027-01-29-ggj27-game-jam-bcn-upc-27", "2027-01-29T17:00:00+01:00", "https://entradium.com/events/game-jam-bcn-2027")];
+  const { events } = await run({ sarao:{ ...sarao, crawl:async () => sarao.parse({ eventos }) } });
+  assert.deepEqual(events.map((e) => e.start), ["2027-01-20T19:00:00+01:00", "2027-01-29T16:00:00+01:00"]);
+});
+
+test("wellbeing and chemistry are not tech, whoever lists them", () => {
+  for (const title of ["CUIDAR DE LOS DEMÁS SIN OLVIDARTE DE TI", "International Conference on Catalysis, Chemical Science and Technology"])
+    assert.equal(eventbrite.keepsEvent({ title, url:"https://www.eventbrite.es/e/x-1" }), false, title);
+  assert.ok(offTopic("Burn It Down · Year-End Somatic Burn with Samantha Jameson"));
+});
+
+test("a short link that no longer opens the event gives way to its page", () => {
+  const [event] = developers([{ name:"Global Power Platform Bootcamp Alicante 2027", country:"Spain", city:"Alicante", date:[Date.parse("2027-02-20")],
+    hyperlink:"https://globalpowerplatformbootcamp2027alicante.eventbrite.es" }]);
+  assert.match(event.url, /tickets-2003347099102$/);
+});
+
+test("price, places and link read by hand win over the lists that say otherwise", async () => {
+  const at = (more) => ({ city:"Málaga", ...more });
+  const feeds = { luma:{ crawl:async () => [listed("luma", "evt-rAQGEeG9iIBXDft", "[🌴 Startup Oasis] Innovation Café - Malaga!", "2027-01-15T10:00:00+01:00", at({ url:"https://luma.com/4g0tbw2b" }))] },
+    "meetup-groups":{ crawl:async () => [listed("meetup", "1", "[🌴 Startup Oasis] Innovation Café - Malaga!", "2027-01-15T10:00:00+01:00", at({ free:true, registration:"open" }))] },
+    agendas:{ crawl:async () => [listed("agendas", "3281", "Comfy’n’chill", "2027-02-09T18:00:00+01:00", { url:"https://canodrom.barcelona/es/agenda", city:"Barcelona", venue:"Canòdrom" })] },
+    confwatch:{ crawl:async () => [listed("confwatch", "hackudc", "HackUDC 2027", "2027-02-26", { url:"https://hackudc.com/", end:"2027-02-28", city:"A Coruña", free:true })] } };
+  const index = JSON.parse(readFileSync(new URL("../data/events.json", import.meta.url), "utf8"));
+  const ids = ["d65cc5a045", "5298ff3131", "9ce1267887"], previous = { ...index, events:index.events.filter((e) => ids.includes(e.id)) };
+  const { events } = await run({ reviewed:SOURCES.reviewed, ...feeds }, previous);
+  const [cafe, comfy, hack] = ids.map((id) => events.filter((e) => e.id === id)).map(([e]) => e);
+  assert.deepEqual([cafe.free, cafe.price_min, cafe.currency], [false, 5, "EUR"]);
+  assert.match(comfy.url, /meetings\/3282$/);
+  assert.deepEqual([hack.free, hack.registration], [true, "full"]);
+  assert.equal(events.filter((e) => /Startup Oasis|Comfy|HackUDC/.test(e.title)).length, 3, "one record each");
+});
