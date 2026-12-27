@@ -113,6 +113,7 @@ function render(focus = "") {
   deck.style.height = e ? cards.get(e.id).offsetHeight + "px" : "";
   if (covered) {
     list.innerHTML = !result || (!left.length && coming) ? `<p class="empty">${t("Buscando eventos…", "Finding events…")}</p>` : events.length ? savedHtml(ended) : nothing();
+    raiseButtons();
     if (events.length && result) $("h2", list)?.focus({ preventScroll: true });
   } else {
     list.replaceChildren();
@@ -365,15 +366,24 @@ addEventListener("keydown", (event) => {
 
 // --- Size ------------------------------------------------------------------------------------------
 
-let wide = 0, high = 640;
+let wide = 0, high = 640, room = 0;
 function refit() {
   stop();
   for (const [id, el] of cards) fit(el, known.get(id));
   render();
 }
-/** The room a chat gives, if it says so. Under 520 px the card would lose its text, so the frame scrolls. */
+/** A saved list that has grown past a card would leave its buttons far below, so they go first. */
+function raiseButtons() {
+  if (room > high && $("ol", list) && list.offsetHeight > high) $("h2", list).after($(".actions", list));
+}
+/** The room a chat gives, if it says so. Under 520 px the card would lose its text, so the frame scrolls.
+ * On a phone, dragging up or down inside the view scrolls the conversation, and the end of a list that scrolls by itself
+ * could not be reached: the saved list takes all the room there is before it does.
+ * https://claude.com/docs/connectors/building/mcp-apps/design-guidelines#scrolling-and-gestures */
 function setHigh(most) {
-  const next = most > 0 ? Math.max(520, Math.min(640, most - 24 - 52)) : 640;
+  room = most > 0 ? Math.max(520, most - 24 - 52) : Infinity;
+  root.style.setProperty("--room", room < Infinity ? room + "px" : "none");
+  const next = Math.min(640, room);
   if (next === high) return;
   high = next;
   root.style.setProperty("--high", high + "px");
