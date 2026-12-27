@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { offTopic } from "../lib/classify.mjs";
+import { SITES } from "../lib/sources/agendas.mjs";
+import { parse as devevents } from "../lib/sources/devevents.mjs";
 import { parse as developers } from "../lib/sources/developersevents.mjs";
 import * as eventbrite from "../lib/sources/eventbrite.mjs";
 import * as hackbarna from "../lib/sources/hackbarna.mjs";
@@ -43,6 +45,13 @@ test("a short link that no longer opens the event gives way to its page", () => 
   const [event] = developers([{ name:"Global Power Platform Bootcamp Alicante 2027", country:"Spain", city:"Alicante", date:[Date.parse("2027-02-20")],
     hyperlink:"https://globalpowerplatformbootcamp2027alicante.eventbrite.es" }]);
   assert.match(event.url, /tickets-2003347099102$/);
+});
+
+test("a template congress under a shorter name and a course that calls itself workshops stay out", () => {
+  const congress = (name) => `<script type="application/ld+json">${JSON.stringify({ "@type":"EducationEvent", name, url:"https://dev.events/conferences/x", startDate:"2027-03-08", location:{ address:{ addressLocality:"Barcelona" } } })}</script>`;
+  assert.deepEqual(["Annual Global Summit on AI and ML", "Annual Global Summit on Artificial Intelligence and Machine Learning", "Global AI Summit"].map((name) => devevents(congress(name)).length), [0, 0, 1]);
+  const { keep } = SITES.find((site) => site.host === "www.cein.es");
+  assert.deepEqual(["WORKSHOPS STARTUPS IA: Cómo construir una empresa de IA escalable y defendible", "Jornada de inteligencia artificial"].map(keep), [false, true]);
 });
 
 test("price, places and link read by hand win over the lists that say otherwise", async () => {

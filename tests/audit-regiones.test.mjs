@@ -71,7 +71,8 @@ test("Catalan calendars: ACCIÓ, Clúster Digital, Canòdrom and TIC Salut", asy
 });
 
 test("Navarre, Aragon, Castilla-La Mancha, Valencia and Salamanca", async () => {
-  assert.deepEqual((await listed("www.cein.es")).map(brief), [["2027-01-12", "2027-01-26", "Pamplona"], ["2027-01-21T10:00", "2027-01-21T17:00", "Pamplona"]]);
+  // Its first card is a course for startups that signed up in December.
+  assert.deepEqual((await listed("www.cein.es")).map(brief), [["2027-01-21T10:00", "2027-01-21T17:00", "Pamplona"]]);
   assert.deepEqual((await listed("idia.es")).map(brief), [["2027-01-14T12:30", null, "Zaragoza"]]);
   assert.deepEqual((await listed("valenciainnovationcapital.com")).map(e => [...brief(e), e.venue]), [["2027-01-12T10:00", "2027-01-12T12:30", "Valencia", "La Harinera"]]);
   assert.deepEqual((await listed("air-institute.com")).map(brief), [["2027-01-29", "2027-01-29", "Salamanca"]]);
