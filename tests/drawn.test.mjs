@@ -147,7 +147,7 @@ test("the cards are in Spanish, and in English only when the agent says that the
     assert.match(page, /\/tarjetas\/\?idioma=en/);
     assert.doesNotMatch(page, /<p lang="en">/);
     const spanish = await (await events.fetch(new Request("https://spaintechevents.com/api/events?lugar=Madrid"))).text();
-    assert.match(spanish, /<p lang="en">[^]*?href="https:\/\/spaintechevents\.com\/tarjetas\/\?lugar=Madrid&#38;idioma=en"[^]*?href="https:\/\/spaintechevents\.com\/api\/events\?lugar=Madrid&#38;idioma=en"/);
+    assert.match(spanish, /<p lang="en">[^]*?href="https:\/\/spaintechevents\.com\/api\/events\?lugar=Madrid&#38;idioma=en"[^]*?href="https:\/\/spaintechevents\.com\/tarjetas\/\?lugar=Madrid&#38;idioma=en"/);
   } finally { globalThis.fetch = real; }
 });
 

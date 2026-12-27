@@ -21,7 +21,7 @@ const CSS = ".ste{display:grid;grid-template-columns:repeat(auto-fill,minmax(200
   ".ste b{font:400 20px/1.2 Georgia,serif}.ste em{margin-top:auto;font-style:normal;font-weight:600}" +
   "@media(max-width:480px){.ste{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:78%;overflow-x:auto;scroll-snap-type:x mandatory}.ste a{scroll-snap-align:start}}";
 
-const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const cut = (s, most) => (s.length > most ? s.slice(0, most - 1).trimEnd() + "…" : s);
 const SHORT = { weekday: "short", day: "numeric", month: "short" };
 
