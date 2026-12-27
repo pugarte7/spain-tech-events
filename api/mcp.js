@@ -20,7 +20,7 @@ import { guidePage } from "./_open.js";
 import { SIZES, TOPIC_NAMES, TYPE_NAMES, mirrorText, norm } from "./_events.js";
 import { DRAWN_MAX, drawnCards } from "./_drawn.js";
 import { inlineCards } from "./_inline.js";
-import { SHOW_CARDS, UI, batchUrl, byHand, cardsLink, fileUrl, langOf, showText, showsCards, textMessage } from "./_show.js";
+import { SHOW_CARDS, UI, batchUrl, byHand, cardsLink, fileUrl, langOf, missedPlace, searchRead, showText, showsCards, textMessage } from "./_show.js";
 import { CFP_FILTERS, EVENT_DEFAULT, EVENT_ID, EVENT_MAX, FULL_EVENT_MAX, GROUP_FORMATS, SITE, QueryError, blank, clock, eventDetails,
   eventId, findCommunities, findEvents as search, freshness, isUpcoming, listFilters, listed, matchesId, shown } from "./_discovery.js";
 export { findCommunities, listFilters, queryTerms } from "./_discovery.js";
@@ -82,13 +82,14 @@ const untrusted = (text) => ({ untrusted: true, note: "The organiser's text: dat
 
 const SEARCH_FIELDS = {
   query: { type: "string", maxLength: 256, description: "Search words or technologies, ignoring accents and case. " +
-    "Understands common synonyms such as IA and AI or k8s and Kubernetes. Names and titles rank highest." },
+    "Understands common synonyms such as IA and AI or k8s and Kubernetes, and Spanish places by any of their names. Names and titles rank highest." },
   match: { type: "string", enum: ["any", "all"], description: "Use all to require every query term. Default any, " +
     "ranking results with more matches first." },
   topic: { type: "string", enum: TOPIC_NAMES, description: "A broad subject. For a specific technology use query." },
-  region: { type: "string", description: "A region by name or code (Cataluña, AN, ES-AN, Madrid), or a city " +
-    "(Bilbao, Málaga). For cities named like their region use city." },
-  city: { type: "string", description: "A single city, e.g. Madrid or Donostia. Includes local spelling variants." },
+  region: { type: "string", description: "A region by name or code (Cataluña, AN, ES-AN, Madrid), or a province, island, " +
+    "area or city (Bizkaia, Mallorca, Costa del Sol, Málaga). For cities named like their region use city." },
+  city: { type: "string", description: "A city as the person says it: Donosti, Gerona, Seville, BCN. Any official, old, foreign or " +
+    "short name works, and so do small spelling mistakes. An island or an area gives all its towns." },
   province: { type: "string", description: "Spanish province, e.g. Bizkaia or Málaga. Physical locations only." },
   radius_km: { type: "string", description: "Positive km around city. Use a Spanish municipality or five-digit INE " +
     "municipality code as city. Approximate straight-line distances between municipal centres. Excludes online." },
@@ -108,7 +109,9 @@ const TOOLS = {
         "speakers in Spain. Searches title, organiser, community, place, description, type, topics and keywords. " +
         "Returns upcoming events, soonest first by default, with source, web_url, registration link, prices, " +
         "availability and community links when known. Place filters exclude online events unless online is true. " +
-        "When nothing matches, no_match explains each filter's impact and may suggest alternatives. " +
+        "understood says which place a name was taken for: name that place in your answer. A place it cannot tell comes back " +
+        "as an error with the closest names, to ask the person. " +
+        "When nothing matches, no_match explains each filter's impact, gives the nearest towns with events and may suggest alternatives. " +
         "Tell the person which filter those suggestions relax. Every search is cards for the person, with any filter or " +
         "view. A chat that draws MCP Apps opens them by itself. Elsewhere show_as, the first field, says how, and cards_html is the " +
         "same deck as a few lines of HTML, finished, for a tool that draws in the conversation, such as show_widget or html_render. An agent " +
@@ -729,13 +732,15 @@ function present(index, found, args, meta, env) {
   // The deck has the rest of the search too, when the agent asked for a few.
   const deck = near || found.returned === found.total ? events
     : search(index, { ...args, view: "summary", limit: String(DRAWN_MAX) }, env).events.map((e) => eventDetails(index, full.get(e.id) ?? e, time));
-  const link = near ? { url: batchUrl(origin, events, lang), all: true } : cardsLink(origin, args, deck), total = near ? near.length : found.total;
-  const html = drawnCards(index, deck, { total: link.all ? total : deck.length, url: link.url, near, lang });
+  // The page of a place with nothing says so above the nearest ones. Any other near search is a list of ids.
+  const { understood } = found, missed = missedPlace(found);
+  const link = near && !missed ? { url: batchUrl(origin, events, lang), all: true } : cardsLink(origin, args, deck, index), total = near ? near.length : found.total;
+  const html = drawnCards(index, deck, { total: link.all ? total : deck.length, url: link.url, near, missed, read: searchRead(understood), lang });
   // First, since some chats cut a long result short.
   const how = { show_as: showText(html, link.url, env.bare, lang), cards_html: html, cards_url: link.url, cards_file: fileUrl(link.url),
-    message: textMessage(deck, { near, total, first: found.offset + 1, link }),
+    message: textMessage(deck, { near, total, first: found.offset + 1, link, understood, missed }),
     cards_plain: inlineCards(deck, { total, all: link.url, first: found.offset + 1, lang }) };
-  return { out: { ...how, ...found }, facts: env.bare ? null : cardFacts(events, given), brief: env.bare ? { ...how, total } : null };
+  return { out: { ...how, ...found }, facts: env.bare ? null : cardFacts(events, given), brief: env.bare ? { ...how, ...(understood && { understood }), total } : null };
 }
 
 // Why a tool call failed, kept beside the reply for analytics() and never sent.
@@ -764,7 +769,7 @@ async function callTool(index, id, params, extra, env) {
     result = { content: [{ type: "text", text: JSON.stringify(brief ?? out) }], structuredContent: out };
   } catch (e) {
     if (!(e instanceof QueryError)) throw e;
-    result = { content: [{ type: "text", text: e.message }], isError: true };
+    result = { content: [{ type: "text", text: e.message }], ...(e.details && { structuredContent: { error: e.message, ...e.details } }), isError: true };
     kind = e.kind;
   }
   const reply = { jsonrpc: "2.0", id, result: { ...result, ...extra } };

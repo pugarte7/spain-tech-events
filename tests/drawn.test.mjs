@@ -24,6 +24,13 @@ test("the piece is a link and a script, short to write, and names each event wit
   assert.equal(ids(piece).length, DRAWN_MAX);
   for (const [i, id] of ids(piece).entries()) assert.deepEqual(index.events.filter((e) => e.id.startsWith(id)).map((e) => e.id), [index.events[i].id]);
   assert.match(drawnCards(index, index.events.slice(0, 1), { total: 1, url, near: true, at }), /data-total='1' data-near data-events='\w+'><a [^>]*>Ver el evento en una tarjeta</);
+  // The place a search was taken for, and the one that had nothing.
+  const told = (more) => /data-total='2'(.*?) data-events=/.exec(drawnCards(index, index.events.slice(0, 2), { total: 2, url, at, ...more }))[1];
+  assert.equal(told({}), "");
+  assert.equal(told({ read: "Bilbao" }), " data-read='Bilbao'");
+  assert.equal(told({ read: `l'Hospitalet "a"\n<b>` }), " data-read='l&#39;Hospitalet a &lt;b>'");
+  assert.equal(told({ read: "x".repeat(61) }), "");
+  assert.equal(told({ near: true, missed: "Lorca" }), " data-near='Lorca'");
   // A copy that nobody deployed has no commit to load from.
   assert.match(drawnCards(index, index.events.slice(0, 2), { total: 2, url, at: null }), /^<style>[^]*<div class="ste">/);
 });
@@ -76,6 +83,8 @@ test("one file has the whole deck, for a chat that shows files and lets no scrip
   const page = drawnFile([{ ...event, title }], { total: 3, url, near: true });
   assert.match(page, /<div id="spain-tech-events" data-total="3" data-near>\n<main>[^]*id="deck"[^]*<\/main>\n<\/div>/);
   assert.doesNotMatch(page, /<(?:script|link|img)[^>]*(?:src|href)=/, "nothing comes from outside");
+  assert.match(drawnFile([event], { total: 1, url, read: "$& <Bilbao>" }), /data-total="1" data-read='\$&amp; &lt;Bilbao>'>\n<main>/);
+  assert.match(drawnFile([event], { total: 1, url, near: true, missed: "Lorca" }), /data-total="1" data-near='Lorca'>\n<main>/);
   const [given, deck, ...others] = [...page.matchAll(/<script>([^]*?)<\/script>/g)].map((m) => m[1]), box = {};
   assert.equal(others.length, 0);
   vm.runInNewContext(given, { document: { getElementById: () => box } });
@@ -96,6 +105,12 @@ test("one file has the whole deck, for a chat that shows files and lets no scrip
     assert.equal(answer.headers.get("content-type"), "text/html; charset=utf-8");
     assert.match(answer.headers.get("content-security-policy"), /^default-src 'none';/);
     for (const e of some) assert.ok(body.includes(`"id":"${e.id}"`), e.id);
+    // A place in other words, and one that could be several: the page asks which.
+    const file = async (search) => (await events.fetch(new Request(fileUrl(cardsUrl(origin, search))))).text();
+    assert.match(await file({ lugar: "Bilvao" }), /data-read='Bilbao'>\n<main>/);
+    const several = await file({ lugar: "Alcalá" });
+    assert.match(several, /Alcalá de Henares/);
+    assert.doesNotMatch(several, /id="deck"/);
   } finally { globalThis.fetch = real; }
 });
 
@@ -168,4 +183,26 @@ test("the deploy says which commit it is made from, only when its files are ther
   assert.equal(run("true"), `${at}\n`);
   assert.match(run("false"), /^::warning::0123456789 is not on cdn\.jsdelivr\.net[^\n]*\n$/);
   assert.match(readFileSync(".gitignore", "utf8"), /^api\/_commit$/m);
+});
+
+test("what the deck says of a place comes in the person's language, and its links keep it", () => {
+  const code = read("deck.js"), part = code.slice(code.indexOf("const taken ="), code.indexOf("function savedHtml("));
+  const link = /const at = (\(lugar, instead\) => .+);/.exec(readFileSync("web/cards.js", "utf8"))[1];
+  const says = (idioma, result, asked = { region: "x" }) => new Function("t", "result", "asked", "esc", "upper", "host", `${part}\nreturn result.events ? above() : nothing();`)(
+    (es, en) => (idioma === "en" ? en : es), result, asked, String, String, { at: new Function("location", "search", "idioma", `return ${link};`)({ pathname: "/tarjetas/" }, { lugar: "x" }, idioma) });
+  const cases = [[{ events: [], understood: [{ place: "Bilbao" }] }, "Resultados de Bilbao", "Results for Bilbao"],
+    [{ events: [], near: true, no_match: { place: "Lorca", nearest_first: true } }, "No hay ninguno en Lorca. Estos son los más cercanos.", "None in Lorca. These are the nearest."],
+    [{ reason: "ambiguous", places: ["Alcalá la Real"] }, "¿Cuál de estos?", "Which one?"],
+    [{ reason: "unknown", places: ["Bilbao"] }, "¿Buscas alguno de estos?", "Did you mean one of these?"],
+    [{ reason: "abroad" }, "Solo hay eventos en España", "Only events in Spain"],
+    [{ no_match: { place: "Lorca", without: { region: 9 }, nearest: [{ city: "Murcia" }] } }, "Los más cercanos:", "The nearest:"]];
+  for (const [result, spanish, english] of cases) {
+    const [es, en] = [says("", result), says("en", result)];
+    assert.ok(es.includes(spanish) && !es.includes("idioma="), es);
+    assert.ok(en.includes(english) && !en.includes(spanish), en);
+    if (en.includes("href=")) assert.match(en, /href="\/tarjetas\/\?lugar=[^"]+&idioma=en"/);
+  }
+  // In a chat, the piece carries both the place and the language.
+  assert.match(drawnCards(index, index.events.slice(0, 2), { total: 2, url, at, read: "Bilbao", lang: "en" }), / data-read='Bilbao' data-lang='en' data-events=/);
+  assert.match(drawnFile(index.events.slice(0, 2), { total: 2, url, near: true, missed: "Lorca", lang: "en" }), / data-near='Lorca' data-lang="en">/);
 });

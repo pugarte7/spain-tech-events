@@ -66,7 +66,7 @@ test("a chat with cards gets the events and what the view needs, and no text to 
   const [first] = near.structuredContent.no_match.suggestions;
   assert.equal(near._meta[CARDS][first.id].venue, "Sala 1");
   const text = (await call({ query: "python", city: "Bilbao", view: "summary" })).structuredContent.message;
-  assert.match(text, /^No hay ningún evento que cumpla todo\. Puedes ver los más parecidos en tarjetas: https:\/\/spaintechevents\.com\/tarjetas\/#\S+\n\n1\. Noche de Python 1/);
+  assert.match(text, /^No hay ninguno en Bilbao\. Puedes ver los más cercanos en tarjetas: https:\/\/spaintechevents\.com\/tarjetas\/\?q=python&lugar=Bilbao\n\n1\. Noche de Python 1/);
 });
 
 test("every search opens as cards: any filter, view, language or client, and nothing makes the agent ask first", async () => {

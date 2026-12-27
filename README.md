@@ -164,6 +164,14 @@ reports the nearest qualifying town. For an online event scoped to a region, use
 `region` with `online=true`. Geographic counts omit events without a confirmed local
 venue at the requested level. See the [municipality data and licence](data/municipalities.LICENSE).
 
+A place can be written with any of its names: Bilbo, Donosti, Gerona, Seville, BCN, Vizcaya,
+Mallorca, Costa del Sol or "Bilbao, Spain", also inside `query`. A spelling mistake is corrected
+only when no place has that name and one town is clearly meant. `understood` says what a name was
+taken for. "Bilbao o Vitoria" finds the events of both. When a name could be several places, the
+answer is an error with their names. For a known place with no events, `no_match.nearest` has the
+closest towns that have some. `api/_places.js` reads the names for every search, from
+`data/places.json`. To refresh them from Wikidata, run `node scripts/places.mjs`.
+
 ## Sources
 
 The adapters in `lib/sources/` read public feeds and pages. X uses a separate optional

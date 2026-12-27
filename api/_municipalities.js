@@ -1,13 +1,15 @@
 // Static municipality centroids, not attendee data or venue coordinates.
 // Attribution, snapshot and licence in data/municipalities.LICENSE.
-import municipalities from "../data/municipalities.json" with { type: "json" };
+import data from "../data/municipalities.json" with { type: "json" };
 import { canonicalCity, norm, regionOf } from "./_events.js";
 import { plainWords } from "./_classify.js";
 
 const provinces = new Map(), towns = new Map(), codes = new Map();
-export const PROVINCES = Object.keys(municipalities);
+/** Every municipality by its INE code. */
+export { codes as municipalities };
+export const PROVINCES = Object.keys(data);
 const key = name => plainWords(canonicalCity(name));
-for (const [province, rows] of Object.entries(municipalities)) {
+for (const [province, rows] of Object.entries(data)) {
   const region = regionOf(province);
   provinces.set(key(province), province);
   for (const [name, code, lat, lon] of rows) {

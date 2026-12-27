@@ -68,7 +68,8 @@ const READY = [
   ["TEDx en España", { tipo: "tedx" }],
   ["En línea y gratis", { lugar: "online", gratis: "si" }],
 ];
-const ready = (origin) => `<ul>${READY.map(([name, search]) => `<li>${esc(name)}: ${link(eventsUrl(origin, search))}</li>`).join("\n")}</ul>`;
+const listOf = (origin, searches) => `<ul>${searches.map(([name, search]) => `<li>${esc(name)}: ${link(eventsUrl(origin, search))}</li>`).join("\n")}</ul>`;
+const ready = (origin) => listOf(origin, READY);
 
 // The first month with all its days ahead, for the example.
 function nextMonth(now = new Date()) {
@@ -211,13 +212,14 @@ const entry = (event, origin) => `<li><strong>${esc(event.title)}</strong> | ${[
 const sources = (events) => [...new Map(events.flatMap((e) => e.credits ?? []).map((c) => [c.name, c])).values()]
   .map((c) => `${esc(c.name)}, ${link(c.url)}${c.license ? ` (${esc(c.license)})` : ""}`).join("; ");
 
-export function eventsPage(origin, search, { events = [], total = 0, first = 1, note, next, asOf, cards, deck }) {
+/** `place` is what the place of the search was taken for, and `elsewhere` other places to look in. */
+export function eventsPage(origin, search, { events = [], total = 0, first = 1, note, next, asOf, cards, deck, place, elsewhere = [] }) {
   const amount = `${many(total, "evento", "eventos")}, del más cercano al más lejano.`;
   const english = (address, words) => (search.idioma ? "" : `<p lang="en">For a person who writes in English, ${words} ${link(address(origin, { ...search, idioma: "en" }))}</p>\n`);
-  const title = `Eventos tech${search.q ? ` de ${search.q}` : ""}${search.lugar ? `, ${search.lugar}` : " en España"}`;
+  const title = `Eventos tech${search.q ? ` de ${search.q}` : ""}${place || search.lugar ? `, ${place || search.lugar}` : " en España"}`;
   return page({ title, body: `<h1>${esc(title)}</h1>
 ${note ? `<p>${esc(note)}</p>` : ""}
-${events.length ? `<p>${amount} Se ven en tarjetas, para elegir con el dedo: ${link(cards)}</p>
+${elsewhere.length ? `<h2>Buscar en</h2>\n${listOf(origin, elsewhere)}\n` : ""}${events.length ? `<p>${amount} Se ven en tarjetas, para elegir con el dedo: ${link(cards)}</p>
 ${english(cardsUrl, "the same cards are in English at")}<p>De los que se repiten sale la próxima fecha.</p>
 <p>La persona también se apunta desde el chat. Guarda con el corazón los que le gustan y pulsa «Apúntame», que escribe el mensaje, o dice sus números en la lista. Su agente rellena cada formulario con lo que ya sabe de ella y le pregunta solo lo que falte. Nada se envía hasta que lo ha visto entero y ha dicho que sí. También vale un agente que solo lee páginas: le da el enlace con las respuestas ya preparadas, y ella pulsa el botón. Lo que pide cada inscripción está en su enlace de «Apuntarse».</p>
 <h2>En tarjetas</h2>

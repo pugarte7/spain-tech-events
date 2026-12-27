@@ -24,22 +24,26 @@ function short(id, ids) {
   return id.slice(0, n);
 }
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/'/g, "&#39;").replace(/</g, "&lt;");
+/** What a person wrote may be in it: one line, no double quotes, and nothing long for the agent to copy. */
+const said = (name, text) => (text && text.length <= 60 ? ` data-${name}='${esc(text.replace(/["\s]+/g, " "))}'` : "");
+/** What the deck says above its cards: `read` is what the search was taken for, and `missed` the place that had none (api/_show.js). */
+const told = ({ near, read, missed }) => (near ? said("near", missed) || " data-near" : said("read", read));
 
 /** `url` has all of them as cards on the site, `total` is how many there are, `near` that none met the whole search, and
  * `lang` is "en" for a person who writes in English: a frame knows only the language of the computer. */
-export function drawnCards(index, events, { total, url, near, lang, at = commit }) {
+export function drawnCards(index, events, { total, url, near, read, missed, lang, at = commit }) {
   if (!at) return inlineCards(events, { total, all: url, lang });
   const ids = index.events.map((e) => e.id), shown = events.slice(0, DRAWN_MAX), t = say(lang);
-  return `<div id='spain-tech-events' data-total='${total}'${near ? " data-near" : ""}${lang === "en" ? " data-lang='en'" : ""} data-events='${shown.map((e) => short(e.id, ids)).join(" ")}'>` +
+  return `<div id='spain-tech-events' data-total='${total}'${told({ near, read, missed })}${lang === "en" ? " data-lang='en'" : ""} data-events='${shown.map((e) => short(e.id, ids)).join(" ")}'>` +
     `<a href='${esc(url)}' target='_blank'>${total === 1 ? t("Ver el evento en una tarjeta", "See the event as a card") : t(`Ver los ${total} eventos en tarjetas`, `See the ${total} events as cards`)}</a></div>` +
     `<script src='${REPO}${at}/api/_cards/widget.js'></script>`;
 }
 
 /** The same deck as one file with everything inside, for a chat that shows the HTML files its agent saves and lets no
  * script in from outside, as Antigravity does (https://antigravity.google/docs/commands/generative-ui). */
-export function drawnFile(events, { total, url, near, lang }) {
+export function drawnFile(events, { total, url, lang, ...above }) {
   const given = JSON.stringify({ found: events, rest: url }).replace(/</g, "\\u003c");
   return appHtml("drawn")
-    .replace("<main>", `<div id="spain-tech-events" data-total="${total}"${near ? " data-near" : ""}${lang === "en" ? ' data-lang="en"' : ""}>\n<main>`)
+    .replace("<main>", () => `<div id="spain-tech-events" data-total="${total}"${told(above)}${lang === "en" ? ' data-lang="en"' : ""}>\n<main>`)
     .replace("</main>", () => `</main>\n</div>\n<script>Object.assign(document.getElementById("spain-tech-events"), ${given});</script>`);
 }

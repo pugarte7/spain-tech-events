@@ -35,6 +35,8 @@
   paint();
   new MutationObserver(paint).observe(root, { attributeFilter: ["class", "style", "data-mode", "data-theme"] });
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paint);
-  const near = "near" in box.dataset;
-  present({ structuredContent: { total, events: near ? [] : box.found, no_match: near ? { suggestions: box.found } : undefined } });
+  // What the search was taken for, and the place that had nothing.
+  const { near: missed, read } = box.dataset, near = missed !== undefined;
+  present({ structuredContent: { total, events: near ? [] : box.found, understood: read ? [{ place: read }] : [],
+    no_match: near ? { suggestions: box.found, place: missed, nearest_first: Boolean(missed) } : undefined } });
 }

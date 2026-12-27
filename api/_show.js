@@ -3,7 +3,8 @@
 // This file is for the words: none to repeat where the cards are sure to be drawn, and
 // everywhere else the same cards for a tool that draws HTML (api/_drawn.js) or a browser,
 // and a short text, since a repeated list beats a person who sees nothing.
-import { TOPIC_NAMES, norm, regionNamed } from "./_events.js";
+import { TOPIC_NAMES, norm } from "./_events.js";
+import { resolve, samePlace } from "./_places.js";
 
 export const UI = "io.modelcontextprotocol/ui";
 const MIME = "text/html;profile=mcp-app";
@@ -115,17 +116,22 @@ export const cardsUrl = (origin, search = {}) => {
 
 // The page searches with the words of /api/events (searchIn in api/events.js).
 const YES = /^(true|1|yes|si|sí)$/i;
+// Its one box for places is the region of the tools, where Madrid is the region: a city that reads otherwise there has its own word.
+const cityWord = (v, index) => {
+  const [city, box] = ["city", "region"].map((field) => resolve(v, { field, index }).place);
+  return city && box && samePlace(city, box) ? { lugar: v } : { ciudad: v };
+};
 const PLAIN = { series: () => ({}), view: () => ({}), limit: () => ({}), context: () => ({}), language: () => ({}),
   query: (v) => ({ q: v }), type: (v) => ({ tipo: v }), from: (v) => ({ desde: v }), to: (v) => ({ hasta: v }),
   topic: (v) => (TOPIC_NAMES.includes(norm(v)) ? { tema: norm(v) } : null),
-  region: (v) => ({ lugar: v }), city: (v) => (regionNamed(norm(v)) ? { ciudad: v } : { lugar: v }),
+  region: (v) => ({ lugar: v }), city: cityWord,
   online: (v) => (YES.test(v) ? { lugar: "online" } : null), free: (v) => (YES.test(v) ? { gratis: "si" } : null) };
 /** The same search on the page, when its address can say all of it, or else these very events. `all` says which. */
-export function cardsLink(origin, args, events) {
+export function cardsLink(origin, args, events, index) {
   const search = {}, idioma = langOf(args.language);
   for (const [name, value] of Object.entries(args)) {
     if (value == null || String(value).trim() === "") continue;
-    const words = String(value).length <= 80 && Object.hasOwn(PLAIN, name) ? PLAIN[name](String(value).trim()) : null;
+    const words = String(value).length <= 80 && Object.hasOwn(PLAIN, name) ? PLAIN[name](String(value).trim(), index) : null;
     if (!words || Object.keys(words).some((k) => Object.hasOwn(search, k))) return { url: batchUrl(origin, events, idioma), all: false };
     Object.assign(search, words);
   }
@@ -148,15 +154,20 @@ const line = (text, most) => {
 };
 const credit = (names) => (names.length ? `${names.length === 1 ? "Fuente" : "Fuentes"}: ${names.join(", ")}` : null);
 export const OFFER = "Te preparo la inscripción y no envío nada sin tu sí.";
-/** `near`: nothing met the whole search, and these are the closest. */
-export function textMessage(events, { total, first = 1, link, near }) {
+/** What a search was taken for, when its places were written in another way: "Bilbao", "ia Bilbao". */
+export const searchRead = (understood = []) => [...new Set(understood.map((u) => u.query ?? u.place))].join(", ");
+/** The place where there was nothing, when the suggestions are the nearest to it. */
+export const missedPlace = (found) => (found?.no_match?.nearest_first && found.no_match.suggestions?.length ? found.no_match.place : "");
+/** `near`: nothing met the whole search, and these are the closest. `missed` is the place where there was nothing. */
+export function textMessage(events, { total, first = 1, link, near, missed, understood }) {
   const shown = events.slice(0, PER_MESSAGE), last = first + shown.length - 1;
-  const count = total === 1 ? `He encontrado 1 evento. Puedes verlo en una tarjeta: ${link.url}` : `He encontrado ${total.toLocaleString("es-ES")} eventos.`;
+  const read = searchRead(understood);
+  const count = (read && `Resultados de ${read}. `) + (total === 1 ? `He encontrado 1 evento. Puedes verlo en una tarjeta: ${link.url}` : `He encontrado ${total.toLocaleString("es-ES")} eventos.`);
   const list = shown.map((e, i) => [`${first + i}. ${line(e.title, 110)}`,
     [when(e, { weekday: "long", day: "numeric", month: "long" }), line(where(e), 90), price(e), STATUS[e.registration]].filter(Boolean).join(". "),
     e.register_url ?? e.url].join("\n"));
   const credits = [...new Map(shown.flatMap((e) => e.credits ?? []).map((c) => [c.name, `${c.name} (${c.url})`])).values()];
-  if (near) return [`No hay ningún evento que cumpla todo. Puedes ver los más parecidos en tarjetas: ${link.url}`, ...list, credit(credits),
+  if (near) return [missed ? `No hay ninguno en ${missed}. Puedes ver los más cercanos en tarjetas: ${link.url}` : `No hay ningún evento que cumpla todo. Puedes ver los más parecidos en tarjetas: ${link.url}`, ...list, credit(credits),
     `¿Te interesa alguno? ${OFFER}`].filter(Boolean).join("\n\n");
   const which = link.all || events.length === total ? "verlos" : `ver ${events.length}`;
   return [total > 1 ? `${count} Puedes ${which} en tarjetas y quedarte con los que te interesen: ${link.url}` : count,

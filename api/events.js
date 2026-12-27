@@ -16,16 +16,17 @@
 import { analytics, countOpened, load, respond } from "./mcp.js";
 import { DRAWN_MAX, drawnCards, drawnFile } from "./_drawn.js";
 import { eventsPage, eventsUrl, signupPage } from "./_open.js";
-import { batchUrl, cardsUrl, langOf } from "./_show.js";
+import { resolve } from "./_places.js";
+import { batchUrl, cardsUrl, langOf, missedPlace, searchRead } from "./_show.js";
 import { capture } from "./_track.js";
-import { EVENT_ID, findEvents } from "./_discovery.js";
+import { EVENT_ID, QueryError, findEvents } from "./_discovery.js";
 import { TOPIC_NAMES, TYPE_NAMES, norm } from "./_events.js";
 import { invite } from "../web/calendar.js";
 
 export const LINK_CLIENT = "ste-link", CARDS_CLIENT = "ste-cards";
 const PER_PAGE = 30, CARDS_PER_PAGE = 20, IDS_MAX = 50, SIGNUPS_MAX = 10;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
-const ONLINE = /^(online|on line|en linea|remoto|virtual)$/, SPAIN = /^(espana|spain|toda espana)$/;
+const ONLINE = /^(online|on line|en linea|remoto|virtual)$/;
 const YES = /^(si|yes|true|1)$/;
 // The words people use for a type, besides the server's own.
 const TYPES = { conferencia: "conference", congreso: "conference", taller: "workshop", charla: "talk", competicion: "competition", hackaton: "hackathon" };
@@ -50,13 +51,14 @@ function searchIn(params) {
     desde: day("desde", "from"), hasta: day("hasta", "to"), idioma: langOf(at("idioma", "language")) };
 }
 function argumentsOf(search) {
-  const place = norm(search.lugar);
+  const place = norm(search.lugar), everywhere = resolve(search.lugar, { field: "region", exact: true }).place?.kind === "country";
   return { series: "next", ...(search.q && { query: search.q }), ...(search.tema && { topic: search.tema }),
-    ...(ONLINE.test(place) ? { online: "true" } : place && !SPAIN.test(place) ? { region: search.lugar } : {}),
+    ...(ONLINE.test(place) ? { online: "true" } : place && !everywhere ? { region: search.lugar } : {}),
     ...(search.ciudad && { city: search.ciudad }),
     ...(search.tipo && { type: search.tipo }), ...(search.gratis && { free: "true" }),
     ...(search.desde && { from: search.desde }), ...(search.hasta && { to: search.hasta }) };
 }
+const NOT_A_PLACE = { ambiguous: "Hay varios sitios con ese nombre.", unknown: "No hay ningún sitio con ese nombre.", abroad: "Solo hay eventos en España." };
 const call = (client, args, name = "find_events", id = 1) => ({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args,
   _meta: { "io.modelcontextprotocol/clientInfo": { name: client, version: "1" } } } });
 
@@ -121,10 +123,13 @@ export default {
       if (asFile) {
         // Not counted: the agent made this search a moment ago and read this address in its answer.
         const ids = url.searchParams.get("ids")?.slice(0, 11 * IDS_MAX);
-        const found = ids ? null : findEvents(index, { ...argumentsOf(search), view: "summary", limit: String(DRAWN_MAX) });
+        let found;
+        try { found = ids ? null : findEvents(index, { ...argumentsOf(search), view: "summary", limit: String(DRAWN_MAX) }); } catch (e) { if (!(e instanceof QueryError)) throw e; }
         const near = found && !found.total ? found.no_match?.suggestions ?? [] : null;
-        const { events } = byId(index, ids ?? (near ?? found.events).map((e) => e.id).join(","));
-        return new Response(drawnFile(events, { total: found?.total || events.length, url: ids ? batchUrl(url.origin, events, search.idioma) : cardsUrl(url.origin, search), near: !!near, lang: search.idioma }), {
+        const { events } = byId(index, ids ?? (near ?? found?.events ?? []).map((e) => e.id).join(","));
+        // With none, the page below says why and which places to try.
+        if (ids || events.length) return new Response(drawnFile(events, { total: found?.total || events.length, url: ids ? batchUrl(url.origin, events, search.idioma) : cardsUrl(url.origin, search),
+          near: !!near, missed: missedPlace(found), read: searchRead(found?.understood), lang: search.idioma }), {
           headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer",
             "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:" } });
       }
@@ -134,17 +139,22 @@ export default {
         if (msg.length) await count(msg, body);
         return reply;
       }
-      const msg = call(LINK_CLIENT, { ...argumentsOf(search), limit: String(PER_PAGE), ...(offset && { offset: String(offset) }) });
+      const asked = argumentsOf(search);
+      const msg = call(LINK_CLIENT, { ...asked, limit: String(PER_PAGE), ...(offset && { offset: String(offset) }) });
       const body = await respond(index, msg);
       const found = body.result?.isError ? null : body.result?.structuredContent;
-      const near = found?.no_match?.suggestions ?? [];
-      const note = !found ? "Esta búsqueda no es válida. En q vale un tema o una tecnología, y en lugar una ciudad o una comunidad autónoma de España."
-        : found.total ? null : near.length ? "No hay ningún evento que cumpla todo. Estos son los más parecidos." : "No hay eventos con esa búsqueda.";
+      const { suggestions: near = [], nearest = [] } = found?.no_match ?? {}, missed = missedPlace(found), understood = found?.understood ?? [], read = searchRead(understood);
+      const { reason, places = [] } = body.result?.structuredContent ?? {}; // of a place nobody knows
+      const note = found ? found.total ? read && `Resultados de ${read}.` : missed ? `No hay ninguno en ${missed}. Estos son los más cercanos.`
+        : near.length ? "No hay ningún evento que cumpla todo. Estos son los más parecidos." : "No hay eventos con esa búsqueda."
+        : NOT_A_PLACE[reason] ?? "Esta búsqueda no es válida. En q vale un tema o una tecnología, y en lugar una ciudad o una comunidad autónoma de España.";
+      const elsewhere = near.length ? [] : found ? nearest.map((t) => [`${t.city}, a ${t.distance_km} km`, t.city]) : places.map((name) => [name, name]);
       const events = found?.events?.length ? found.events : near;
       // The deck holds more than a page of the list.
-      const deck = () => drawnCards(index, near.length ? near : findEvents(index, { ...argumentsOf(search), view: "summary", limit: String(DRAWN_MAX), offset: String(offset) }).events,
-        { total: found.total || near.length, url: cardsUrl(url.origin, search), near: near.length > 0, lang: search.idioma });
-      const reply = eventsPage(url.origin, search, { events, total: found?.total || near.length, first: offset + 1, note, asOf: asDay(found?.generated_at), cards: cardsUrl(url.origin, search), deck: events.length ? deck() : null,
+      const deck = () => drawnCards(index, near.length ? near : findEvents(index, { ...asked, view: "summary", limit: String(DRAWN_MAX), offset: String(offset) }).events,
+        { total: found.total || near.length, url: cardsUrl(url.origin, search), near: near.length > 0, missed, read, lang: search.idioma });
+      const reply = eventsPage(url.origin, search, { place: searchRead(understood.filter((u) => u.field !== "query")), elsewhere: elsewhere.map(([name, lugar]) => [name, { ...search, ...(!asked.region && !asked.city && { q: "" }), ciudad: "", lugar }]),
+        events, total: found?.total || near.length, first: offset + 1, note, asOf: asDay(found?.generated_at), cards: cardsUrl(url.origin, search), deck: events.length ? deck() : null,
         next: found?.next_offset && eventsUrl(url.origin, { ...search, salto: String(found.next_offset) }) });
       await count(msg, body);
       return reply;

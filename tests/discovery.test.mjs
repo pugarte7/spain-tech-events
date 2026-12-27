@@ -30,7 +30,9 @@ test("distance uses municipalities, with accents, bilingual names, aliases and u
   assert.equal(near.total,1);
   assert.equal(near.events[0].nearest_city,"Urduliz");
   assert.ok(near.events[0].distance_km > 11 && near.events[0].distance_km < 14);
-  assert.deepEqual(findEvents(a,{city:"48020",radius_km:"20"},env),near);
+  // The same answer, but for what each says it understood.
+  const byCode = findEvents(a,{city:"48020",radius_km:"20"},env);
+  assert.deepEqual({...byCode,understood:null},{...near,understood:null});
   assert.equal(findEvents(a,{city:"Bilbao",radius_km:"2,5"},env).total,0);
   assert.equal(findEvents(a,{province:"Vizcaya"},env).total,1);
   assert.equal(findEvents(a,{province:"Alacant"},env).total,1);

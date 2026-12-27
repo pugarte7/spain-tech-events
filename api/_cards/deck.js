@@ -12,6 +12,7 @@ let result = null, asked = {}, context = {}, listing = false, handed = "", busy 
 let host = {
   open: null,         // (url) => Promise, or null when links work by themselves
   site: "",           // same origin on the web, absolute in a chat
+  at: null,           // (place, instead) => the address of the same search there, or of the place alone
   more: null,         // () => Promise<tool result>
   message: null,      // (ids) => what the person asks their agent
   hand: null,         // (text) => Promise<"sent" | "written" | "both" | "copied">
@@ -38,7 +39,7 @@ function present(answer, add = false) {
   }));
   if (!add) { stop(); clear(); events = []; no.clear(); moves = []; listing = false; handed = ""; coming = null; }
   for (const e of found) if (!events.some((x) => x.id === e.id)) { events.push(e); known.set(e.id, e); }
-  result = out ? { ...out, near: Boolean(closest) } : { failed: true };
+  result = out ? { ...out, near: Boolean(closest) } : { failed: true, ...answer?.structuredContent };
   if (!add) for (const id of yes) if (!known.has(id)) yes.delete(id);
   if (!add) render();
 }
@@ -90,8 +91,8 @@ function render(focus = "") {
   $("h1").textContent = title();
   if (!started) return;
   const left = remaining(), ended = Boolean(result) && !left.length && !coming, covered = listing || !left.length;
-  near.hidden = !result?.near || covered;
-  near.textContent = near.hidden ? "" : t("Ninguno cumple todo lo que buscas. Estos son los más parecidos.", "None matches everything you asked for. These are the closest.");
+  near.textContent = covered || !result ? "" : above();
+  near.hidden = !near.textContent;
   undoButton.innerHTML = art("undo") + t("Deshacer", "Undo");
   undoButton.disabled = !moves.length;
   savedButton.innerHTML = `${art("heart")}${t("Guardados", "Saved")} (${yes.size})`;
@@ -121,14 +122,39 @@ function render(focus = "") {
   ahead(left.length);
 }
 
+const taken = (field) => result?.understood?.filter((u) => u.field === field) ?? [];
+/** What is said over the cards: that nothing met the search, or the place it was taken for. */
+function above() {
+  const { near, no_match: none, understood = [] } = result;
+  if (near) return none.nearest_first ? t(`No hay ninguno en ${none.place}. Estos son los más cercanos.`, `None in ${none.place}. These are the nearest.`)
+    : t("Ninguno cumple todo lo que buscas. Estos son los más parecidos.", "None matches everything you asked for. These are the closest.");
+  const read = [...new Set(understood.map((u) => u.query ?? u.place))].join(", ");
+  return read && t(`Resultados de ${read}`, `Results for ${read}`);
+}
+
 /** What the search was, for whoever hears the page instead of seeing it. */
 function title() {
-  const where = asked.city || asked.province || asked.region, online = /^(true|1|yes|si|sí)$/i.test(asked.online ?? "");
-  return t("Eventos", "Events") + (asked.query ? t(" de ", " about ") + asked.query : "") + (online ? " online" : where ? t(" en ", " in ") + upper(String(where)) : t(" en España", " in Spain"));
+  const [read] = ["city", "province", "region"].flatMap(taken), query = taken("query")[0]?.query ?? asked.query;
+  const where = read?.place || asked.city || asked.province || asked.region, online = /^(true|1|yes|si|sí)$/i.test(asked.online ?? "");
+  return t("Eventos", "Events") + (query ? t(" de ", " about ") + query : "") + (online ? " online" : where ? t(" en ", " in ") + upper(String(where)) : t(" en España", " in Spain"));
 }
-const nothing = () => (result.failed
-  ? `<h2 tabindex="-1">${t("No se han podido cargar los eventos", "The events could not be loaded")}</h2><p class="empty">${t("Inténtalo otra vez en un momento.", "Try again in a moment.")}</p>`
-  : `<h2 tabindex="-1">${t("No hay eventos con esa búsqueda", "No events match that search")}</h2><p class="empty">${t("Prueba con otro tema u otra ciudad.", "Try another subject or city.")}</p>`);
+// "Lorca" written as the subject: another town takes its place there.
+const placeAsSubject = () => !(asked.city || asked.province || asked.region);
+function nothing() {
+  const { failed, reason, places = [], no_match: none } = result;
+  const say = (title, text, names = []) => `<h2 tabindex="-1">${esc(title)}</h2><div class="empty">${text && `<p>${esc(text)}</p>`}${names.length ? placesHtml(names) : ""}</div>`;
+  const other = t("Prueba con otra ciudad.", "Try another city.");
+  if (reason === "ambiguous") return say(t("¿Cuál de estos?", "Which one?"), "", places);
+  if (reason === "unknown") return say(t("No encuentro ese sitio", "I can't find that place"), places.length ? t("¿Buscas alguno de estos?", "Did you mean one of these?") : other, places);
+  if (reason === "abroad") return say(t("Solo hay eventos en España", "Only events in Spain"), other);
+  if (failed) return say(t("No se han podido cargar los eventos", "The events could not be loaded"), t("Inténtalo otra vez en un momento.", "Try again in a moment."));
+  const alone = none?.place && Object.keys(none.without).every((key) => ["city", "province", "region", "radius_km", ...(placeAsSubject() ? ["query"] : [])].includes(key));
+  return say(alone ? t(`No hay eventos en ${none.place}`, `No events in ${none.place}`) : t("No hay eventos con esa búsqueda", "No events match that search"),
+    ...(none?.nearest ? [t("Los más cercanos:", "The nearest:"), none.nearest.map((town) => town.city)] : [t("Prueba con otro tema u otra ciudad.", "Try another subject or city.")]));
+}
+const placesHtml = (names) => (host.at
+  ? `<div class="places">${names.map((name) => `<a class="button" href="${esc(host.at(name, placeAsSubject()))}">${esc(name)}</a>`).join("")}</div>`
+  : `<p>${esc(names.join(", "))}</p>`);
 
 function savedHtml(ended) {
   const saved = chosen(), items = saved.map((e) => savedItem(e, host.site)).join("");

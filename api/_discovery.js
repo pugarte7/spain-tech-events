@@ -2,8 +2,9 @@
 // Evaluate dates when the person asks, even on a delayed or cached index.
 import { creditsOf } from "./_credits.js";
 import { KEYWORD_FORMS, KEYWORD_WORDS, QUERY_KEYWORD, plainWords, words } from "./_classify.js";
-import { REGIONS, SIZES, TOPIC_NAMES, TYPE_NAMES, canonicalCity as cityName, dayOf, norm, regionNamed, regionOf } from "./_events.js";
-import { distanceKm, municipality, municipalitiesNamed, provinceOf } from "./_municipalities.js";
+import { REGIONS, SIZES, TOPIC_NAMES, TYPE_NAMES, canonicalCity as cityName, dayOf, norm } from "./_events.js";
+import { distanceKm } from "./_municipalities.js";
+import { cityShown, hasSome, holds, isIn, mentioned, namesakes, nearestFirst, nearestTo, placeName, resolve, townNamed, townsOf, wellKnown } from "./_places.js";
 
 export const SITE = "https://spaintechevents.com";
 // Claude draws no cards for an answer over some 150,000 letters, and fifty whole events reach 160,000:
@@ -15,8 +16,9 @@ export const GROUP_FORMATS = ["in-person", "online", "hybrid", "unknown"];
 
 // A caller's mistake, answered as a tool error. `kind` is for PostHog only:
 // validation, not_found, upstream (the event's site failed) or rate_limited.
+// `details` go back with it as data: the places a name may have meant.
 export class QueryError extends Error {
-  constructor(message, kind = "validation") { super(message); this.kind = kind; }
+  constructor(message, kind = "validation", details) { super(message); this.kind = kind; this.details = details; }
 }
 export const blank = (v) => v === undefined || v === null || String(v).trim() === "";
 export const listed = (v, valid, name) => {
@@ -27,7 +29,7 @@ export const listed = (v, valid, name) => {
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 const STOPWORDS = new Set(["a", "an", "and", "the", "of", "in", "on", "for", "to", "de", "del", "la", "el", "los", "las",
-  "en", "y", "o", "para", "con", "un", "una", "events", "event", "eventos", "evento", "tech", "about", "sobre"]);
+  "en", "y", "o", "para", "con", "un", "una", "events", "event", "eventos", "evento", "tech", "about", "sobre", "cerca", "near"]);
 // Ways people name the same thing in a query, beyond _classify.js KEYWORDS.
 const SYNONYMS = [
   ["ai", "ia", "artificial intelligence", "inteligencia artificial", "genai", "gen ai"],
@@ -53,22 +55,49 @@ const escapeRe = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // Whole words only, a plural allowed.
 const termPattern = (alternatives) => new RegExp(`(?:^| )(?:${alternatives.map(escapeRe).join("|")})(?:s|es)?(?= |$)`);
 
-/** The terms of a query, each with the ways a text may say it and the keyword it names. */
-export function queryTerms(query) {
+/** The terms of a query, each with the ways a text may say it, the keyword it names and, with an index, the place. */
+export function queryTerms(query, index) {
   const tokens = words(query).split(" ").filter(Boolean);
-  const terms = [];
+  // "San Cugat" and "Bilbao, Spain" are one place, and not every text with "san" or "spain".
+  const whole = index && tokens.length > 1 && !PHRASES.has(tokens.join(" ")) ? resolve(query, { index, exact: true }).place : null;
+  if (whole && whole.kind !== "country") return [placeTerm(tokens.join(" "), whole)];
+  const terms = [], placeAt = (phrase) => (index ? mentioned(phrase, index) : null);
   for (let i = 0; i < tokens.length; i++) {
-    let term = tokens[i];
-    for (let n = Math.min(PHRASE_WORDS, tokens.length - i); n > 1; n--) {
+    let term = tokens[i], place = null;
+    for (let n = Math.min(index ? 6 : PHRASE_WORDS, tokens.length - i); n > 1; n--) {
       const phrase = tokens.slice(i, i + n).join(" ");
-      if (PHRASES.has(phrase)) { term = phrase; i += n - 1; break; }
+      if (PHRASES.has(phrase) || (place = placeAt(phrase))) { term = phrase; i += n - 1; break; }
     }
     if (STOPWORDS.has(term) || terms.some((t) => t.term === term)) continue;
     const keyword = keywordOf(term);
+    place ??= keyword || SYNONYM_OF.has(term) ? null : placeAt(term);
+    if (place) { terms.push(placeTerm(term, place)); continue; }
     const alternatives = [...new Set([...(SYNONYM_OF.get(term) ?? [term]), ...(keyword ? KEYWORD_FORMS.get(keyword) : [])])];
     terms.push({ term, keyword, pattern: termPattern(alternatives) });
   }
   return terms;
+}
+// Any name of a place finds what is there and what mentions it by the name of this site.
+const placeTerm = (term, place, corrected) => ({ term, keyword: null, place, corrected, isIn: isIn(place), pattern: termPattern([...new Set([term, words(place.name)])]) });
+
+// How well a record answers a term: its title, its facts or being in that place, then its text.
+function pointsOf(record, { keyword, pattern, isIn: near }) {
+  const text = searchText(record);
+  return pattern.test(text.title) ? 3 : pattern.test(text.details) || near?.(record) ? 2 :
+    pattern.test(text.body) || (keyword && record.keywords?.includes(keyword)) ? 1 : 0;
+}
+
+/** The terms again, with the words that no record has read as places: "Bilvao", "Zgz". `place` is what the whole query names. */
+function withPlaces(index, query, terms) {
+  const records = [...index.events, ...(index.communities ?? [])];
+  const missing = terms.filter((t) => !t.place && !t.keyword && !records.some((r) => pointsOf(r, t)));
+  const read = (text, term) => {
+    const { place, corrected } = resolve(text, { index });
+    return place && place.kind !== "country" && (hasSome(place, index) || (!corrected && wellKnown(place, text))) ? placeTerm(term, place, corrected) : null;
+  };
+  const whole = missing.length && missing.length === terms.length ? read(query, words(query)) : null;
+  const found = whole ? [whole] : terms.map((t) => (missing.includes(t) && read(t.term, t.term)) || t);
+  return { terms: found, place: found.length === 1 ? found[0].place : null };
 }
 
 // What a result shows of an event: everything it has, nothing empty.
@@ -160,54 +189,71 @@ export function freshness(index, time = clock()) {
     ...(stale ? { warning: "This index may be out of date. Confirm dates and availability on the organiser's page." } : {}) };
 }
 
-// Madrid can denote either a city or a region. A city argument always means
-// the city. Match recognised aliases (Donostia / San Sebastián) in both fields.
 const cityKey = (s) => plainWords(cityName(s));
 // A group may have local chapters. Count each group once per city or region.
 const citiesOf = (r) => r.cities?.length ? r.cities : r.city ? [r.city] : [];
 const regionsOf = (r) => r.regions?.length ? r.regions : r.region ? [r.region] : [];
-function placeFilter(index, value, cityOnly = false) {
-  if (blank(value)) return null;
-  const place = norm(value);
-  if (!cityOnly) {
-    if (/^(es|espana|spain|all|todas?)$/.test(place)) return null;
-    const code = place.replace(/^es-/, "");
-    const region = regionNamed(code === "mc" ? "MU" : code);
-    if (region) return (record) => regionsOf(record).includes(region);
-  }
-  const key = cityKey(place);
-  const named = (record) => citiesOf(record).some((city) => cityKey(city) === key);
-  if (!key || (!regionOf(cityName(place)) && !municipalitiesNamed(place).length && !index.events.some(named) && !index.communities?.some(named)))
-    throw new QueryError("Unknown place. Call list_filters for the regions and cities in the index.", "not_found");
-  return named;
+
+const DOUBTS = {
+  ambiguous: (names) => `That can be several places: ${names}. Ask the person which one and search with the name as written here.`,
+  unknown: (names) => names ? `Unknown place. The closest names are ${names}. Ask the person if it is one of them.`
+    : "Unknown place. Call list_filters for the regions and cities in the index.",
+  abroad: () => "That place is not in Spain, and this index only has events in Spain.",
+};
+/** The place an argument names, read by api/_places.js. */
+function placeIn(index, args, field, held) {
+  if (blank(args[field])) return null;
+  const { place, corrected, options, reason } = resolve(args[field], { field, index, held });
+  if (place) return { field, typed: String(args[field]).trim(), place, corrected };
+  const names = options.map(placeName);
+  throw new QueryError(DOUBTS[reason](names.join(", ")), "not_found", { reason, places: names });
+}
+const EXPECTED = { city: ["town", "locality"], region: ["region", "country"], province: ["province"] };
+// A place by its own name needs no word, nor does "Cataluña" for Catalunya. The rest does: Bilvao, Bilbo, AN, a region in `city`.
+function worthSaying({ field, typed, place, corrected }) {
+  const expected = EXPECTED[field]?.includes(place.kind);
+  if (corrected || (field === "city" && !expected)) return true;
+  return plainWords(typed) !== plainWords(place.name) && !(field !== "city" && expected && typed.length > 3);
+}
+// "ia Bilvao" is "ia Bilbao". Letter by letter without accents, so that the rest of the query stays as it was written.
+function rewritten(query, reads) {
+  const plain = (s) => Array.from(s, (c) => c.normalize("NFD")[0]).join("").toLowerCase();
+  return reads.reduce((text, { typed, place }) => {
+    const at = plain(text).indexOf(typed);
+    return at < 0 ? place.name : text.slice(0, at) + place.name + text.slice(at + typed.length);
+  }, query);
+}
+/** What the person wrote and the place it was taken for. Of a query, also the whole of it with the place's name. */
+function understood(query, terms, fields) {
+  const inQuery = terms.filter((t) => t.place).map((t) => ({ field: "query", typed: t.term, ...t })).filter(worthSaying);
+  return [...inQuery, ...fields.filter((read) => read && worthSaying(read))].map(({ field, typed, place, corrected }) => ({ field, typed, place: place.name, kind: place.kind,
+    ...(place.kind === "town" && place.province && { province: place.province }), ...(corrected && { corrected }), ...(field === "query" && { query: rewritten(query.trim(), inQuery) }) }));
 }
 
 // For a multi-site event, evaluate province and distance at the same venue.
 // The user's location is a town name, never a personal street address.
-function nearby(args) {
-  const province = blank(args.province) ? null : provinceOf(args.province);
-  if (!blank(args.province) && !province) throw new QueryError("Unknown province. Use a Spanish province name.");
+function nearby(index, args, city, province) {
   const radius = blank(args.radius_km) ? null : Number(String(args.radius_km).replace(",","."));
   if (radius === null && !province) return null;
   let origin;
   if (radius !== null) {
     if (!Number.isFinite(radius) || radius <= 0) throw new QueryError("radius_km must be a positive distance in km");
-    if (blank(args.city)) throw new QueryError("Set city to a Spanish municipality or its five-digit INE code with radius_km");
+    if (!city) throw new QueryError("Set city to a Spanish municipality or its five-digit INE code with radius_km");
     if (flag(args.online, "online") || norm(args.format) === "online") throw new QueryError("A radius requires physical locations");
-    const matches = municipalitiesNamed(args.city, province);
-    if (!matches.length) throw new QueryError("Unknown municipality. Use a Spanish town name or its five-digit INE code.");
+    const matches = ["town", "locality"].includes(city.place.kind) ? townsOf(city.place) : [];
+    if (!matches.length) throw new QueryError("A radius needs a town as its centre. Use a Spanish town name or its five-digit INE code.");
     if (matches.length > 1) throw new QueryError("Ambiguous city. Use its INE code: " +
       matches.map(t => t.name + " (" + t.province + ", " + t.code + ")").join(", "));
     origin = matches[0];
   }
-  const cache = new Map();
+  const cache = new Map(), wanted = city?.place;
   function closest(record) {
     if (!cache.has(record)) {
       let nearest = null;
       if (!record.online && record.format !== "online") for (const city of citiesOf(record)) {
-        if (!origin && args.city && cityKey(args.city) !== cityKey(city)) continue;
-        const town = municipality(city, record.region);
-        if (!town || (province && town.province !== province)) continue;
+        const town = townNamed(city, record.region);
+        if (!town || (province && !holds(province.place, town))) continue;
+        if (!origin && wanted && wanted.kind !== "country" && !holds(wanted, town, city)) continue;
         const distance = origin && distanceKm(origin, town);
         if (origin && distance > radius) continue;
         if (!nearest || distance < nearest.distance) nearest = {city, province:town.province, distance};
@@ -234,7 +280,7 @@ function searchText(record) {
   if (!TEXT.has(record)) TEXT.set(record, {
     title: words(record.title ?? record.name).replace(/\btedx([a-z0-9]+)/g, "$& tedx $1"),
     details: words([record.organizer, record.community, record.type, ...citiesOf(record), record.venue,
-      ...citiesOf(record).map(city => municipality(city,record.region)?.province),
+      ...citiesOf(record).map(city => townNamed(city,record.region)?.province),
       ...regionsOf(record).map((code) => REGIONS[code]), ...(record.tags ?? [])].join(" ")),
     body: words([record.description, ...(record.keywords ?? []), ...(record.topics ?? []),
       record.source, ...(record.also_sources ?? [])].join(" ")),
@@ -245,22 +291,23 @@ function searchText(record) {
 function searchFilters(index, args, includeOnline = true) {
   if (!blank(args.query) && (typeof args.query !== "string" || args.query.length > 256))
     throw new QueryError("query must be text of at most 256 characters");
-  const terms = queryTerms(args.query);
+  const { terms, place: queried } = withPlaces(index, args.query, queryTerms(args.query, index));
   const all = !blank(args.match) && listed(args.match, ["all", "any"], "match") === "all";
   const topic = blank(args.topic) ? null : listed(args.topic, TOPIC_NAMES, "topic");
-  const area = nearby(args);
-  const region = placeFilter(index, args.region), city = area?.context ? null : placeFilter(index, args.city, true);
+  const province = placeIn(index, args, "province"), region = placeIn(index, args, "region"), city = placeIn(index, args, "city", province?.place);
+  const area = nearby(index, args, city, province);
+  const test = (read) => read && read.place.kind !== "country" ? isIn(read.place) : null;
+  const inRegion = test(region), inCity = area?.context ? null : test(city);
   // One score per record even if no_match counts several variants. Most
   // terms first, with title matches ahead of incidental mentions on a tie.
   const scores = new Map();
   function score(record) {
     if (!scores.has(record)) {
-      const text = searchText(record), matched = [];
+      const matched = [];
       let weight = 0;
-      for (const { term, keyword, pattern } of terms) {
-        const points = pattern.test(text.title) ? 3 : pattern.test(text.details) ? 2 :
-          pattern.test(text.body) || (keyword && record.keywords?.includes(keyword)) ? 1 : 0;
-        if (points) { matched.push(term); weight += points; }
+      for (const term of terms) {
+        const points = pointsOf(record, term);
+        if (points) { matched.push(term.term); weight += points; }
       }
       scores.set(record, { matched, weight });
     }
@@ -270,13 +317,15 @@ function searchFilters(index, args, includeOnline = true) {
     filters: [
       ["query", terms.length, (r) => score(r).matched.length >= (all ? terms.length : 1)],
       ["topic", topic, (r) => r.topics?.includes(topic)],
-      ["region", region, (r) => (!r.online || includeOnline) && region(r)],
-      ["city", city, (r) => (!r.online || includeOnline) && city(r)],
+      ["region", inRegion, (r) => (!r.online || includeOnline) && inRegion(r)],
+      ["city", inCity, (r) => (!r.online || includeOnline) && inCity(r)],
       ...(area ? [area.filter] : []),
     ],
     compare: (a, b) => terms.length && (score(b).matched.length - score(a).matched.length || score(b).weight - score(a).weight),
     explain: (r) => ({ ...(terms.length && { matched_terms: score(r).matched }), ...area?.explain(r) }),
     area:area?.context,
+    understood: understood(args.query, terms, [city, province, region]),
+    where: [city, province, region].find((read) => test(read))?.place ?? queried, queried,
   };
 }
 
@@ -306,11 +355,11 @@ function representatives(rows) {
 
 // Offline coverage reports can inspect all results. Tool arguments can
 // never lift the MCP response cap.
-function results(index, time, args, name, records, filters, compare, format, all, area) {
+function results(index, time, args, name, records, filters, compare, format, all, { area, understood, where, queried }) {
   const { offset, limit } = all ? { offset: 0, limit: records.length } : page(args, name === "events" && norm(args.view) !== "summary" ? FULL_EVENT_MAX : EVENT_MAX);
   const active = filters.filter(([, set]) => set);
-  const passing = (skip) => records.filter((r) => active.every(([key, , test]) => key === skip || test(r)));
-  const matches = passing(null);
+  const passing = (...skip) => records.filter((r) => active.every(([key, , test]) => skip.includes(key) || test(r)));
+  const matches = passing();
   const grouped = name === "events" && !blank(args.series) && listed(args.series, ["all","next"], "series") === "next";
   const series = grouped ? representatives(matches) : null;
   const found = (series ? [...series.keys()] : matches).sort(compare);
@@ -321,7 +370,7 @@ function results(index, time, args, name, records, filters, compare, format, all
       following:dates.slice(1,4).map(e => ({id:e.id, start:e.start})) };
     return item;
   });
-  const out = { ...freshness(index, time), total: found.length, offset, returned: items.length, [name]: items };
+  const out = { ...freshness(index, time), ...(understood.length && { understood }), total: found.length, offset, returned: items.length, [name]: items };
   if (series) out.total_occurrences = matches.length;
   if (area) out.area = area;
   if (offset + limit < found.length) out.next_offset = offset + limit;
@@ -329,12 +378,20 @@ function results(index, time, args, name, records, filters, compare, format, all
     const optional = active.filter(([key]) => !["dates", "exclude", "id"].includes(key));
     const without = Object.fromEntries(optional.map(([key]) => [key, passing(key).length]));
     out.no_match = { note: "No exact matches. Each count in without drops just that filter.", without };
+    // A place with nothing is still a place: say which, and where the nearest ones are.
+    if (where) {
+      const nearest = nearestTo(where, passing("city", "province", "region", "radius_km", ...(where === queried ? ["query"] : [])).filter((r) => !r.online && r.format !== "online"), name);
+      const also = namesakes(where).map(placeName);
+      Object.assign(out.no_match, { place: placeName(where) }, nearest.length && { nearest }, also.length && { did_you_mean: also });
+    }
     // Never suggest something past, already seen, too expensive, or unrelated.
     // Keep an explicit community, topic, type, keyword and CFP requirement.
     const relax = ["min_size", "new_since", "city", "region"].find((key) => without[key]);
     if (relax && active.some(([key]) => ["query", "topic", "type", "community_id", "cfp"].includes(key))) {
       out.no_match.relaxed_filter = relax;
-      out.no_match.suggestions = passing(relax).sort(compare).slice(0, Math.min(3, limit)).map(format);
+      const near = where && ["city", "region"].includes(relax) ? nearestFirst(where) : null;
+      if (near) out.no_match.nearest_first = true;
+      out.no_match.suggestions = passing(relax).sort((a, b) => near?.(a, b) || compare(a, b)).slice(0, Math.min(3, limit)).map(format);
     }
   }
   return out;
@@ -347,7 +404,7 @@ const RESTRICTED = new Set(["full", "closed", "waitlist", "sold_out", "cancelled
 export function findEvents(index, args = {}, env = {}) {
   const time = clock(env.now);
   const online = flag(args.online, "online"), free = flag(args.free, "free"), open = flag(args.open, "open");
-  const { filters, compare, explain, area } = searchFilters(index, args, online === true);
+  const { filters, compare, explain, ...places } = searchFilters(index, args, online === true);
   const pick = (name, valid) => blank(args[name]) ? null : listed(args[name], valid, name);
   const id = blank(args.id) ? null : eventId(args.id);
   const community = blank(args.community_id) ? null : String(args.community_id).trim();
@@ -392,14 +449,14 @@ export function findEvents(index, args = {}, env = {}) {
     ["new_since", !blank(args.new_since), (e) => (e.first_seen ?? "") >= args.new_since],
     ...filters,
   ], (a, b) => (cfp === "open" && byDeadline(a.cfp_end, b.cfp_end)) || compare(a, b) || byDate(a, b),
-  format, env.all, area);
+  format, env.all, places);
 }
 
 // Join by the index's stable identifier. Similar names in different cities
 // are not grounds for assuming two communities are the same.
 export function findCommunities(index, args = {}, env = {}) {
   const time = clock(env.now);
-  const { filters, compare, explain, area } = searchFilters(index, args);
+  const { filters, compare, explain, ...places } = searchFilters(index, args);
   const id = blank(args.id) ? null : String(args.id).trim();
   const hasEvents = flag(args.has_events, "has_events");
   const network = norm(args.network), type = norm(args.type);
@@ -427,7 +484,7 @@ export function findCommunities(index, args = {}, env = {}) {
       next_event: e ? shown({ id: e.id, title: e.title, date: e.date, start: e.start, city: e.city, cities: e.cities, online: e.online,
         source: e.source, credits: creditsOf(e), url: e.url, register_url: e.register_url, web_url: eventUrl(e.id),
         source_stale: staleListing(index, e) }) : null };
-  }, env.all, area);
+  }, env.all, places);
   if (index.directory?.stale) {
     out.stale = true;
     out.warning = "The community directory could not be refreshed. Confirm links with the organiser.";
@@ -456,8 +513,8 @@ export function listFilters(index, env = {}) {
     types: count(events.map((e) => e.type)), topics: count(events.flatMap((e) => e.topics ?? [])),
     keywords: Object.fromEntries(Object.entries(count(events.flatMap((e) => e.keywords ?? []))).slice(0, 60)),
     regions: Object.fromEntries(Object.entries(count(local.map((e) => e.region))).map(([code, n]) => [code, { name: REGIONS[code], events: n }])),
-    cities: count(local.flatMap((e) => [...new Set(citiesOf(e).map(cityName))])), online: events.filter((e) => e.online).length,
-    provinces: count(local.flatMap(e => [...new Set(citiesOf(e).map(city => municipality(city,e.region)?.province))])),
+    cities: count(local.flatMap((e) => [...new Set(citiesOf(e).map(city => cityShown(city,e.region)))])), online: events.filter((e) => e.online).length,
+    provinces: count(local.flatMap(e => [...new Set(citiesOf(e).map(city => townNamed(city,e.region)?.province))])),
     sizes: { ...count(events.map((e) => e.size)), unknown: events.filter((e) => !e.size).length,
       meaning: "small under 50 people, medium 50-199, large 200-999, xl 1,000-9,999, massive 10,000 or more" },
     free: events.filter((e) => e.free === true).length, priced: events.filter((e) => e.price_min != null).length,
@@ -468,8 +525,8 @@ export function listFilters(index, env = {}) {
       networks: count(groups.flatMap((c) => Object.keys(c.socials ?? {}))),
       topics: count(groups.flatMap((c) => c.topics ?? [])), regions: count(groups.flatMap(regionsOf)),
       provinces: count(groups.filter(c => c.format !== "online").flatMap(c =>
-        [...new Set(citiesOf(c).map(city => municipality(city,c.region)?.province))])),
-      cities: count(groups.flatMap((c) => [...new Set(citiesOf(c).map(cityName))])) },
+        [...new Set(citiesOf(c).map(city => townNamed(city,c.region)?.province))])),
+      cities: count(groups.flatMap((c) => [...new Set(citiesOf(c).map(city => cityShown(city,c.region)))])) },
     sources: index.sources,
   };
 }

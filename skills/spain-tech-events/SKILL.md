@@ -38,7 +38,8 @@ Spanish: for a person who writes in English, pass `language="en"`, or `idioma=en
 address.
 
 Use `view="summary"` and `series="next"` for a shortlist. For nearby results
-combine `city` and `radius_km`. Use `find_communities` for local groups. Include
+combine `city` and `radius_km`. Write places as the person does. If `understood` is
+there, name that place, and if the place is unknown ask which of the closest names it is. Use `find_communities` for local groups. Include
 the date, municipality and organiser's link with each recommendation. Flag stale
 details for verification.
 
