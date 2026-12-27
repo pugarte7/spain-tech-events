@@ -10,7 +10,7 @@ const index = /^https?:/.test(from) ? await (await fetch(from)).json() : JSON.pa
 for await (const line of createInterface({ input: process.stdin })) {
   if (!line.trim()) continue;
   let answer;
-  try { answer = await respond(index, JSON.parse(line)); }
+  try { answer = await respond(index, JSON.parse(line), { forms: false }); }
   catch { answer = { jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } }; }
   if (answer) process.stdout.write(`${JSON.stringify(answer)}\n`);
 }

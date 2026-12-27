@@ -163,12 +163,14 @@ test("an agent at a shell reads the deck first, and not the events twice", async
   assert.match(out.show_as, /^The person sees these events as a deck of cards, where a heart saves an event/);
   assert.match(out.show_as, /widget_code of show_widget and the html of html_render/);
   assert.match(out.show_as, /\n1\. It has a tool that draws HTML[^]*\n2\. [^]*`cards_file` is the whole deck[^]*\n3\. [^]*`open "https:\/\/spaintechevents\.com\/tarjetas\/\?ciudad=Madrid"`[^]*\n4\. [^]*`message` is ready to send/);
+  assert.match(out.show_as, /sign them up\. https:\/\/spaintechevents\.com\/api\/events\?apuntar=ID,ID, with their ids/);
+  assert.doesNotMatch(out.show_as, /registration_guide|report_registration/, "tools that are gone");
   assert.equal(out.returned, 3);
   assert.match(out.message, new RegExp(`^He encontrado ${out.total} eventos`), "the whole search, though the agent asked for three");
-  // A client gets the answer of always, and is told that its chat may have drawn them.
+  // A client gets the events with their links, and is told that its chat may have drawn them.
   const client = await ask({ city: "Madrid", limit: "3" });
   assert.deepEqual(JSON.parse(client.content[0].text), client.structuredContent);
-  assert.match(client.structuredContent.show_as, /^A chat that draws MCP Apps already shows these events/);
+  assert.match(client.structuredContent.show_as, /A client with MCP Apps draws the deck by itself\.$/);
   for (const [headers, session, shell] of [[{}, null, true], [{ "user-agent": "curl/8.7.1", "mcp-protocol-version": "2025-06-18" }, "x", true],
     [{ "user-agent": "Python-urllib/3.12", "mcp-protocol-version": "2025-06-18" }, null, true], [{ "user-agent": "claude-code/2.1", "mcp-protocol-version": "2025-06-18" }, "x", false],
     [{ "user-agent": "python-httpx/0.28", "mcp-protocol-version": "2025-06-18" }, null, false], [{ "user-agent": "node" }, "x", false]])

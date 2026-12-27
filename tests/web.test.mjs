@@ -66,6 +66,8 @@ test("the setup page has one MCP link, one rotating agent slot and a discoverabl
   const md = read(new URL(about.skill).pathname);
   assert.equal(md,readFileSync("skills/spain-tech-events/SKILL.md","utf8"));
   assert.ok(md.includes(skill.description));
+  for (const file of skill.files) assert.equal(read(`.well-known/skills/${skill.name}/${file}`),readFileSync(`skills/${skill.name}/${file}`,"utf8"));
+  assert.ok(skill.files.every((file) => file === "SKILL.md" || md.includes(`/.well-known/skills/${skill.name}/${file}`)));
   assert.ok(clients.every(name => md.includes(name)));
   const urls = [...new Set(md.match(/https:\/\/[^\s"`]+/g))];
   assert.ok(urls.includes(url) && urls.every((u) => new URL(u).origin === new URL(url).origin));
@@ -290,6 +292,7 @@ test("the privacy page is in both languages, linked from every page, and true to
     assert.ok(html.includes('href="https://github.com/pugarte7/spain-tech-events/issues"'));
     assert.doesNotMatch(html, /mailto:|[\w.+-]+@[\w.-]+\.[a-z]+/i);
     assert.equal(html.match(/<h1>/g).length, 1);
+    assert.match(html, /doce meses|twelve months/, "Claude's directory asks how long the data is kept");
   }
   assert.equal(es.match(/<h2>/g).length, en.match(/<h2>/g).length);
   const count = readFileSync(join(output, "count.js"), "utf8");

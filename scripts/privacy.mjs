@@ -26,14 +26,16 @@ const TEXT = {
         "En la web, los eventos que guardas se quedan en tu navegador hasta que cierras la pestaña. No nos llegan. En un chat, tu agente ve cuáles has guardado para poder apuntarte.",
         "Si tu agente solo tiene el enlace y dibuja las tarjetas en el chat, el programa y los eventos se descargan de jsDelivr, una red pública de archivos que recibe tu dirección IP para responder. Esas tarjetas no cuentan nada."]],
       ["Cuando preguntas a tu agente", [
-        "El servidor recibe lo que tu agente le pide y envía a PostHog la herramienta usada, el programa cliente, el país, los filtros y las palabras de la búsqueda, el motivo que escribe el agente, cuántos resultados hubo, los errores y lo que tardó. Antes de enviarlo borra lo que parece un correo, un teléfono, una IP o una clave. No envía tu IP.",
+        "El servidor recibe lo que tu agente le pide y envía a PostHog la herramienta usada, el programa cliente, el país, los filtros y las palabras de la búsqueda, cuántos resultados hubo, los errores y lo que tardó. Antes de enviarlo borra lo que parece un correo, un teléfono, una IP o una clave. No envía tu IP.",
         "Lo que hablas con tu agente se queda con tu agente y se rige por sus condiciones."]],
+      ["Cuánto tiempo se guarda", [
+        "PostHog guarda lo que contamos durante doce meses."]],
       ["Cuando te apuntas", [
-        "La inscripción se hace en la página de quien organiza, con sus condiciones. Tu nombre, tu correo y tus respuestas no pasan por aquí. Si tu agente te apunta, solo nos dice cómo ha ido: el evento, el resultado y qué ha hecho falta."]],
+        "La inscripción se hace en la página de quien organiza, con sus condiciones. Tu nombre, tu correo y tus respuestas no pasan por aquí."]],
       ["Tus derechos", [
         `Contamos estos datos porque necesitamos saber si la web funciona y se usa (interés legítimo). Puedes oponerte, o pedir acceso, corrección o borrado, por mensaje directo a ${a(X, "@pugarte7 en X")}. Con lo que guardamos no podemos saber qué visitas son tuyas, así que danos algún detalle para encontrarlas. También puedes reclamar ante la ${a("https://www.aepd.es/", "Agencia Española de Protección de Datos")}.`]],
     ],
-    updated: "Última revisión: 26 de diciembre de 2026.",
+    updated: "Última revisión: 27 de diciembre de 2026.",
   },
   en: {
     title: "Privacy and legal notice", home: "/en/", back: "Back to home", skip: "Skip to content", language: "Language",
@@ -55,14 +57,16 @@ const TEXT = {
         "On the site, the events you save stay in your browser until you close the tab. They do not reach us. In a chat, your agent sees which ones you saved so that it can sign you up.",
         "If your agent only has the link and draws the cards in the chat, the program and the events are downloaded from jsDelivr, a public file network that receives your IP address to answer. Those cards count nothing."]],
       ["When you ask your agent", [
-        "The server receives what your agent asks for and sends PostHog the tool used, the client program, the country, the filters and search words, the reason the agent writes, how many results there were, errors and how long it took. Before sending it, the server removes whatever looks like an email, a phone number, an IP or a key. It does not send your IP.",
+        "The server receives what your agent asks for and sends PostHog the tool used, the client program, the country, the filters and search words, how many results there were, errors and how long it took. Before sending it, the server removes whatever looks like an email, a phone number, an IP or a key. It does not send your IP.",
         "What you discuss with your agent stays with your agent, under its terms."]],
+      ["How long it is kept", [
+        "PostHog keeps what we count for twelve months."]],
       ["When you sign up", [
-        "You sign up on the organiser’s page, under their terms. Your name, email and answers do not pass through here. If your agent signs you up, it only tells us how it went: the event, the outcome and what it took."]],
+        "You sign up on the organiser’s page, under their terms. Your name, email and answers do not pass through here."]],
       ["Your rights", [
         `We count this because we need to know whether the site works and is used (legitimate interest). You can object, or ask for access, correction or deletion, by direct message to ${a(X, "@pugarte7 on X")}. We cannot tell which visits are yours from what we keep, so give us some detail to find them. You can also complain to the ${a("https://www.aepd.es/", "Spanish Data Protection Agency")}.`]],
     ],
-    updated: "Last reviewed: 26 December 2026.",
+    updated: "Last reviewed: 27 December 2026.",
   },
 };
 

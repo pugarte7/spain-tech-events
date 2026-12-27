@@ -33,9 +33,10 @@ test("only the chats known to draw MCP Apps get cards", () => {
     assert.equal(showsCards({ name: "Anthropic/ClaudeAI", headers: { "x-anthropic-client": vendor } }), drawn, vendor);
 });
 
-test("a chat with no cards gets first how to show them, and a short text with the link to the cards", async () => {
+test("a client with no cards gets first the other forms of the events, and a short text with the link to the cards", async () => {
   const { structuredContent: out, _meta } = await call({ query: "python", city: "Madrid", series: "next", view: "summary" });
-  assert.deepEqual(Object.keys(out).slice(0, 6), ["show_as", "cards_html", "cards_url", "cards_file", "message", "cards_plain"]);
+  assert.deepEqual(Object.keys(out).slice(0, 4), ["show_as", "cards_url", "cards_file", "message"]);
+  assert.equal(out.cards_html, undefined, "the deck itself is long, and only an agent with the link and no client asks for it");
   assert.ok(out.message.includes(out.cards_url));
   assert.match(out.message, /^He encontrado 7 eventos\. .*https:\/\/spaintechevents\.com\/tarjetas\/\?q=python&ciudad=Madrid\n/);
   assert.match(out.message, /1\. Noche de Python 1\ndomingo, 11 de abril, 18:00 a 20:00\. Sala 1, Madrid\. Gratis\nhttps:\/\/example\.com\/1\/form/);
@@ -46,9 +47,10 @@ test("a chat with no cards gets first how to show them, and a short text with th
   assert.equal((await call({ query: "python" }, { bare: true }))._meta?.[CARDS], undefined, "a bare POST has nobody to draw");
   const one = await call({ query: "python", from: "2027-04-17" });
   assert.match(one.structuredContent.message, /^He encontrado 1 evento\. Puedes verlo en una tarjeta: https:\/\/spaintechevents\.com\/tarjetas\/\?/);
-  // It says that nothing has to be added, and never offers it.
-  assert.match(out.show_as, /works as it is, with nothing to install, add or connect, so there is nothing to offer about that\. The cards are in Spanish[^.]*\.$/);
-  assert.doesNotMatch(out.show_as.split("All of this works")[0] + out.message, /conector|connector|instal/i);
+  // An agent with only the link hears that nothing has to be added, and nobody is offered it.
+  const { show_as: bare } = (await call({ query: "python" }, { bare: true })).structuredContent;
+  assert.match(bare, /works as it is, with nothing to install, add or connect, so there is nothing to offer about that\. The cards are in Spanish[^.]*\.$/);
+  assert.doesNotMatch(bare.split("All of this works")[0] + out.show_as + out.message, /conector|connector|instal/i);
 });
 
 test("a chat with cards gets the events and what the view needs, and no text to repeat", async () => {
@@ -56,7 +58,7 @@ test("a chat with cards gets the events and what the view needs, and no text to 
     [{}, { "io.modelcontextprotocol/clientCapabilities": { extensions: { [UI]: { mimeTypes: [MIME] } } } }]]) {
     const { structuredContent: out, _meta } = await call({ query: "python", view: "summary" }, more, meta);
     assert.equal(out.message, undefined);
-    assert.match(out.show_as, /already sees these events as cards/);
+    assert.match(out.show_as, /^The person sees these events as cards in the chat/);
     assert.equal(_meta[CARDS][out.events[0].id].venue, "Sala 1");
   }
   const none = await call({ query: "zzzz" });
@@ -69,7 +71,7 @@ test("a chat with cards gets the events and what the view needs, and no text to 
   assert.match(text, /^No hay ninguno en Bilbao\. Puedes ver los más cercanos en tarjetas: https:\/\/spaintechevents\.com\/tarjetas\/\?q=python&lugar=Bilbao\n\n1\. Noche de Python 1/);
 });
 
-test("every search opens as cards: any filter, view, language or client, and nothing makes the agent ask first", async () => {
+test("every search opens as cards: any filter, view, language or client", async () => {
   for (const args of [{ query: "python" }, { query: "python", view: "summary" }, { city: "Madrid", type: "meetup" }, { from: "2027-04-17" }, { free: "true" },
     { query: "tech events in Madrid" }, { query: "python", city: "Bilbao" }])
     for (const meta of [undefined, { "io.modelcontextprotocol/clientInfo": { name: "nobody knows" } }]) {
@@ -90,8 +92,7 @@ test("every search opens as cards: any filter, view, language or client, and not
   // A client leaves the cards out when the server does not say it has them.
   for (const { capabilities, instructions } of [legacy, modern]) {
     assert.deepEqual(capabilities.extensions, { [UI]: {} });
-    assert.match(instructions, /never ask whether to show cards/);
-    assert.match(instructions, /nothing to install, add or connect[^]*such as show_widget, cards_html is ready/);
+    assert.match(instructions, /Clients with MCP Apps show each search as cards/);
   }
 });
 
@@ -263,20 +264,14 @@ test("the saved list goes to the agent as a message in the chat, with ids and ne
   for (const code of [readFileSync("web/cards.js", "utf8"), piece("drawn.js")]) assert.match(code, /message(?: =|:) \(ids\) => signupWords\(/);
 });
 
-test("the agent can still offer sign-up in a text conversation and must ask before submitting", async () => {
+test("the text of a search offers the sign-up, and the answer about one says whose yes sends it", async () => {
   const { structuredContent: out } = await call({ query: "python" });
   assert.match(out.message, /Te preparo la inscripción y no envío nada sin tu sí\./);
-  assert.match(out.show_as, /a table or a list is no part of this answer: one sentence goes with the cards, and offers to sign the person up/);
-  const drawn = (await call({ query: "python" }, {}, { "io.modelcontextprotocol/clientInfo": { name: "claude-ai" } })).structuredContent;
-  assert.match(drawn.show_as, /offer in it to sign them up/);
-  const guide = (await handle(index, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "registration_guide", arguments: { client: "Claude Code" } } }, env)).result.structuredContent;
-  assert.match(JSON.stringify(guide), /First the person's own Chrome/);
-  assert.match(JSON.stringify(guide), /paid \(and the price\), full, closed or by invitation only/);
   // Agents took the person's details, and "I accept the terms", for the yes. The answer they always read says which yes counts.
   const soon = { ...index, events: index.events.map((e) => ({ ...e, register_url: undefined })) };
   const form = (await handle(soon, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "event_registration", arguments: { id: "ab00000002" } } }, env)).result.structuredContent;
   assert.equal(Object.keys(form)[0], "before_sending");
-  assert.match(form.before_sending, /giving you their details, or accepting the terms or the photos, is not that yes/);
+  assert.match(form.before_sending, /^This tool sends nothing\.[^]+Asking to be signed up, answering what a form asks, accepting its terms or photos, or leaving one of the events out is not that yes/);
 });
 
 test("the deployed function carries every file the view reads", () => {

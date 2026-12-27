@@ -52,14 +52,14 @@ for (const [path, page] of privacyPages()) {
 mkdirSync(join(dest, "api/v1"), { recursive: true });
 copyFileSync(data, join(dest, "api/v1/events.json"));
 writeFileSync(join(dest, "api/v1/agenda.json"), JSON.stringify(selections));
-const skills = join(dest, ".well-known/skills");
+const skills = join(dest, ".well-known/skills"), SKILL_FILES = ["SKILL.md", "signing-up.md"];
 const name = "spain-tech-events";
 const skill = join(root, "skills", name, "SKILL.md");
 const description = readFileSync(skill, "utf8").match(/^description: (.+)$/m)[1];
 mkdirSync(join(skills, name), { recursive: true });
-copyFileSync(skill, join(skills, name, "SKILL.md"));
+for (const file of SKILL_FILES) copyFileSync(join(root, "skills", name, file), join(skills, name, file));
 writeFileSync(join(skills, "index.json"), JSON.stringify({
-  skills: [{ name, description, files: ["SKILL.md"] }],
+  skills: [{ name, description, files: SKILL_FILES }],
 }, null, 2) + "\n");
 // Only the index refresh records new routes. A preview or a test never edits source data.
 if (record) writeFileSync(historyFile, JSON.stringify(history, null, 2) + "\n");

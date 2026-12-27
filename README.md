@@ -39,7 +39,7 @@ for each client, and agents find it through
     claude mcp add --transport http spain-tech-events https://spaintechevents.com/mcp
 
 Try asking “Find three hackathons in Spain and tell me how to sign up.”
-See the [six tools](#tools) or [read the coverage report in Spanish](docs/cobertura-mcp-2026-12-21.md).
+See the [four tools](#tools) or [read the coverage report in Spanish](docs/cobertura-mcp-2026-12-21.md).
 
 ## Run locally
 
@@ -110,12 +110,16 @@ Canarian venues. Price and sign-up status can be unknown. Confirm details at the
 |---|---|
 | `find_events` | Filter by id, group, text, type, topic, city, radius, province, region, dates, price, size, registration, CFP or source |
 | `find_communities` | Find groups by id, subject, city, radius, province, region, type, channel, format or presence of upcoming events |
-| `event_registration` | Read Luma forms live and return sign-up instructions for other platforms |
-| `report_registration` | How a sign-up went, with nothing about the person |
-| `registration_guide` | The procedure and the notes an agent keeps for the person |
+| `event_registration` | How sign-up works for one event: state, price, whether it asks for an account and the link |
 | `list_filters` | Available filters, live counts, source health and community coverage |
 
-The agent signs the person up in a browser, after they say yes. The server never sends a
+Every tool is read-only. Names, descriptions and results say what a tool does and never how the
+agent should behave, since Claude's directory rejects a connector that does. The procedure to sign a
+person up is in the [skill](skills/spain-tech-events/signing-up.md), and the questions of a Luma form,
+read live, are at `/api/events?apuntar=ID`. The [connector's documentation](docs/claude-connector.md) is
+for the people who add it.
+
+With the skill, the agent signs the person up in a browser, after they say yes. The server never sends a
 sign-up and stores nothing about the person. The agent writes the answers from the person's
 notes, their CV or profile and the event's description, open questions such as "why do you want
 to come?" included. It asks once for what is missing and keeps the answer for the next form.
