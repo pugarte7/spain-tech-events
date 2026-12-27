@@ -22,9 +22,10 @@ import { capture, cut, event, origin, redact, uuidv7 } from "./_track.js";
 import { appLink, appResource, cardFacts, readApp } from "./_events_app.js";
 import { guidePage, questionsUrl } from "./_open.js";
 import { SIZES, TOPIC_NAMES, TYPE_NAMES, mirrorText, norm } from "./_events.js";
-import { DRAWN_MAX, drawnCards } from "./_drawn.js";
-import { inlineCards } from "./_inline.js";
-import { UI, batchUrl, byHand, claudeChat, cardsLink, fileUrl, langOf, missedPlace, searchRead, showText, showsCards, textMessage } from "./_show.js";
+import { DRAWN_MAX } from "./_drawn.js";
+import { PER_DECK, shortDeck } from "./_short.js";
+import { AGENTS, addServer, agentOf } from "./_add.js";
+import { UI, batchUrl, byHand, claudeChat, cardsLink, fileUrl, langOf, missedPlace, showText, showsCards, textMessage } from "./_show.js";
 import { CFP_FILTERS, EVENT_DEFAULT, EVENT_ID, EVENT_MAX, FULL_EVENT_MAX, GROUP_FORMATS, SITE, QueryError, blank, clock, eventDetails,
   eventId, findCommunities, findEvents, freshness, isUpcoming, listFilters, listed, matchesId, shown } from "./_discovery.js";
 export { findCommunities, listFilters, queryTerms } from "./_discovery.js";
@@ -388,12 +389,14 @@ function present(index, found, args, meta, env) {
   const link = near && !missed ? { url: batchUrl(origin, events, lang), all: true } : cardsLink(origin, args, deck, index), total = near ? near.length : found.total;
   const text = textMessage(deck, { near, total, first: found.offset + 1, link, understood, missed });
   if (!env.bare) return { out: { show_as: AS_LINKS, cards_url: link.url, cards_file: fileUrl(link.url), message: text, ...found }, facts: cardFacts(events, given) };
-  const html = drawnCards(index, deck, { total: link.all ? total : deck.length, url: link.url, near, missed, read: searchRead(understood), lang });
-  // First, since some chats cut a long result short.
-  const how = { show_as: showText(html, link.url, true, lang), cards_html: html, cards_url: link.url, cards_file: fileUrl(link.url),
-    message: text,
-    cards_plain: inlineCards(deck, { total, all: link.url, first: found.offset + 1, lang }) };
-  return { out: { ...how, ...found }, facts: null, brief: { ...how, ...(understood && { understood }), total } };
+  // Nothing to ask before there are events, on the pages that follow, or to a client that says it is one in each call.
+  const agent = env.agent ?? agentOf(env.headers?.["user-agent"]), asks = !near && !found.offset && agent !== "none" && !meta[META + "clientInfo"];
+  const { offer, add_server } = asks ? addServer(origin, agent) : {};
+  const how = { show_as: showText({ shown: Math.min(deck.length, PER_DECK), total, url: link.url, lang, offer }) }, urls = { cards_url: link.url, cards_file: fileUrl(link.url) };
+  // An agent at a shell reads both, one after the other, or digs in one of them with a script. The long parts go once: Claude
+  // Code hides an answer of more than 30,000 characters.
+  return { out: { ...how, cards_html: shortDeck(deck, { total, all: link.url, lang }), ...urls, message: text, ...(asks && { add_server }), ...found }, facts: null,
+    brief: { ...how, ...urls, ...(understood && { understood }), total, more: `structuredContent has the events, cards_html${asks ? ", message and add_server" : " and message"}` } };
 }
 
 // Why a tool call failed, kept beside the reply for analytics() and never sent.
@@ -422,7 +425,6 @@ async function callTool(index, id, params, extra, env) {
       ({ out, brief } = shown);
       if (shown.facts) extra = { ...extra, _meta: { ...extra._meta, "spaintechevents.com/cards": shown.facts } };
     }
-    // An agent at a shell reads both, one after the other: the first is only what to show.
     result = { content: [{ type: "text", text: JSON.stringify(brief ?? out) }], structuredContent: out };
   } catch (e) {
     if (!(e instanceof QueryError)) throw e;
@@ -537,17 +539,19 @@ const json = (body, status = 200, extra = {}) => new Response(body === null ? nu
 // request; the server keeps nothing of it, so any id of that shape is accepted
 // and anything else is ignored. 2026-07-28 clients have no handshake and no id.
 // The older ones say who they are only in the handshake, so the header ends in
-// "-cards" when their chat draws them. It says nothing else.
-const SESSION_ID = /^([0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})(-cards)?$/;
+// "-cards" when their chat draws them, and in the name of the agent when one with
+// only the link copies the handshake at a shell (byHand). It says nothing else.
+const SESSION_ID = new RegExp(`^([0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})(?:-(cards|${AGENTS.join("|")}))?$`);
 export function sessionOf(headers, msg) {
   const hello = (Array.isArray(msg) ? msg : [msg]).find((m) => isObject(m) && m.method === "initialize");
   if (hello) {
     const { capabilities, clientInfo } = paramsOf(hello), id = uuidv7();
     const cards = showsCards({ capabilities, name: clientInfo?.name, headers });
-    return { id, minted: true, cards, header: cards ? `${id}-cards` : id };
+    const mark = cards ? "cards" : byHand(headers, id) && agentOf(clientInfo?.name);
+    return { id, minted: true, cards, header: mark ? `${id}-${mark}` : id };
   }
   const [, id = null, mark] = SESSION_ID.exec(String(headers["mcp-session-id"] ?? "").trim().toLowerCase()) ?? [];
-  return { id, minted: false, cards: Boolean(mark) || showsCards({ headers }) };
+  return { id, minted: false, cards: mark === "cards" || showsCards({ headers }), ...(AGENTS.includes(mark) && { agent: mark }) };
 }
 
 // The site's own traffic, marked `internal` so PostHog's test-account filter
@@ -691,7 +695,7 @@ export default {
       const session = sessionOf(headers, msg);
       let index;
       const [status, body] = await reply(null, headers, msg,
-        { getIndex: () => (index ??= load(url)), forms: false, origin: url.origin, cards: session.cards, headers,
+        { getIndex: () => (index ??= load(url)), forms: false, origin: url.origin, cards: session.cards, headers, agent: session.agent,
           bare: byHand(headers, session.id) });
       let events = [];
       try { events = analytics(headers, msg, body, started, session.id); } catch (e) { console.error(e); }

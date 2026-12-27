@@ -1,4 +1,4 @@
-// Around the deck when a tool drew it (widget.js) or an agent saved it as a file (drawnFile in api/_drawn.js):
+// Around the deck when an agent saved it as a file (drawnFile in api/_drawn.js), or drew one saved before:
 // the links work by themselves, every event is already here, and the way to the agent is sendPrompt, where the
 // frame has it, and the clipboard.
 {

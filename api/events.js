@@ -16,10 +16,11 @@
 // With calendario=ID it gives that event as a calendar file: a phone offers to
 // save it, a computer downloads it.
 import { analytics, countOpened, internalRequest, load, respond } from "./mcp.js";
+import { agentOf } from "./_add.js";
 import { DRAWN_MAX, drawnFile } from "./_drawn.js";
 import { eventsPage, eventsUrl, questionsPage, signupPage } from "./_open.js";
 import { resolve } from "./_places.js";
-import { batchUrl, cardsUrl, claudeChat, langOf, missedPlace, searchRead } from "./_show.js";
+import { batchUrl, cardsUrl, langOf, missedPlace, searchRead } from "./_show.js";
 import { cardStep } from "./_steps.js";
 import { capture } from "./_track.js";
 import { EVENT_ID, QueryError, findEvents } from "./_discovery.js";
@@ -164,8 +165,10 @@ export default {
         : NOT_A_PLACE[reason] ?? "Esta búsqueda no es válida. En q vale un tema o una tecnología, y en lugar una ciudad o una comunidad autónoma de España.";
       const elsewhere = near.length ? [] : found ? nearest.map((t) => [`${t.city}, a ${t.distance_km} km`, t.city]) : places.map((name) => [name, name]);
       const events = found?.events?.length ? found.events : near;
+      // One question for everybody, under events that are what they asked for (api/_add.js).
+      const who = agentOf(request.headers.get("user-agent")), asksToAdd = found?.total && !offset && who !== "none" ? who : undefined;
       const reply = eventsPage(url.origin, search, { place: searchRead(understood.filter((u) => u.field !== "query")), elsewhere: elsewhere.map(([name, lugar]) => [name, { ...search, ...(!asked.region && !asked.city && { q: "" }), ciudad: "", lugar }]),
-        events, total: found?.total || near.length, first: offset + 1, note, asOf: asDay(found?.generated_at), cards: cardsUrl(url.origin, search), inClaude: claudeChat(request.headers.get("user-agent")),
+        events, total: found?.total || near.length, first: offset + 1, note, asOf: asDay(found?.generated_at), cards: cardsUrl(url.origin, search), agent: asksToAdd,
         next: found?.next_offset && eventsUrl(url.origin, { ...search, salto: String(found.next_offset) }) });
       await count(msg, body);
       return reply;

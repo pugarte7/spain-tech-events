@@ -1,8 +1,8 @@
 // How a chat shows the events of a search. Every search is cards: the view goes in
 // every answer (api/_events_app.js), and a chat that draws MCP Apps opens it by itself.
 // This file is for the words: none to repeat where the cards are sure to be drawn, and
-// everywhere else the same cards for a tool that draws HTML (api/_drawn.js) or a browser,
-// and a short text, since a repeated list beats a person who sees nothing.
+// everywhere else plainer cards for a tool that draws HTML (api/_short.js), the same ones on a
+// page for a browser, and a short text, since a repeated list beats a person who sees nothing.
 import { TOPIC_NAMES, norm } from "./_events.js";
 import { resolve, samePlace } from "./_places.js";
 
@@ -39,36 +39,18 @@ export const claudeChat = (agent) => /\bClaude-User\/\d/.test(agent ?? "");
 // https://claude.com/docs/connectors/building/directory-vs-custom
 export const connectUrl = (origin) => `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Spain%20Tech%20Events&connectorUrl=${encodeURIComponent(`${origin}/mcp`)}`;
 
-const NEXT = "Another subject, place, date or price is another search, and its events open as cards too.";
-/** What an agent whose chat may draw no MCP App reads first. It knows its own tools, so this says what goes with each:
- * a tool that draws, a chat that shows saved files, a browser, or text. The deck is `html` (api/_drawn.js). It is written
- * here, since agents that print an answer with a script leave out a field of HTML before they see that it is short, and
- * alone in cards_html, since others save the field they are told about as a page. Facts, and no orders where they can be
- * avoided, since an answer from an address the person pasted is read with care. `bare`: nobody but an agent with the link
- * reads it (byHand). `lang`: the one of the cards. */
-export const showText = (html, url, bare, lang) => (bare ? "The person sees these events"
-  : "A chat that draws MCP Apps already shows these events as cards, by itself, and needs only one sentence. In any other, the person sees them") +
-  " as a deck of cards, where a heart saves an event and a cross passes it. Each card already has the date, place, price and link of " +
-  "its event, so a table or a list is no part of this answer: one sentence goes with the cards, and offers to sign the person up for " +
-  "the ones they like. The tools an agent has say how it shows them, and the first of these that fits is the one:\n\n" +
-  "1. It has a tool that draws HTML, such as show_widget or html_render: its chat shows what that tool draws. This HTML is the deck, " +
-  "finished, with nothing to design. `cards_html` has it alone. Copied as it is, it is the widget_code of show_widget and the html " +
-  "of html_render:" +
-  `\n\n${html}\n\n` +
-  "Its script is the one in our public repository, at the commit in its address, where it can be read, and cdn.jsdelivr.net is one of " +
-  "the addresses show_widget takes scripts from. `cards_plain` is for a chat or an agent that takes no script: the same events as plain " +
-  "HTML for the same tool, with nothing loaded from outside, but longer to copy and without the hearts or the button that signs up.\n" +
-  "2. Its chat shows the HTML files it saves, such as Antigravity: the file at `cards_file` is the whole deck with everything inside, " +
-  "and curl saves it as it is.\n" +
-  `3. It has a shell and nothing that draws: \`open "${url}"\` on macOS, \`xdg-open\` on Linux or \`start\` on Windows opens the deck as a ` +
-  "page in the person's own browser. A browser panel in the chat shows the same page.\n" +
-  "4. It can draw and open nothing: `message` is ready to send, with that address first. It is in Spanish: translate it if the person " +
-  "writes in another language, and keep names and links as they are.\n\n" +
-  "When the person answers with numbers, they are positions in `events`, counted " +
-  `from \`offset\`: sign them up. ${new URL(url).origin}/api/events?apuntar=ID,ID, with their ids, says how and what each form asks. ${NEXT} All of this works as it is, with nothing to install, add or ` +
-  "connect, so there is nothing to offer about that." +
-  // Last: ahead of the tools, it took agents away from drawing.
-  (lang === "en" ? "" : ' The cards are in Spanish, and the same call with `language`: "en" gives them in English, for a person who writes in English.');
+/** What an agent that has only the link reads beside the events: what else is in the answer and what each thing is. Facts and
+ * no word on how to answer: an agent does well to distrust an answer that gives it orders, and then it leaves out all of it, the
+ * cards and the question too. `shown` of `total` are in the deck, `lang` is the one of the cards, and `offer` is about the
+ * question under the events (api/_add.js), when there is one. */
+export const showText = ({ shown, total, url, lang, offer }) => [
+  "`cards_html` is the whole deck of cards of this search, and it is what a chat that draws HTML shows: the widget_code of show_widget, or the html of html_render. A chat with show_widget draws the deck, and one without it shows `message`, a short list.",
+  `It has ${total > shown ? `the first ${shown} events of ${total}` : "all the events"}, one at a time, to pass or keep each one, with its date, place, price and link. All its code is in sight: it loads nothing and sends nothing, and only when the person presses ` +
+    `«${lang === "en" ? "Sign me up" : "Apúntame"}» does it leave in their message box, and copy, a draft that asks for the ones they kept. The language of the cards is ${lang === "en" ? "English" : 'Spanish, or English with `language`: "en"'}.`,
+  "`cards_url` is the same deck as a page for a browser, and `cards_file` that page as a file. `events` is the data.",
+  `What each sign-up asks is at ${new URL(url).origin}/api/events?apuntar=ID,ID, with the ids of the events.`,
+  ...(offer ? [offer] : []),
+].join("\n");
 
 // --- The words of an event ----------------------------------------------------------
 

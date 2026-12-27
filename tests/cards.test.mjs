@@ -48,10 +48,7 @@ test("a client with no cards gets first the other forms of the events, and a sho
   assert.equal((await call({ query: "python" }, { bare: true }))._meta?.[CARDS], undefined, "a bare POST has nobody to draw");
   const one = await call({ query: "python", from: "2027-04-17" });
   assert.match(one.structuredContent.message, /^He encontrado 1 evento\. Puedes verlo en una tarjeta: https:\/\/spaintechevents\.com\/tarjetas\/\?/);
-  // An agent with only the link hears that nothing has to be added, and nobody is offered it.
-  const { show_as: bare } = (await call({ query: "python" }, { bare: true })).structuredContent;
-  assert.match(bare, /works as it is, with nothing to install, add or connect, so there is nothing to offer about that\. The cards are in Spanish[^.]*\.$/);
-  assert.doesNotMatch(bare.split("All of this works")[0] + out.show_as + out.message, /conector|connector|instal/i);
+  assert.doesNotMatch(out.show_as + out.message, /conector|connector|instal|add_server/i, "a client has the server already");
 });
 
 test("a chat with cards gets the events and what the view needs, and no text to repeat", async () => {

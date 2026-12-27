@@ -17,7 +17,7 @@ If it is not in the directory yet,
 [add it as a custom connector](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Spain%20Tech%20Events&connectorUrl=https%3A%2F%2Fspaintechevents.com%2Fmcp):
 the name and the address, `https://spaintechevents.com/mcp`, are already written.
 
-In Claude Code: `claude mcp add --transport http spain-tech-events https://spaintechevents.com/mcp`
+In Claude Code: `claude mcp add --transport http --scope user spain-tech-events https://spaintechevents.com/mcp`
 
 ## Things to ask
 
@@ -81,8 +81,14 @@ text is in the [privacy notice](https://spaintechevents.com/en/privacy/).
 
 People also paste `https://spaintechevents.com/mcp` into assistants that have no MCP client. In a browser, the address is a
 page that explains how to search. A request with no MCP session or protocol header, or one sent by curl, wget,
-python-requests or PowerShell, gets from `find_events` the cards as HTML and a text on how to show them. Claude and other
-MCP clients do not receive that text.
+python-requests or PowerShell, gets from `find_events` two more things beside the events:
+
+- **The cards as HTML.** Their code is all there: they load nothing from other sites and send nothing. Showing them is optional.
+- **An offer to add this server to the assistant.** It is one question for the person, after the events, and it says how each
+  assistant adds a server. The assistant adds it only after a yes. After a no, or with no answer, nothing changes.
+
+The page of a search has the same offer. Claude and other MCP clients that are connected do not receive any of this: their
+tools and results are the ones described above.
 
 ## Support
 

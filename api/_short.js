@@ -1,14 +1,18 @@
-// The deck of a search page (api/_open.js), for an agent that only reads pages: Claude and ChatGPT
-// in a browser open the link the person pasted, and can neither make a POST nor see what a script
-// from outside does. It copies this piece word by word into the tool that draws in its chat.
+// The deck for an agent that has only the link: Claude and ChatGPT in a browser, which open the link the person
+// pasted and can do nothing else, and any agent that makes a POST. It copies this piece word by word into the tool
+// that draws in its chat, such as Claude's show_widget or T3 Code's html_render.
 //
-// So the piece is whole, with all it does in sight and nothing to load, and it is short. With the
-// deck of api/_drawn.js in its place, which is a script to load, 1 of 20 agents drew it, and with
-// this one 19 did. That one is still what a POST gets. Without its script, this is a list of cards.
-import { KINDS, esc } from "./_inline.js";
+// So the piece is whole, with all it does in sight and nothing to load, and it is short. One that loaded its script
+// from a public network was drawn by 1 of 20 agents that opened the page, and by this one 19 were. In a POST it made an
+// agent distrust the whole answer, events included, and it was right to. Without its script, this is a list of cards.
 import { price, say, status, when, where } from "./_show.js";
 
 export const PER_DECK = 10;
+// The names and colours of the cards (api/_cards/words.js and scenes.js).
+export const KINDS = { hackathon: ["Hackathon", "#ff9564"], meetup: ["Meetup", "#00ccfa"], networking: ["Networking", "#ffda65"],
+  conference: ["Conferencia", "#ff8fd8", "Conference"], workshop: ["Taller", "#9ab4ff", "Workshop"], competition: ["Competición", "#7fe4ac", "Competition"], talk: ["Charla", "#d0adff", "Talk"],
+  tedx: ["TEDx", "#ff9286"], course: ["Curso", "#c5e86c", "Course"], event: ["Evento", "#54e0c3", "Event"] };
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const CSS = `.ste { max-width: 380px; margin: 0 auto; font: 16px/1.4 system-ui, sans-serif }
 .ste article { margin: 0 0 14px; border: 3px solid #3d2b21; border-radius: 20px; overflow: hidden; background: #fff; color: #3d2b21 }
