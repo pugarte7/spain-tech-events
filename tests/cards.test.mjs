@@ -116,8 +116,11 @@ test("the view is one document with nothing to fetch, in both protocol eras", as
   assert.deepEqual([listed.uri, listed.mimeType], [APP_URI, MIME]);
   const [view] = (await ask("resources/read", { uri: APP_URI })).result.contents;
   assert.equal(view.mimeType, MIME);
-  const [previous] = (await ask("resources/read", { uri: "ui://events/cards-v1.html" })).result.contents;
-  assert.equal(previous.text, view.text, "older conversations can still open the cards");
+  const now = Number(APP_URI.match(/v(\d+)/)[1]);
+  for (let n = 1; n < now; n++) {
+    const [previous] = (await ask("resources/read", { uri: `ui://events/cards-v${n}.html` })).result.contents;
+    assert.equal(previous.text, view.text, `a conversation from v${n} can still open the cards`);
+  }
   assert.doesNotMatch(view.text, /<(?:script|link|img)[^>]+(?:src|href)="(?!data:)/);
   assert.doesNotMatch(view.text, /__[A-Z_]+__/);
   assert.equal((await ask("resources/read", { uri: "ui://events/other.html" })).error.code, -32002);
@@ -224,6 +227,30 @@ test("saved events link to their own page and calendar", () => {
     assert.match(view.saved, /aria-label="Al calendario, Python &#34;en vivo&#34; &#60;b&#62; &#38; más"/);
     assert.equal(view.saved.match(/<a /g).length, 2);
   }
+});
+
+test("the saved list of a chat takes the room there is, and a long one puts its buttons first", () => {
+  const vars = {}, list = { offsetHeight: 0 }, moved = [];
+  const chat = vm.runInNewContext(`let started = false; ${piece("deck.js").split(/^\/\/ --- Size.*$/m)[1]}; ({ setHigh, raiseButtons })`, {
+    root: { style: { setProperty: (name, value) => { vars[name] = value; } } }, list, Promise, document: { fonts: { load: () => new Promise(() => {}) } },
+    $: (what) => (what === "h2" ? { after: (node) => moved.push(node) } : what), addEventListener() {}, reduced: { addEventListener() {} },
+  });
+  const raised = (height) => { moved.length = 0; list.offsetHeight = height; chat.raiseButtons(); return moved.length > 0; };
+  assert.ok(!raised(900), "the page of the cards never says its room: its list scrolls by itself");
+  chat.setHigh(undefined);
+  assert.deepEqual([vars["--room"], vars["--high"]], ["none", undefined], "a chat with no limit shows the whole list and the same card");
+  assert.ok(!raised(576));
+  assert.ok(raised(900));
+  assert.deepEqual(moved, [".actions"]);
+  chat.setHigh(900);
+  assert.deepEqual([vars["--room"], vars["--high"]], ["824px", undefined]);
+  assert.ok(raised(824));
+  chat.setHigh(620);
+  assert.deepEqual([vars["--room"], vars["--high"]], ["544px", "544px"]);
+  assert.ok(!raised(544), "with no more room than a card, the buttons stay in sight at the bottom");
+  chat.setHigh(300);
+  assert.equal(vars["--room"], "520px");
+  assert.match(piece("deck.css"), /#list:has\(ol\) \{[^}]*max-height:var\(--room, var\(--high\)\)/);
 });
 
 test("the saved list goes to the agent as a message in the chat, with ids and never a title", async () => {
