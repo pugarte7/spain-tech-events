@@ -67,7 +67,8 @@
   const count = (step, about) => window.posthog?.capture?.("card_step", { step, surface: "web", ...about });
   const message = (ids) => signupWords(location.origin, ids);
   const hand = async (words) => { await navigator.clipboard.writeText(words); return "copied"; };
-  host = { ...host, save, count, message, hand, more: () => load({ ...search, salto: String(result.next_offset) }) };
+  const at = (lugar, instead) => { const { ciudad, q, ...rest } = search; return `${location.pathname}?${new URLSearchParams({ ...(q && !instead && { q }), ...rest, lugar, ...(idioma && { idioma }) })}`; };
+  host = { ...host, at, save, count, message, hand, more: () => load({ ...search, salto: String(result.next_offset) }) };
 
   // Five bytes for each ten-digit id, so that twenty events make a link that a person can send.
   function idsIn(hash) {

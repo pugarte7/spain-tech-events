@@ -101,6 +101,9 @@ main { overflow-x:clip; padding:12px 0 max(12px,env(safe-area-inset-bottom)); }
 #list .links a { flex:1; padding-inline:8px; white-space:nowrap; }
 #list .button { text-decoration:none; }
 .empty { margin:auto var(--side); text-align:center; text-wrap:balance; }
+.places { display:grid; gap:8px; }
+p + .places { margin-top:16px; }
+.places a { text-decoration:none; }
 .empty .heart { width:42px; margin:0 auto 20px; color:var(--ink); }
 .actions { flex:none; display:grid; gap:8px; padding:16px var(--side); }
 .actions .done { display:grid; place-content:center; min-height:46px; font-weight:600; text-align:center; text-wrap:balance; }
@@ -114,7 +117,7 @@ ol + .actions { border-top:1px solid var(--hairline); }
 /* Nothing moves with the keyboard. The id wins over the press in card.css, which comes later. */
 #deck .choices button:focus-visible .key, .button:focus-visible { transform:none; transition:none; }
 @media (hover:hover) and (pointer:fine) {
-  .controls button:enabled:hover, #list .links a:hover, .button:enabled:hover { text-decoration:underline; text-underline-offset:4px; }
+  .controls button:enabled:hover, #list .links a:hover, .button:enabled:hover, .places a:hover { text-decoration:underline; text-underline-offset:4px; }
 }
 @media (prefers-reduced-motion:reduce) {
   *, *::before, *::after { transition:none !important; }

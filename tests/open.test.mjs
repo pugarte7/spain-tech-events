@@ -115,7 +115,7 @@ test("the cards an agent draws have the names and colours of ours", () => {
 });
 
 test("a search with nothing or with a wrong place still answers 200 and says why", async () => {
-  for (const [path, words] of [["/api/events?lugar=narnia", /no es válida/], ["/api/events?q=zzzz", /No hay (?:eventos|ningún evento)/]]) {
+  for (const [path, words] of [["/api/events?lugar=narnia", /No hay ningún sitio con ese nombre/], ["/api/events?q=zzzz", /No hay (?:eventos|ningún evento)/]]) {
     const [response, html] = await open(events, path);
     assert.equal(response.status, 200, path);
     assert.equal(response.headers.get("x-robots-tag"), "noindex");

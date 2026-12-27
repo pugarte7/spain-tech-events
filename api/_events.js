@@ -106,6 +106,8 @@ export function regionOf(...places) {
 export const regionIn = (text) => (text ? inText(text) : null);
 /** Region code of a region's own name or code ("Andalucía", "AN", "Madrid"); null for a city. */
 export const regionNamed = (place) => REGION_ONLY.get(plainWords(place)) ?? null;
+/** The same list as PLACES in _classify.js: [words, region code, city]. */
+export const MORE_PLACES = EXTRA;
 export const mentionsSpain = (text) => /\b(spain|espana)\b/.test(norm(text)) || inText(text) !== null;
 export { CITIES };
 

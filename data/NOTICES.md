@@ -76,3 +76,11 @@ The listings are filtered to Spain, shortened, and joined with the same event in
 > LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
+
+## Names of places
+
+Read on 26 December 2026 for `data/places.json`, which the searches use to know a place by any of its names.
+
+The names, the population and the airport codes come from [Wikidata](https://www.wikidata.org), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+The municipalities of each island and tourist area come from the list of zones of the [INE's hotel occupancy survey](https://www.ine.es/daco/daco42/ocuphotel/notaeoh_09.pdf), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Prepared by us with data taken from the INE's website: www.ine.es
