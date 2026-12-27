@@ -50,8 +50,8 @@ name, with the ids of the events you saved:
 
 - **Claude fills in the forms only if it has a browser**, such as [Claude in Chrome](https://claude.com/claude-in-chrome). It works on
   the organisers' pages, outside this connector.
-- **Without a browser**, Claude tells you how each sign-up works, what it costs and whether it needs an account, and gives
-  you the link.
+- **Without a browser**, Claude tells you how each sign-up works, what it costs, whether it needs an account and, for
+  events on Luma, what the form asks. It gives you the link and you send it yourself.
 - **The message asks Claude to wait for your yes** before it sends anything. Read each form when Claude shows it to you: a
   sign-up can share your name, your email and your answers with the organiser.
 

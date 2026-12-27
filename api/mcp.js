@@ -20,7 +20,7 @@
 
 import { capture, cut, event, origin, redact, uuidv7 } from "./_track.js";
 import { appLink, appResource, cardFacts, readApp } from "./_events_app.js";
-import { guidePage } from "./_open.js";
+import { guidePage, questionsUrl } from "./_open.js";
 import { SIZES, TOPIC_NAMES, TYPE_NAMES, mirrorText, norm } from "./_events.js";
 import { DRAWN_MAX, drawnCards } from "./_drawn.js";
 import { inlineCards } from "./_inline.js";
@@ -196,7 +196,7 @@ const HOW = {
     "confirm the address. With no Luma session, the button on the page (Register, Request to Join or Join Waitlist) opens the " +
     "form, and another one inside it sends it. The organiser can add questions, which the form shows, and may have to approve " +
     "each guest. A paid ticket goes through Luma's checkout. The form opens with the name and the email written when the address ends in " +
-    "?name=NAME&email=EMAIL, URL-encoded." },
+    "?name=NAME&email=EMAIL, URL-encoded. form_questions is a page with what the form asks, read from it at that moment." },
   meetup: { account_required: true, how: "Meetup takes sign-ups only from a signed-in member, with one click on Attend. Some " +
     "groups ask a few questions on joining, and a paid event goes through Meetup's checkout." },
   eventbrite: { account_required: false, how: "Eventbrite's checkout opens from the event page: the ticket first, then name, email " +
@@ -275,7 +275,8 @@ export async function eventRegistration(index, args = {}, env = {}) {
     throw new QueryError(`No upcoming event ${id} in the index. Search again with find_events.`, "not_found");
   const register_url = found.register_url ?? found.url, platform = platformOf(register_url), event = eventDetails(index, found, time);
   const { account_required, how } = HOW[platform], needsAccount = found.account_required ?? account_required;
-  const base = { before_sending: BEFORE_SENDING, ...freshness(index, time), event, register_url, platform, registration: event.registration ?? "unknown",
+  const base = { before_sending: BEFORE_SENDING, ...freshness(index, time), event, register_url, platform,
+    ...(platform === "luma" && { form_questions: questionsUrl(env.origin ?? SITE, event.id) }), registration: event.registration ?? "unknown",
     account_required: needsAccount, how: Object.hasOwn(ELIGIBILITY, event.registration) ? ELIGIBILITY[event.registration]
       : platform === "website" && needsAccount ? OWN_ACCOUNT : how };
   if (platform !== "luma" || env.forms === false) return base;

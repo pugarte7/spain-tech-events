@@ -8,7 +8,7 @@ import { TYPE_NAMES } from "../api/_events.js";
 import { KINDS } from "../api/_inline.js";
 import { shortDeck } from "../api/_short.js";
 import events from "../api/events.js";
-import mcp from "../api/mcp.js";
+import mcp, { respond } from "../api/mcp.js";
 import { llms } from "../scripts/discovery.mjs";
 
 const SITE = "https://spaintechevents.com";
@@ -129,6 +129,23 @@ test("an agent with only the link reads how to sign up for the events the person
   assert.match(html, /También las abiertas, como por qué quiere ir o en qué trabaja\.[^<]+No inventa datos\./);
   assert.match(html, /Meetup pide una cuenta\. En el Chrome de la persona se usa la sesión que ya tiene abierta/);
   for (const path of ["/api/events?apuntar=", "/api/events?apuntar=nada"]) assert.match((await open(events, path))[1], /Falta el id de un evento/);
+});
+
+test("the connector links to what a form asks, on a page that says nothing on how to behave", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url) => String(url).startsWith("https://api.lu.ma/")
+    ? Response.json({ kind: "event", data: { registration_questions: [{ id: "q", label: "¿Por qué <b>vienes</b>?", question_type: "text", required: true },
+      { id: "n", label: "Newsletter", question_type: "agree-check", required: false }] } })
+    : Response.json(index));
+  const form = async (id) => (await respond(index, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "event_registration", arguments: { id } } },
+    { forms: false })).result.structuredContent;
+  const { form_questions } = await form("aaaaaaaa02");
+  assert.deepEqual([form_questions, (await form("aaaaaaaa03")).form_questions], [`${SITE}/api/events?preguntas=aaaaaaaa02`, undefined]);
+  const [response, html] = await open(events, form_questions.slice(SITE.length));
+  assert.equal(response.status, 200);
+  assert.match(html, /<h1>Lo que pide la inscripción de Evento 2 [^\n]+<\/h1>\n<p>Inscripción: <a href="https:\/\/luma\.com\/tres">/);
+  assert.match(html, /<li>Nombre<\/li>\n<li>Correo<\/li>\n<li>¿Por qué &#60;b&#62;vienes&#60;\/b&#62;\?<\/li>\n<li>Newsletter \(opcional\)<\/li>/);
+  assert.doesNotMatch(html, /agente|la persona|envía|Chrome/i);
+  assert.match((await open(events, "/api/events?preguntas="))[1], /Falta el id de un evento/);
 });
 
 test("the cards an agent draws have the names and colours of ours", () => {

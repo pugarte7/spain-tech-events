@@ -116,7 +116,8 @@ Canarian venues. Price and sign-up status can be unknown. Confirm details at the
 Every tool is read-only. Names, descriptions and results say what a tool does and never how the
 agent should behave, since Claude's directory rejects a connector that does. The procedure to sign a
 person up is in the [skill](skills/spain-tech-events/signing-up.md), and the questions of a Luma form,
-read live, are at `/api/events?apuntar=ID`. The [connector's documentation](docs/claude-connector.md) is
+read live, are at `/api/events?apuntar=ID`, and alone, with no procedure, at `/api/events?preguntas=ID`,
+which `event_registration` links to. The [connector's documentation](docs/claude-connector.md) is
 for the people who add it.
 
 With the skill, the agent signs the person up in a browser, after they say yes. The server never sends a
