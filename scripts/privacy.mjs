@@ -1,5 +1,5 @@
 // /privacidad/ and /en/privacy/: who runs the site and what it counts. The text
-// has to match web/count.js, api/_track.js, api/_cards/chat.js and ops/aws.
+// has to match web/count.js, api/_track.js, api/_steps.js and ops/aws.
 const SITE = "https://spaintechevents.com";
 const PATHS = { es: "/privacidad/", en: "/en/privacy/" };
 const X = "https://x.com/pugarte7", REPO = "https://github.com/pugarte7/spain-tech-events";
@@ -22,7 +22,7 @@ const TEXT = {
         "Para no contar dos veces a la misma persona, PostHog calcula un código con la IP, el navegador y el dominio. Ese código cambia cada día y no guarda nada en tu dispositivo.",
         "Si tu navegador pide que no te rastreen (Global Privacy Control o Do Not Track), la web y las tarjetas no cuentan nada en él."]],
       ["Las tarjetas y las agendas", [
-        "Contamos si guardas o pasas una tarjeta, y de qué tipo de evento era. Si abres la página de un evento, su inscripción o su cita para el calendario, o pides a tu agente que te apunte, contamos también cuál. En un chat, un número al azar agrupa los pasos de esas tarjetas y desaparece con ellas.",
+        "Contamos si guardas o pasas una tarjeta, y de qué tipo de evento era. Si abres la página de un evento, su inscripción o su cita para el calendario, o pides a tu agente que te apunte, contamos también cuál. En un chat, un número al azar agrupa los pasos de esas tarjetas y desaparece con ellas. Llegan a nuestro servidor, que los envía a PostHog sin tu IP.",
         "En la web, los eventos que guardas se quedan en tu navegador hasta que cierras la pestaña. No nos llegan. En un chat, tu agente ve cuáles has guardado para poder apuntarte.",
         "Si tu agente solo tiene el enlace y dibuja las tarjetas en el chat, el programa y los eventos se descargan de jsDelivr, una red pública de archivos que recibe tu dirección IP para responder. Esas tarjetas no cuentan nada."]],
       ["Cuando preguntas a tu agente", [
@@ -53,7 +53,7 @@ const TEXT = {
         "To avoid counting the same person twice, PostHog works out a code from the IP, the browser and the domain. That code changes every day and stores nothing on your device.",
         "If your browser asks not to be tracked (Global Privacy Control or Do Not Track), the site and the cards count nothing in it."]],
       ["The cards and the calendars", [
-        "We count whether you save or pass a card, and what type of event it was. If you open an event’s page, its sign-up or its calendar file, or ask your agent to sign you up, we also count which one. In a chat, a random number groups the steps of those cards and is gone with them.",
+        "We count whether you save or pass a card, and what type of event it was. If you open an event’s page, its sign-up or its calendar file, or ask your agent to sign you up, we also count which one. In a chat, a random number groups the steps of those cards and is gone with them. They reach our server, which sends them to PostHog without your IP.",
         "On the site, the events you save stay in your browser until you close the tab. They do not reach us. In a chat, your agent sees which ones you saved so that it can sign you up.",
         "If your agent only has the link and draws the cards in the chat, the program and the events are downloaded from jsDelivr, a public file network that receives your IP address to answer. Those cards count nothing."]],
       ["When you ask your agent", [

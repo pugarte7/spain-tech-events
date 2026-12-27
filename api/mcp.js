@@ -555,7 +555,7 @@ export function sessionOf(headers, msg) {
 // deploy checks have their own user agents. Anyone could send the header; it only
 // hides them.
 const INTERNAL_AGENTS = /^(?:prod-check|probe\/|claude-code\/verify)/i;
-const internalRequest = (headers) => Boolean(String(headers["x-ste-internal"] ?? "").trim()) ||
+export const internalRequest = (headers) => Boolean(String(headers["x-ste-internal"] ?? "").trim()) ||
   INTERNAL_AGENTS.test(String(headers["user-agent"] ?? ""));
 
 // What PostHog's MCP Analytics reads, one event per handshake, tool list and call

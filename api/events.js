@@ -11,13 +11,16 @@
 // With apuntar=ID,ID it says how to sign up for those events, as event_registration does,
 // for an agent that has only the link. With preguntas=ID it says only what the form asks.
 //
+// A POST is one step on the cards of a chat, which goes on to PostHog (_steps.js).
+//
 // With calendario=ID it gives that event as a calendar file: a phone offers to
 // save it, a computer downloads it.
-import { analytics, countOpened, load, respond } from "./mcp.js";
+import { analytics, countOpened, internalRequest, load, respond } from "./mcp.js";
 import { DRAWN_MAX, drawnFile } from "./_drawn.js";
 import { eventsPage, eventsUrl, questionsPage, signupPage } from "./_open.js";
 import { resolve } from "./_places.js";
 import { batchUrl, cardsUrl, claudeChat, langOf, missedPlace, searchRead } from "./_show.js";
+import { cardStep } from "./_steps.js";
 import { capture } from "./_track.js";
 import { EVENT_ID, QueryError, findEvents } from "./_discovery.js";
 import { TOPIC_NAMES, TYPE_NAMES, norm } from "./_events.js";
@@ -91,11 +94,17 @@ function calendar(index, id) {
 
 export default {
   async fetch(request) {
-    if (!["GET", "HEAD"].includes(request.method))
-      return new Response("GET only\n", { status: 405, headers: { Allow: "GET, HEAD", "Cache-Control": "no-store" } });
+    if (!["GET", "HEAD", "POST"].includes(request.method))
+      return new Response("GET only\n", { status: 405, headers: { Allow: "GET, HEAD, POST", "Cache-Control": "no-store" } });
     const url = new URL(request.url), started = Date.now(), search = searchIn(url.searchParams);
     const salto = url.searchParams.get("salto") ?? "", offset = /^\d{1,4}$/.test(salto) ? Number(salto) : 0;
     const privateVisit = url.searchParams.get("dnt") === "1" || request.headers.get("dnt") === "1" || request.headers.get("sec-gpc") === "1";
+    if (request.method === "POST") {
+      const step = cardStep(await request.text(), internalRequest(Object.fromEntries(request.headers)));
+      if (step && !privateVisit) await capture([step]);
+      return new Response(step ? null : "This address is for GET. A POST takes one step of the cards and nothing else.\n",
+        { status: step ? 204 : 400, headers: { "Cache-Control": "no-store" } });
+    }
     const count = async (msg, body) => {
       if (privateVisit) return;
       try { await capture(analytics(Object.fromEntries(request.headers), msg, body, started)); } catch (e) { console.error(e); }

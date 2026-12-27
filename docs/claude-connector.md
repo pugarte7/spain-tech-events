@@ -72,9 +72,10 @@ You can also save events and open their pages yourself, without the button.
 
 ## Privacy
 
-The server receives only the search: the filters, the event ids and the words Claude sends. The cards also count whether an
-event was saved, passed or opened, or the button pressed, without knowing who did it. The full text is in the
-[privacy notice](https://spaintechevents.com/en/privacy/).
+From the conversation, the server receives only the search: the filters, the event ids and the words Claude sends. The
+cards also tell it each step taken on them: an event saved, passed or opened, or the button pressed. The server sends
+those counts to PostHog, in the European Union, with nothing that says who you are and without your IP address. The full
+text is in the [privacy notice](https://spaintechevents.com/en/privacy/).
 
 ## Other ways to use the address
 
