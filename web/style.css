@@ -217,13 +217,13 @@ main { width: 100%; flex: 1 }
 #github,.stars { display:inline-flex; align-items:center }
 #github {
   min-height:40px; gap:8px; padding:0 25px; position:relative;
-  border:var(--line); border-radius:var(--radius);
-  color:var(--ink); background:var(--paper); text-decoration:none;
+  border:1px solid var(--ink); border-radius:var(--radius); box-shadow:0 1px var(--ink);
+  color:var(--ink); background:var(--yellow); text-decoration:none;
   font:500 .93rem/1.2 var(--face);
 }
 #github > svg { width:19px; height:19px; flex:none }
 .stars { padding-left:10px; margin-left:3px; border-left:1px solid #3d2b2160; position:relative; flex:none }
-.stars svg { width:18px; height:18px; color:var(--yellow); stroke:var(--ink); stroke-width:1; stroke-linejoin:round }
+.stars svg { width:18px; height:18px; color:#fffaf0; stroke:var(--ink); stroke-width:1; stroke-linejoin:round }
 [data-stars] { position:absolute; left:calc(100% + 4px); font-size:.8rem; font-variant-numeric:tabular-nums; white-space:nowrap }
 #github:has([data-stars]:not([hidden])) > * { transform:translateX(-11px) }
 #github::before { content:""; position:absolute; inset:-4px 0 }
@@ -268,7 +268,7 @@ footer .agendas { display:flex; flex-wrap:wrap; justify-content:center; gap:0 cl
   .exchange a:hover,#another:hover { text-decoration:underline; text-underline-offset:4px; color:var(--accent) }
   .command:hover #copy:not([data-ok]) .verb { text-decoration:underline; text-underline-offset:3px }
   #result .primary:hover { background:#942316 }
-  #github:hover { border-color:var(--muted) }
+  #github:hover { background:#ffce39 }
 }
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
   .stars svg { transition:transform 200ms var(--ease) }
@@ -345,7 +345,10 @@ footer .agendas { display:flex; flex-wrap:wrap; justify-content:center; gap:0 cl
   }
   .facts { margin-block:clamp(12px,6svh - 24px,32px) auto; font-size:14px; line-height:1.6 }
   .updated { display:block; margin:0; padding:0; border:0; font-size:inherit }
-  .support { padding-top:8px }
+  /* Safari paints a solid band behind its toolbar for anything pinned there. */
+  .support { padding-top:8px; position:static }
+  /* Start the questions below that toolbar, which is see-through. */
+  #faq { margin-top:6.25rem }
   #github {
     min-height:34px; font-size:13px; gap:6px; padding-inline:20px;
   }
@@ -388,8 +391,8 @@ footer .agendas { display:flex; flex-wrap:wrap; justify-content:center; gap:0 cl
   body { --gap:5px }
   .command { min-height:48px }
 }
-/* A pinned footer would cover the ticket on short phones and in landscape. */
-@media (max-height:420px), (max-width:640px) and (max-height:34rem) {
+/* A pinned footer would cover the ticket in landscape. */
+@media (max-height:420px) {
   .support { position:static }
 }
 @media (scripting:none) {
