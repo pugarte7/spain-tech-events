@@ -36,7 +36,7 @@ function page({ title, body, index = false, script = "" }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
-<link rel="icon" type="image/png" href="/bit.png">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <style>${CSS}</style>
 </head>
 <body><main>

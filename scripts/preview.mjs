@@ -11,6 +11,7 @@ const { default: mcp } = await import("../api/mcp.js");
 const { default: events } = await import("../api/events.js");
 const root = fileURLToPath(new URL("../_site/public", import.meta.url));
 const types = { ".html":"text/html; charset=utf-8", ".js":"text/javascript", ".css":"text/css", ".png":"image/png",
+  ".svg":"image/svg+xml", ".ico":"image/x-icon", ".webmanifest":"application/manifest+json",
   ".jpg":"image/jpeg", ".woff2":"font/woff2", ".json":"application/json", ".txt":"text/plain; charset=utf-8",
   ".xml":"application/xml; charset=utf-8", ".md":"text/markdown; charset=utf-8" };
 const server = createServer(async (req, res) => {

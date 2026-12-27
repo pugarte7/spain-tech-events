@@ -28,6 +28,7 @@ test("the link opened as a page starts with the search and has no command to ins
   t.mock.method(globalThis, "fetch", async () => Response.json(index));
   const [response, html] = await open(mcp, "/mcp", { accept: "text/html" });
   assert.equal(response.status, 200);
+  assert.match(html, /<link rel="icon" type="image\/svg\+xml" href="\/favicon\.svg">/);
   assert.doesNotMatch(html, /mcp add|mcpServers/);
   // Said at once, in both languages: a link that ends in /mcp makes an assistant ask for a connector.
   assert.match(html.split("</section>")[0], /<h1>.*<\/h1>\n<p>Esta dirección es un servidor MCP\. [^\n]*\n<p>Nadie tiene que añadir un conector a mano ni instalar nada\./);

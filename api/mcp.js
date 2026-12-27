@@ -18,6 +18,7 @@
 // in the answer to an agent that has the link and no client (env.bare, api/_show.js).
 // https://claude.com/docs/connectors/building/review-criteria
 
+import { readFileSync } from "node:fs";
 import { capture, cut, event, origin, redact, uuidv7 } from "./_track.js";
 import { appLink, appResource, cardFacts, readApp } from "./_events_app.js";
 import { guidePage, questionsUrl } from "./_open.js";
@@ -37,7 +38,11 @@ const SUPPORTED = [MODERN, ...LEGACY];
 const META = "io.modelcontextprotocol/";
 // How long a client may cache the tool list: tools change with a deploy, data daily.
 const TTL_MS = 3_600_000;
-const SERVER = { name: "spain-tech-events", title: "Spain Tech Events", version: "0.6.0" };
+const icon = readFileSync(new URL("../web/icon-128.png", import.meta.url), "base64");
+const SERVER = {
+  name: "spain-tech-events", title: "Spain Tech Events", version: "0.6.0",
+  icons: [{ src: "data:image/png;base64," + icon, mimeType: "image/png", sizes: ["128x128"] }],
+};
 const REPO = "https://github.com/pugarte7/spain-tech-events";
 // A client draws the cards only if the server says it has them:
 // https://modelcontextprotocol.io/extensions/overview#negotiation
