@@ -113,9 +113,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - run: npm ci
       - run: node scripts/site.mjs
         env:
-          HOSTED: "1"
+          HOSTED: "1"   # with the star count and the previews of the events
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE }}

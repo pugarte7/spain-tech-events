@@ -54,7 +54,7 @@ test("an event links to one community and the community leads back to its agenda
   assert.equal(first.community_url, g.web_url);
   assert.equal(first.web_url, g.next_event.web_url);
   assert.equal(first.source_stale, true);
-  assert.equal(first.web_url, "https://spaintechevents.com/?event=0000000002");
+  assert.equal(first.web_url, "https://spaintechevents.com/evento/0000000002/");
   assert.deepEqual(ids({ id: first.id }), [2]);
   assert.equal(findCommunities(index, { id: first.community_id }, env).communities[0].name, g.name);
   const form = (await handle(index, request("event_registration", { id: first.id }), env)).result.structuredContent;

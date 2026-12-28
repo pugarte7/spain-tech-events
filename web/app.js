@@ -1,4 +1,4 @@
-// The landing page never downloads the index. Only shared listings call MCP.
+// The landing page never downloads the index. Only a shared community calls MCP.
 const $ = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
 const en = document.documentElement.lang === "en" || query.get("lang") === "en";
@@ -14,7 +14,7 @@ document.addEventListener("keydown", () => document.documentElement.removeAttrib
 document.addEventListener("pointerdown", () => document.documentElement.setAttribute("data-pointer", ""), true);
 
 // Older shared URLs use ?lang=en. The language switch links directly to the
-// two static pages and carries the current event or community across.
+// two static pages and carries the current community across.
 if (en && document.documentElement.lang !== "en") {
   document.documentElement.lang = "en";
   for (const el of document.querySelectorAll("[data-en]")) {
@@ -29,16 +29,17 @@ if (en && document.documentElement.lang !== "en") {
 }
 for (const link of language.querySelectorAll("a")) {
   const alternate = new URL(link.href);
-  for (const name of ["event", "community"]) {
-    if (query.has(name)) alternate.searchParams.set(name, query.get(name));
-  }
+  if (query.has("community")) alternate.searchParams.set("community", query.get("community"));
   alternate.hash = location.hash;
   link.href = alternate;
   if (link.lang === document.documentElement.lang) link.setAttribute("aria-current", "true");
   else link.removeAttribute("aria-current");
 }
 
-if (query.has("event") || query.has("community")) {
+if (/^[0-9a-f]{10}$/.test(query.get("event"))) {
+  // Links shared before each event had its own page.
+  location.replace(t("/evento/", "/en/event/") + query.get("event") + "/");
+} else if (query.has("community")) {
   $("cover").hidden = true;
   $("faq").hidden = true;
   $("listing").hidden = false;

@@ -16,8 +16,8 @@ export function sitemap(pairs, history) {
     const alternates = Object.entries(paths).map(([lang, path]) =>
       `    <xhtml:link rel="alternate" hreflang="${lang}" href="${SITE}${path}"/>`).join("\n");
     return Object.values(paths).map(path => `  <url>
-    <loc>${SITE}${path}</loc>
-    <lastmod>${history[path].lastmod}</lastmod>
+    <loc>${SITE}${path}</loc>${history[path] ? `
+    <lastmod>${history[path].lastmod}</lastmod>` : ""}
 ${alternates}
   </url>`);
   });

@@ -252,7 +252,7 @@ test("GitHub stars include zero, omit malformed counts and stay cacheable during
   assert.match(rateLimited.headers.get("cache-control"),/s-maxage=60/);
 });
 
-test("shared links call MCP by id and never fall back to listing all events", async () => {
+test("a shared community calls MCP by id and never falls back to listing them all", async () => {
   const group = { id:"cb-0123456789ab", name:"Tech group", url:"https://example.com/group" };
   const data = { events:[item], communities:[group], generated_at:"2027-03-26T12:00Z" };
   const requests = [];
@@ -263,18 +263,12 @@ test("shared links call MCP by id and never fall back to listing all events", as
     return Response.json(await respond(data, msg, { now:new Date(data.generated_at) }));
   };
   const query = (search) => lookup(new URLSearchParams(search), send);
-  for (const invalid of ["","event=","event=invalid","community=  ", "event=find_events"]) assert.equal(await query(invalid),null);
+  for (const invalid of ["","community=","community=  ","community=invalid","event=" + item.id]) assert.equal(await query(invalid),null);
   assert.equal(requests.length,0);
-  assert.equal((await query("event=" + item.id)).record.title, item.title);
   assert.equal((await query("community=" + group.id)).record.name, group.name);
-  assert.deepEqual(requests, [
-    { name:"find_events", arguments:{id:item.id,limit:"1"} },
-    { name:"find_communities", arguments:{id:group.id,limit:"1"} },
-  ]);
-  assert.equal(await query("event=0123456789"),null);
-  data.events = [{...item, also_ids:["0123456789"]}];
-  assert.equal((await query("event=0123456789")).record.id,item.id);
-  await assert.rejects(lookup(new URLSearchParams("event=" + item.id), async () => new Response("",{status:503})));
+  assert.deepEqual(requests, [{ name:"find_communities", arguments:{id:group.id,limit:"1"} }]);
+  assert.equal(await query("community=cb-ba9876543210"),null);
+  await assert.rejects(lookup(new URLSearchParams("community=" + group.id), async () => new Response("",{status:503})));
 });
 
 test("individual event dates are stable across DST and calendar boundaries", () => {

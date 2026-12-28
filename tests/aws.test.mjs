@@ -51,6 +51,8 @@ test("the function answers only the distribution, on its own addresses", async (
   }
   assert.equal((await call("/mcp", { method: "OPTIONS" })).statusCode, 204);
   for (const path of ["/", "/missing", "/api/other"]) assert.equal((await call(path)).statusCode, 404, path);
+  const gone = await call("/evento/0123456789/index.html");
+  assert.deepEqual([gone.statusCode, gone.headers["content-type"]], [404, "text/html; charset=utf-8"]);
 });
 
 test("the MCP reads its index from the name it was asked by and compresses a long answer", async (t) => {

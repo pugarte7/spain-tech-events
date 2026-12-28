@@ -1,8 +1,10 @@
 // Local mirror of the site's web root, data path and /mcp (ops/aws).
 import { createServer } from "node:http";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gone } from "../api/_gone.js";
 import stars from "../api/stars.js";
 
 // Keep local development and integration tests out of hosted analytics.
@@ -18,7 +20,9 @@ const server = createServer(async (req, res) => {
   try {
     const origin = "http://127.0.0.1:" + server.address().port;
     const { pathname, search } = new URL(req.url, origin);
-    const answer = { "/mcp": mcp, "/mcp/": mcp, "/api/events": events, "/api/stars": stars }[pathname];
+    const api = { "/mcp": mcp, "/mcp/": mcp, "/api/events": events, "/api/stars": stars }[pathname];
+    const path = resolve(root, "." + decodeURIComponent(pathname) + (pathname.endsWith("/") ? "index.html" : ""));
+    const answer = api ?? (!existsSync(path) && gone(pathname) ? { fetch: () => gone(pathname) } : null);
     if (answer) {
       const request = new Request(origin + pathname + search, {
         method: req.method, headers: req.headers,
@@ -28,7 +32,6 @@ const server = createServer(async (req, res) => {
       res.writeHead(response.status, Object.fromEntries(response.headers));
       return res.end(Buffer.from(await response.arrayBuffer()));
     }
-    const path = resolve(root, "." + decodeURIComponent(pathname) + (pathname.endsWith("/") ? "index.html" : ""));
     const mime = types[extname(path)];
     if (!mime || !path.startsWith(root + sep)) return res.writeHead(404).end();
     const data = await readFile(path);

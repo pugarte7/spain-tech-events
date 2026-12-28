@@ -1,0 +1,45 @@
+/* One event. The rest comes from agenda.css. */
+.one { display:grid; grid-template:"name data" auto "about data" 1fr / minmax(0,1fr) minmax(0,22rem); column-gap:var(--space); padding-block:.5rem 4rem }
+.name { grid-area:name }
+.one h1 { font-size:clamp(2.5rem,4.2vw,3.5rem) }
+.one h1.long { font-size:clamp(2rem,3vw,2.5rem); line-height:1.14; letter-spacing:-.035em }
+.joined { white-space:nowrap }
+.name p { margin-top:1rem; color:var(--muted) }
+.name a, .about a { text-decoration-color:var(--rule) }
+.data { grid-area:data }
+.data dl { margin:0 }
+.data dl div { display:grid; grid-template-columns:6.25rem minmax(0,1fr); gap:1rem; padding:.8rem 0; border-bottom:var(--line) }
+.data dl div:first-child { padding-top:.35rem }
+.data dt { color:var(--muted) }
+.data dd { margin:0; font-weight:600; text-wrap:pretty }
+.data dd > span:not(.joined) { display:block; font-weight:400 }
+.go { display:flex; align-items:center; justify-content:center; min-height:50px; margin-top:1.5rem; padding:.5rem 1.25rem; border:2px solid var(--ink); border-radius:3rem; background:var(--yellow); font-weight:600; line-height:1.25; text-align:center; text-decoration:none }
+.go:active { color:var(--ink); background:#ffcb33 }
+.also { display:flex; flex-wrap:wrap; justify-content:center; gap:0 1.5rem; margin-top:.35rem }
+.also a { display:flex; align-items:center; min-height:44px; font-size:.9375rem; font-weight:600; text-decoration:none }
+.about { grid-area:about; max-width:38rem; margin-top:2rem }
+.about p { font-size:1.0625rem; line-height:1.6 }
+.about small { display:block; margin-top:1rem; font-size:.875rem; color:var(--muted) }
+@media (hover:hover) and (pointer:fine) {
+  .also a:hover { text-decoration:underline; text-decoration-thickness:1px }
+  .go:hover { background:#ffcd3f }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .go { transition:transform 160ms var(--ease) }
+  .go:active:not(:focus-visible) { transform:scale(.97); transition-duration:100ms }
+}
+@media (max-width:56rem) {
+  .one { display:block; padding-bottom:2.5rem }
+  .data { margin-top:1.75rem; border-top:var(--line) }
+  .data dl div, .data dl div:first-child { padding:.8rem 0 }
+}
+@media (max-width:40rem) {
+  .one h1 { font-size:clamp(2rem,9.3vw,2.75rem) }
+  .one h1.long { font-size:clamp(1.6rem,7vw,2rem) }
+  .data dl div { grid-template-columns:5.75rem minmax(0,1fr); gap:.75rem }
+  .about p { font-size:1rem }
+}
+/* An event that is no longer there. */
+.gone { max-width:38rem; padding-block:clamp(2.5rem,9svh,6rem) }
+.gone p { margin-top:1rem; color:var(--muted) }
+.gone .go { width:fit-content; padding-inline:1.75rem }

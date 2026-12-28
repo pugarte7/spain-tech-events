@@ -173,7 +173,9 @@ function byDeadline(a, b) {
 }
 
 const MONTH_ONLY = "The organiser has announced only the month. date, start and end span all of it: name the month, never a day.";
-const eventUrl = (id) => SITE + "/?event=" + encodeURIComponent(id);
+/** The page of an event, which scripts/site.mjs builds in both languages. */
+export const eventPaths = (id) => ({ es: `/evento/${id}/`, en: `/en/event/${id}/` });
+const eventUrl = (id) => SITE + eventPaths(id).es;
 const communityUrl = (id) => SITE + "/?community=" + encodeURIComponent(id);
 function staleListing(index, e) {
   if (e.venue_last_seen || index.sources?.[e.via ?? e.source]?.stale) return true;

@@ -149,8 +149,11 @@ phone on the same network. To connect a local Codex client, run
     codex mcp add spain-tech-events-local --url http://127.0.0.1:4189/mcp
 
 The connection page works without downloading the index. English is available at
-`/en/` and older `?lang=en` links still work. When an agent shares a `web_url`, the page retrieves just that result
-through MCP. Event summaries link to the publisher, registration and an iCalendar file.
+`/en/` and older `?lang=en` links still work. The `web_url` of an event is its own page, `/evento/ID/` or
+`/en/event/ID/`, built with the site from `scripts/event-html.mjs`: its details, schema.org data and the link to
+the organiser. Its preview (`scripts/event-image.mjs`) is drawn only with `HOSTED=1` or `node scripts/site.mjs --images`.
+Older `/?event=ID` links lead there, and once an event has gone the address says so. The `web_url` of a community
+opens the homepage, which retrieves just that result through MCP.
 The landing page hosts Fraunces and DM Sans locally under the OFL in `web/fonts/`.
 The subtitle rotates through the agent logos, including [Muse from Meta](https://apps.apple.com/us/app/muse-from-meta/id6760173601).
 Visitors can cycle through sample questions about upcoming events. Each example
