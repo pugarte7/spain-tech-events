@@ -16,7 +16,7 @@ test("one file has the whole deck, for a chat that shows files and lets no scrip
   const [event] = index.events, title = "</script><img src=x onerror=alert(1)>";
   const page = drawnFile([{ ...event, title }], { total: 3, url, near: true });
   const told = (more) => /data-total="1"(.*?)>\n<main>/.exec(drawnFile([event], { total: 1, url, ...more }))[1];
-  assert.deepEqual([told({}), told({ read: `l'Hospitalet "a"\n<b>` }), told({ read: "x".repeat(61) })], ["", " data-read='l&#39;Hospitalet a &lt;b>'", ""]);
+  assert.deepEqual([told({}), told({ read: `l'Hospitalet "a"\n<b>` }), told({ read: "x".repeat(61) }), told({ quiet: 3 })], ["", " data-read='l&#39;Hospitalet a &lt;b>'", "", ' data-quiet="3"']);
   assert.match(page, /<div id="spain-tech-events" data-total="3" data-near>\n<main>[^]*id="deck"[^]*<\/main>\n<\/div>/);
   assert.doesNotMatch(page, /<(?:script|link|img)[^>]*(?:src|href)=/, "nothing comes from outside");
   assert.match(drawnFile([event], { total: 1, url, read: "$& <Bilbao>" }), /data-total="1" data-read='\$&amp; &lt;Bilbao>'>\n<main>/);
@@ -121,6 +121,8 @@ test("what the deck says of a place comes in the person's language, and its link
   const says = (idioma, result, asked = { region: "x" }) => new Function("t", "result", "asked", "esc", "upper", "host", `${part}\nreturn result.events ? above() : nothing();`)(
     (es, en) => (idioma === "en" ? en : es), result, asked, String, String, { at: new Function("location", "search", "idioma", `return ${link};`)({ pathname: "/tarjetas/" }, { lugar: "x" }, idioma) });
   const cases = [[{ events: [], understood: [{ place: "Bilbao" }] }, "Resultados de Bilbao", "Results for Bilbao"],
+    [{ events: [], understood: [{ place: "Bilbao" }], price_not_published: 12 }, "Resultados de Bilbao. Hay 12 más que no publican su precio.", "Results for Bilbao. 12 more do not publish their price."],
+    [{ events: [], price_not_published: 1 }, "Hay 1 más que no publica su precio.", "1 more does not publish its price."],
     [{ events: [], near: true, no_match: { place: "Lorca", nearest_first: true } }, "No hay ninguno en Lorca. Estos son los más cercanos.", "None in Lorca. These are the nearest."],
     [{ reason: "ambiguous", places: ["Alcalá la Real"] }, "¿Cuál de estos?", "Which one?"],
     [{ reason: "unknown", places: ["Bilbao"] }, "¿Buscas alguno de estos?", "Did you mean one of these?"],

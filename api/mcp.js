@@ -132,7 +132,8 @@ const TOOLS = {
         from: { type: "string", description: "First day in YYYY-MM-DD. Defaults to today and includes ongoing events." },
         to: { type: "string", description: "Last day inclusive in YYYY-MM-DD." },
         online: { type: "string", description: "true for online only, false for in-person only." },
-        free: { type: "string", description: "true for confirmed free, false for confirmed paid. Omit for all." },
+        free: { type: "string", description: "true for confirmed free, false for confirmed paid. Omit for all. With either, price_not_published " +
+          "counts the events that meet the rest of the search and do not say their price." },
         max_price: { type: "string", description: "Maximum advertised entry price in euros. Keeps unknown prices " +
           "and excludes non-euro prices. For confirmed free access use free=true." },
         open: { type: "string", description: "true excludes closed, full, restricted, waitlist-only and not-yet-open " +
@@ -401,7 +402,7 @@ function present(index, found, args, meta, env) {
   // The page of a place with nothing says so above the nearest ones. Any other near search is a list of ids.
   const { understood } = found, missed = missedPlace(found);
   const link = near && !missed ? { url: batchUrl(origin, events, lang), all: true } : cardsLink(origin, args, deck, index), total = near ? near.length : found.total;
-  const text = textMessage(deck, { near, total, first: found.offset + 1, link, understood, missed });
+  const text = textMessage(deck, { near, total, first: found.offset + 1, link, understood, missed, price_not_published: found.price_not_published });
   if (!env.bare) return { out: { show_as: AS_LINKS, cards_url: link.url, cards_file: fileUrl(link.url), message: text, ...found }, facts: cardFacts(events, given) };
   // Nothing to ask before there are events, on the pages that follow, or to a client that says it is one in each call.
   const agent = env.agent ?? agentOf(env.headers?.["user-agent"]), asks = !near && !found.offset && agent !== "none" && !meta[META + "clientInfo"];

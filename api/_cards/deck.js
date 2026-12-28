@@ -124,13 +124,16 @@ function render(focus = "") {
 }
 
 const taken = (field) => result?.understood?.filter((u) => u.field === field) ?? [];
-/** What is said over the cards: that nothing met the search, or the place it was taken for. */
+/** Those that may be free, or not: they do not say. */
+const quiet = (n = result?.price_not_published) => (!n ? "" : n === 1 ? t("Hay 1 más que no publica su precio.", "1 more does not publish its price.")
+  : t(`Hay ${n} más que no publican su precio.`, `${n} more do not publish their price.`));
+/** What is said over the cards: that nothing met the search, or what it was taken for and what it leaves out. */
 function above() {
   const { near, no_match: none, understood = [] } = result;
   if (near) return none.nearest_first ? t(`No hay ninguno en ${none.place}. Estos son los más cercanos.`, `None in ${none.place}. These are the nearest.`)
     : t("Ninguno cumple todo lo que buscas. Estos son los más parecidos.", "None matches everything you asked for. These are the closest.");
   const read = [...new Set(understood.map((u) => u.query ?? u.place))].join(", ");
-  return read && t(`Resultados de ${read}`, `Results for ${read}`);
+  return [read && t(`Resultados de ${read}${quiet() && "."}`, `Results for ${read}${quiet() && "."}`), quiet()].filter(Boolean).join(" ");
 }
 
 /** What the search was, for whoever hears the page instead of seeing it. */
@@ -151,7 +154,7 @@ function nothing() {
   if (failed) return say(t("No se han podido cargar los eventos", "The events could not be loaded"), t("Inténtalo otra vez en un momento.", "Try again in a moment."));
   const alone = none?.place && Object.keys(none.without).every((key) => ["city", "province", "region", "radius_km", ...(placeAsSubject() ? ["query"] : [])].includes(key));
   return say(alone ? t(`No hay eventos en ${none.place}`, `No events in ${none.place}`) : t("No hay eventos con esa búsqueda", "No events match that search"),
-    ...(none?.nearest ? [t("Los más cercanos:", "The nearest:"), none.nearest.map((town) => town.city)] : [t("Prueba con otro tema u otra ciudad.", "Try another subject or city.")]));
+    ...(none?.nearest ? [t("Los más cercanos:", "The nearest:"), none.nearest.map((town) => town.city)] : [quiet() || t("Prueba con otro tema u otra ciudad.", "Try another subject or city.")]));
 }
 const placesHtml = (names) => (host.at
   ? `<div class="places">${names.map((name) => `<a class="button" href="${esc(host.at(name, placeAsSubject()))}">${esc(name)}</a>`).join("")}</div>`

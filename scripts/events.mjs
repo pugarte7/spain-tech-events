@@ -30,6 +30,7 @@ import { withoutContacts } from "../lib/contacts.mjs";
 import { textOf } from "../lib/html.mjs";
 import { completeDeadlines } from "../lib/deadlines.mjs";
 import { completeFromPages } from "../lib/eventpages.mjs";
+import { completePrices } from "../lib/ticketprices.mjs";
 import { excerpt, ofItsDays } from "../lib/excerpts.mjs";
 import { DETAIL_FIELDS, addDetails, cleanText, detailsOf } from "../api/_details.js";
 import { inSpain } from "../lib/coverage.mjs";
@@ -705,6 +706,8 @@ export async function build({ only = null, keepOthers = false, readPages = false
   events = dedupe(events).sort((a, b) => a.date.localeCompare(b.date) || Date.parse(a.start) - Date.parse(b.start));
   await completeDeadlines(events, shared);
   const pages = await completeFromPages(events, shared, { previous: previousEvents, today, clip, ...(!readPages && { aDay: 0 }) });
+  // Where Eventbrite refuses its listings, its pages are not asked either.
+  const prices = await completePrices(events, shared, { previous: previousEvents, today, ...((!readPages || report.eventbrite?.error) && { aDay: 0 }) });
   events = events.filter((e) => !isCourse(e)); // some say so only on their page
   events.forEach(resize);
 
@@ -720,7 +723,7 @@ export async function build({ only = null, keepOthers = false, readPages = false
   const refusals = remember(previous?.refusals, http, today);
   return {
     version: VERSION, rules: RULES, generated_at: now.toISOString(), notices: "https://github.com/pugarte7/spain-tech-events/blob/main/data/NOTICES.md", count: events.length,
-    sources: report, ...(readPages && { pages }),
+    sources: report, ...(readPages && { pages, prices }),
     directory: { count: communities.length, ...(directoryError ? { stale: true, error: directoryError } : {}) },
     ...(Object.keys(refusals).length ? { refusals } : {}), communities, events,
   };

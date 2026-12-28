@@ -72,7 +72,8 @@ Follow `next_offset` for more results. The default is 20 and the maximum is 50.
 Use `match=all` to require every query term. `registration=open`
 requires an explicit open status. `open=true` also includes unknown availability and leaves
 out events whose stated sign-up day has passed.
-`free=true` requires confirmed free entry. A budget filter alone keeps unknown prices.
+`free=true` requires confirmed free entry, and `price_not_published` counts the events that
+meet the rest of the search and do not say their price. A budget filter alone keeps unknown prices.
 The CFP filter accepts `open`, `upcoming` or `listed`. Open calls require a link and
 a known future closing time and are ordered by deadline. A Sessionize reminder can
 settle disagreements between feeds. Other unresolved deadlines stay unconfirmed.
@@ -207,6 +208,8 @@ the language of its description.
 When a listing gives no description, the daily crawl reads the event's own page once, up to
 240 pages a day and 60 per site, within that site's robots.txt. `description_source: "page"`
 marks a description read there. Eventbrite, Meetup and Luma pages are not read this way.
+Eventbrite's listings give no price, so the page of each of its events is read once a week for
+that alone (`lib/ticketprices.mjs`), where Eventbrite answers its listings.
 
 The file includes today's records. Search rechecks known end times against the current
 instant. A missing end time keeps a listing through the local day. Date filters use
