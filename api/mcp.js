@@ -411,6 +411,18 @@ function present(index, found, args, meta, env) {
     brief: { ...how, ...urls, ...(understood && { understood }), total, more: `structuredContent has the events, cards_html${asks ? ", message and add_server" : " and message"}` } };
 }
 
+// Other names for an argument: the ones other tools give the dates, and the ones a search has in the address of a page
+// (searchIn in api/events.js), which an agent with only the link reads beside the POST.
+const SAME = { date_from: "from", from_date: "from", start_date: "from", date_to: "to", to_date: "to", end_date: "to",
+  q: "query", lugar: "region", ciudad: "city", tipo: "type", tema: "topic", gratis: "free", desde: "from", hasta: "to", idioma: "language" };
+const fieldsOf = (tool) => Object.keys(tool.define().inputSchema.properties);
+/** The arguments under the names the tool has. When two would share a name they stay as they came, and the call says so. */
+function named(tool, sent) {
+  const takes = fieldsOf(tool);
+  const args = Object.entries(sent).map(([k, v]) => [!takes.includes(k) && Object.hasOwn(SAME, k) && takes.includes(SAME[k]) ? SAME[k] : k, v]);
+  return new Set(args.map(([k]) => k)).size === args.length ? Object.fromEntries(args) : sent;
+}
+
 // Why a tool call failed, kept beside the reply for analytics() and never sent.
 const ERROR_KIND = new WeakMap();
 
@@ -419,15 +431,17 @@ async function callTool(index, id, params, extra, env) {
   const sent = params.arguments ?? {};
   if (!isObject(sent)) return error(id, INVALID_PARAMS, "arguments must be an object");
   // `context` was the reason for the call, which the server counted once. A client with an old list still sends it.
-  const { context, ...args } = sent;
+  const { context, ...given } = sent;
   // Own keys only: a name such as "constructor" must not reach Object's prototype.
   const tool = typeof name === "string" && Object.hasOwn(TOOLS, name) ? TOOLS[name] : null;
   if (!tool) return error(id, INVALID_PARAMS, `unknown tool '${name}'. The tools are ${Object.keys(TOOLS).join(", ")}`);
+  const args = named(tool, given);
   let result, kind;
   try {
     // A filter that does not exist would give the events of another search as if they were the ones asked for.
-    const takes = Object.keys(tool.define().inputSchema.properties), stray = Object.keys(args).filter((k) => !takes.includes(k));
-    if (stray.length) throw new QueryError(`${name} has no ${stray.slice(0, 5).map((k) => `'${cut(k, 40)}'`).join(", ")}. It takes ${takes.join(", ") || "no arguments"}`, "unknown_argument");
+    const takes = fieldsOf(tool), stray = Object.keys(args).filter((k) => !takes.includes(k));
+    if (stray.length) throw new QueryError(`${name} has no ${stray.slice(0, 5).map((k) => `'${cut(k, 40)}'`).join(", ")}. It takes ${takes.join(", ") || "no arguments"}` +
+      (takes.includes("from") ? ". Days go in from and to, places in city, province or region, and subjects in query" : ""), "unknown_argument");
     // The HTTP endpoint can still initialise and advertise tools during a
     // failed crawl or an unavailable static deployment.
     if (env.getIndex) index = await env.getIndex();
@@ -604,7 +618,7 @@ export function analytics(headers, msg, out, started, sessionId = null, who = {}
     else if (m.method === "tools/list")
       events.push(event("$mcp_tools_list", { ...common, $mcp_listed_tool_names: Object.keys(TOOLS) }, session));
     else if (m.method === "tools/call" && typeof params.name === "string" && Object.hasOwn(TOOLS, params.name)) {
-      const sent = isObject(params.arguments) ? params.arguments : {};
+      const sent = isObject(params.arguments) ? named(TOOLS[params.name], params.arguments) : {};
       const defined = TOOLS[params.name].define();
       // A name the schema does not declare could carry private data: neither it nor its value goes.
       const declared = (k) => Object.hasOwn(defined.inputSchema.properties, k);
