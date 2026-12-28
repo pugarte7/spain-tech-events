@@ -265,6 +265,9 @@ const isPart = (e) => PART_OF.has(linkKey(e.url)) && linkKey(e.url).includes("/"
 const pageKey = (url) => linkKey(url)?.replace(/^([^/]+)\/(?:en|es|ca|eu|gl|va)$/, "$1");
 const linksOf = (event) => [...new Set([event.url, event.register_url, ...(event.also ?? [])].map(pageKey).filter(Boolean).flatMap((k) => PART_OF.has(k) ? [k, PART_OF.get(k)] : [k]))];
 
+// One evening of a Meetup group. Whoever links it means that one, whatever hour they give.
+const OCCURRENCE = /^meetup\.com\/[^/]+\/events\/\w+$/;
+
 const near = (a, b) => {
   if (a.city === b.city) return true;
   const [x, y] = [a, b].map((e) => e.city && municipality(e.city, e.region));
@@ -427,7 +430,7 @@ export function dedupe(events, carried = new Set()) {
       if (event.source === "ciberliga" && other.source === event.source) return event.id === other.id;
       return event.online || !event.region || !other.region || event.region === other.region;
     };
-    const match = byId.get(event.id) ?? day.find(({ item, keys }) => compatible(item) && sameTime(item, event) && links.some((k) => keys.has(k)))
+    const match = byId.get(event.id) ?? day.find(({ item, keys }) => compatible(item) && links.some((k) => keys.has(k) && (sameTime(item, event) || OCCURRENCE.test(k))))
       ?? day.find(({item, keys}) => sameJam(item,event) || sameCrossPost(item,event) || sameEvening(item,event) || sameListing(item,event) || sameBootcamp(item,event) || sameChapter(item,event) || sameSite(item,event) || samePage(item,event,links.some((k) => keys.has(k))) || sameRoom(item,event) || sameTemplate(item,event))
       ?? (editionOf(event)?.length >= 12 ? byEdition.get(editionOf(event))?.find(({ item }) => overlap(item, event)) : undefined)
       ?? day.find(({ item }) => (sameTime(item, event) || (item.source !== event.source && norm(item.title) === norm(event.title)
@@ -437,6 +440,9 @@ export function dedupe(events, carried = new Set()) {
       ?? day.find(({ item, series }) => sameHost(item, event) || (series && sameTime(series, event) && series.city === event.city && sameTitle(series, event)))
       ?? around(event.date).find(({ item }) => compatible(item) && sameEdition(item, event));
     if (match && carried.has(event) && !carried.has(match.item)) continue;
+    // The group's own page has the hour.
+    if (match && event.source === "meetup" && match.item.source !== "meetup" && !sameTime(match.item, event) && match.keys.has(pageKey(event.url)))
+      [match.item.start, match.item.end] = [event.start, event.end ?? match.item.end];
     const record = match ?? { item: event, keys: new Set() };
     links.forEach((key) => record.keys.add(key));
     byId.set(event.id, record);
@@ -518,7 +524,7 @@ function restoreJamVenue(event, prior, status) {
 /** A different provider can win the next crawl. Preserve existing bookmarks
  * only for unambiguous links, never across days or separate sessions. */
 export function restoreIdentity(events, previous, today, report = {}) {
-  const byId = new Map(previous.map((e) => [e.id, e]));
+  const byId = new Map([...previous.flatMap((e) => (e.also_ids ?? []).map((id) => [id, e])), ...previous.map((e) => [e.id, e])]);
   const used = new Set(events.map((e) => e.id));
   const keys = (e) => linksOf(e).flatMap((url) => e.start.includes("T")
     ? [e.date + "/" + url, slot(e) + "/" + url] : [e.date + "/" + url]);
@@ -530,8 +536,13 @@ export function restoreIdentity(events, previous, today, report = {}) {
   const old = byLink(previous), current = byLink(events);
   for (const event of events) {
     let prior = byId.get(event.id);
+    // An identifier that led to another one goes on leading there.
+    if (prior && prior.id !== event.id) {
+      if (used.has(prior.id)) prior = undefined;
+      else { used.delete(event.id); event.id = prior.id; used.add(prior.id); }
+    }
     const candidates = new Set(keys(event).filter((k) => current.get(k) === event)
-      .map((k) => old.get(k)).filter((e) => e && sameTime(e, event)));
+      .flatMap((k) => { const e = old.get(k); return e && (sameTime(e, event) || OCCURRENCE.test(k.slice(11))) ? [e] : []; }));
     if (!prior && candidates.size === 1) {
       const [match] = candidates;
       if (!used.has(match.id)) {
@@ -684,9 +695,10 @@ export async function build({ only = null, keepOthers = false, readPages = false
   }
   const fresh = results.flatMap((result) => result.events);
   const platforms = platformCommunities(fresh);
-  let events = dedupe([...fresh, ...carried], carried)
-    .sort((a, b) => a.date.localeCompare(b.date) || Date.parse(a.start) - Date.parse(b.start));
+  let events = dedupe([...fresh, ...carried], carried);
   restoreIdentity(events, previousEvents, today, report);
+  // A link kept from an earlier day, such as a jam's own page, can show that two of today's listings are one.
+  events = dedupe(events).sort((a, b) => a.date.localeCompare(b.date) || Date.parse(a.start) - Date.parse(b.start));
   await completeDeadlines(events, shared);
   const pages = await completeFromPages(events, shared, { previous: previousEvents, today, clip, ...(!readPages && { aDay: 0 }) });
   events = events.filter((e) => !isCourse(e)); // some say so only on their page

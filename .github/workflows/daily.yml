@@ -79,10 +79,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           X_EXPECTED: ${{ env.HAS_X == 'true' && '1' || '' }}
-      - name: Verify the new data with MCP and the web build
+      # The whole suite: an index that fails any of it would leave main failing.
+      - name: Verify the new data
         run: |
           node scripts/site.mjs --record
-          node --test tests/mcp.test.mjs tests/web.test.mjs tests/agenda.test.mjs
+          npm test
       - name: Commit the index
         run: |
           git add data/events.json data/search-pages.json
