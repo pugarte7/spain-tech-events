@@ -402,7 +402,7 @@ function present(index, found, args, meta, env) {
   // The page of a place with nothing says so above the nearest ones. Any other near search is a list of ids.
   const { understood } = found, missed = missedPlace(found);
   const link = near && !missed ? { url: batchUrl(origin, events, lang), all: true } : cardsLink(origin, args, deck, index), total = near ? near.length : found.total;
-  const text = textMessage(deck, { near, total, first: found.offset + 1, link, understood, missed, price_not_published: found.price_not_published });
+  const text = textMessage(deck, { near, total, first: found.offset + 1, link, understood, missed, price_not_published: found.price_not_published, cfp: norm(args.cfp) === "open" });
   if (!env.bare) return { out: { show_as: AS_LINKS, cards_url: link.url, cards_file: fileUrl(link.url), message: text, ...found }, facts: cardFacts(events, given) };
   // Nothing to ask before there are events, on the pages that follow, or to a client that says it is one in each call.
   const agent = env.agent ?? agentOf(env.headers?.["user-agent"]), asks = !near && !found.offset && agent !== "none" && !meta[META + "clientInfo"];
@@ -410,7 +410,7 @@ function present(index, found, args, meta, env) {
   const how = { show_as: showText({ shown: Math.min(deck.length, PER_DECK), total, url: link.url, lang, offer }) }, urls = { cards_url: link.url, cards_file: fileUrl(link.url) };
   // An agent at a shell reads both, one after the other, or digs in one of them with a script. The long parts go once: Claude
   // Code hides an answer of more than 30,000 characters.
-  return { out: { ...how, cards_html: shortDeck(deck, { total, all: link.url, lang }), ...urls, message: text, ...(asks && { add_server }), ...found }, facts: null,
+  return { out: { ...how, cards_html: shortDeck(deck, { total, all: link.url, lang, cfp: norm(args.cfp) === "open" }), ...urls, message: text, ...(asks && { add_server }), ...found }, facts: null,
     brief: { ...how, ...urls, ...(understood && { understood }), total, more: `structuredContent has the events, cards_html${asks ? ", message and add_server" : " and message"}` } };
 }
 

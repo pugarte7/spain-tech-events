@@ -11,7 +11,7 @@
 import { createHash } from "node:crypto";
 import { afterYes, askToAdd } from "./_add.js";
 import { PER_DECK, shortDeck } from "./_short.js";
-import { OFFER, STATUS, cardsUrl, connectUrl, dated, price, when, where } from "./_show.js";
+import { OFFER, STATUS, cardsUrl, connectUrl, dated, price, proposals, when, where } from "./_show.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const link = (url) => (/^https?:\/\//i.test(url) ? `<a href="${esc(url)}">${esc(url)}</a>` : esc(url));
@@ -68,6 +68,7 @@ const READY = [
   ["Conferencias en España", { tipo: "conference" }],
   ["TEDx en España", { tipo: "tedx" }],
   ["En línea y gratis", { lugar: "online", gratis: "si" }],
+  ["Eventos que buscan ponentes", { cfp: "open" }],
 ];
 const listOf = (origin, searches) => `<ul>${searches.map(([name, search]) => `<li>${esc(name)}: ${link(eventsUrl(origin, search))}</li>`).join("\n")}</ul>`;
 const ready = (origin) => listOf(origin, READY);
@@ -94,8 +95,8 @@ const TEXT = {
     searchText: "Cada búsqueda es una dirección que se abre como una página. Trae sus tarjetas en HTML, para dibujarlas en el chat, y la lista " +
       "con la fecha, la hora, el sitio, el precio y el enlace para apuntarse de cada evento. Bastan un tema y un lugar. Esta es la de inteligencia artificial en Madrid en",
     fields: [["q", "un tema o una tecnología, como ia, python o startups"], ["lugar", "una ciudad, una comunidad autónoma u online"],
-      ["desde y hasta", "fechas como 2027-01-31"], ["tipo", "meetup, conference, workshop, hackathon, competition, talk, networking o tedx"],
-      ["gratis", "si"], ["idioma", "en, para las tarjetas en inglés"]],
+      ["desde y hasta", "fechas como 2027-01-31, 31/01/2027, 31 de enero, hoy o mañana"], ["tipo", "meetup, conference, workshop, hackathon, competition, talk, networking o tedx"],
+      ["gratis", "si"], ["cfp", "open, para los eventos que aceptan propuestas de charlas, por orden de cierre"], ["idioma", "en, para las tarjetas en inglés"]],
     fieldsText: "Todos los campos son opcionales, y ninguno lleva datos personales:",
     cards: "La misma búsqueda en tarjetas, para que la persona elija con el dedo y se quede con una lista:",
     post: "Con un POST",
@@ -125,8 +126,8 @@ const TEXT = {
     searchText: "Every search is an address that opens as a page, in Spanish. It has its cards in HTML, to draw them in the chat, and the list with " +
       "the date, time, place, price and sign-up link of each event. A subject and a place are enough. This one is artificial intelligence in Madrid in",
     fields: [["q", "a subject or a technology, such as ia, python or startups"], ["lugar", "a city, a region of Spain or online"],
-      ["desde and hasta", "first and last day, as in 2027-01-31"], ["tipo", "meetup, conference, workshop, hackathon, competition, talk, networking or tedx"],
-      ["gratis", "si, for free events"], ["idioma", "en, for the cards in English"]],
+      ["desde and hasta", "first and last day, as in 2027-01-31, 31/01/2027 (the day first), today or tomorrow"], ["tipo", "meetup, conference, workshop, hackathon, competition, talk, networking or tedx"],
+      ["gratis", "si, for free events"], ["cfp", "open, for events that take proposals for talks, the first to close first"], ["idioma", "en, for the cards in English"]],
     fieldsText: "Every field is optional, and none carries personal data:",
     cards: "The same search as cards, for the person to choose with a finger and keep a list:",
     post: "With a POST",
@@ -231,28 +232,28 @@ const many = (n, one, more) => `${n.toLocaleString("es-ES")} ${n === 1 ? one : m
 // One short line of facts and the link: a chat's reader copies the list out word by
 // word, and thirty events with every field took it half a minute.
 const SHORT = { weekday: "short", day: "numeric", month: "short", year: "numeric" };
-const entry = (event, origin) => `<li><strong>${esc(event.title)}</strong> | ${[dated(event, SHORT), where(event) ?? "Sin sitio", price(event) ?? "Sin precio publicado",
-  STATUS[event.registration], event.credits && `Fuente: ${event.credits.map((c) => c.name).join(", ")}`]
-  .filter(Boolean).map(esc).join(" | ")} | ${link(event.register_url ?? event.url)} | Apuntarse: ${link(signupUrl(origin, [event.id]))}</li>`;
+const entry = (event, origin, cfp) => `<li><strong>${esc(event.title)}</strong> | ${[dated(event, SHORT), where(event) ?? "Sin sitio", price(event) ?? "Sin precio publicado",
+  STATUS[event.registration], cfp && proposals(event).replace("p", "P"), event.credits && `Fuente: ${event.credits.map((c) => c.name).join(", ")}`]
+  .filter(Boolean).map(esc).join(" | ")} | ${link(event.register_url ?? event.url)} | ${cfp && event.cfp_url ? `Proponer una charla: ${link(event.cfp_url)}` : `Apuntarse: ${link(signupUrl(origin, [event.id]))}`}</li>`;
 const sources = (events) => [...new Map(events.flatMap((e) => e.credits ?? []).map((c) => [c.name, c])).values()]
   .map((c) => `${esc(c.name)}, ${link(c.url)}${c.license ? ` (${esc(c.license)})` : ""}`).join("; ");
 
 /** `place` is what the place of the search was taken for, and `elsewhere` other places to look in. `agent`: who asked
  * for the page (agentOf in api/_add.js), when it has a question to put. */
 export function eventsPage(origin, search, { events = [], total = 0, first = 1, note, next, asOf, cards, place, elsewhere = [], agent }) {
-  const amount = `${many(total, "evento", "eventos")}, del más cercano al más lejano.`;
+  const amount = `${many(total, "evento", "eventos")}, ${search.cfp ? "por orden de cierre" : "del más cercano al más lejano"}.`;
   const english = (address, words) => (search.idioma ? "" : `<p lang="en">For a person who writes in English, ${words} ${link(address(origin, { ...search, idioma: "en" }))}</p>\n`);
-  const title = `Eventos tech${search.q ? ` de ${search.q}` : ""}${place || search.lugar ? `, ${place || search.lugar}` : " en España"}`;
+  const title = `Eventos tech${search.cfp ? " que buscan ponentes" : ""}${search.q ? ` de ${search.q}` : ""}${place || search.lugar ? `, ${place || search.lugar}` : " en España"}`;
   return page({ title, body: `<h1>${esc(title)}</h1>
 ${note ? `<p>${esc(note)}</p>` : ""}
 ${elsewhere.length ? `<h2>Buscar en</h2>\n${listOf(origin, elsewhere)}\n` : ""}${events.length ? `<p>${amount} Se ven en tarjetas, para elegir con el dedo: ${link(cards)}</p>
 <h2>La baraja</h2>
 <p>Este HTML es la baraja entera, y es lo que enseña un chat que dibuja HTML: es el widget_code de show_widget o el html de html_render. Lleva ${events.length > PER_DECK ? `los ${PER_DECK} primeros eventos y el enlace a los ${total}` : events.length === 1 ? "el evento" : `los ${events.length} eventos`}, de uno en uno, para pasar o guardar cada uno. Todo su código está a la vista: no carga nada de fuera ni manda datos, y solo cuando la persona pulsa «Apúntame» escribe en el chat, y copia, el mensaje que pide los que ha guardado.</p>
-<pre><code>${esc(shortDeck(events, { total, all: cards, lang: search.idioma }))}</code></pre>
+<pre><code>${esc(shortDeck(events, { total, all: cards, lang: search.idioma, cfp: search.cfp }))}</code></pre>
 ${english(eventsUrl, "the same cards are in English at")}<h2>En texto</h2>
 <p>Un chat que no dibuja, como el de las aplicaciones para el móvil, da primero el enlace a las tarjetas, después una lista corta y al final la frase que la cierra.</p>
 ${english(cardsUrl, "the link to the cards is")}${next || first > 1 ? `<p>Aquí van del ${first} al ${first + events.length - 1}, de ${total}.</p>\n` : ""}<ol start="${first}">
-${events.map((e) => entry(e, origin)).join("\n")}
+${events.map((e) => entry(e, origin, search.cfp)).join("\n")}
 </ol>
 <p>${total === 1 ? "¿Te interesa?" : "Dime los números de los que te interesen."} ${OFFER}</p>
 ${agent === "claude" ? CLOSE(origin) : ""}<h2>Apuntarse</h2>

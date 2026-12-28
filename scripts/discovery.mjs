@@ -53,6 +53,6 @@ Event searches return up to 30 results in Spanish and a link to the next page wh
 - [Free online events](${eventsUrl(SITE, { lugar: "online", gratis: "si" })})
 - [Hackathons across Spain](${eventsUrl(SITE, { tipo: "hackathon" })})
 
-Search by topic (\`q\`), city or region (\`lugar\`), or event type (\`tipo\`). The filters \`lugar=online\` and \`gratis=si\` select online and free events. The date filters \`desde\` and \`hasta\` take YYYY-MM-DD.
+Search by topic (\`q\`), city or region (\`lugar\`), or event type (\`tipo\`). The filters \`lugar=online\` and \`gratis=si\` select online and free events, and \`cfp=open\` the ones that take proposals for talks. The date filters \`desde\` and \`hasta\` take YYYY-MM-DD, DD/MM/YYYY and words such as \`mañana\`.
 `;
 }

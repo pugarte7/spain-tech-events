@@ -61,7 +61,7 @@ function ahead(left) {
 const cards = new Map();
 function cardOf(e) {
   if (!cards.has(e.id)) {
-    deck.insertAdjacentHTML("beforeend", cardHtml(e));
+    deck.insertAdjacentHTML("beforeend", cardHtml(e, asked.cfp === "open"));
     const el = deck.lastElementChild;
     el.inert = true;
     cards.set(e.id, el);
@@ -129,7 +129,9 @@ const quiet = (n = result?.price_not_published) => (!n ? "" : n === 1 ? t("Hay 1
   : t(`Hay ${n} más que no publican su precio.`, `${n} more do not publish their price.`));
 /** What is said over the cards: that nothing met the search, or what it was taken for and what it leaves out. */
 function above() {
-  const { near, no_match: none, understood = [] } = result;
+  const { near, no_match: none, understood = [], unread_dates: unread = [] } = result;
+  const lost = unread.length ? t(`No entiendo la fecha «${unread.join(", ")}», así que busco sin ella. Prueba con 27/12/2026, hoy o mañana.`, `I can't read the date “${unread.join(", ")}”, so I searched without it. Try 27/12/2026, today or tomorrow.`) : "";
+  if (lost) return lost;
   if (near) return none.nearest_first ? t(`No hay ninguno en ${none.place}. Estos son los más cercanos.`, `None in ${none.place}. These are the nearest.`)
     : t("Ninguno cumple todo lo que buscas. Estos son los más parecidos.", "None matches everything you asked for. These are the closest.");
   const read = [...new Set(understood.map((u) => u.query ?? u.place))].join(", ");
@@ -151,6 +153,7 @@ function nothing() {
   if (reason === "ambiguous") return say(t("¿Cuál de estos?", "Which one?"), "", places);
   if (reason === "unknown") return say(t("No encuentro ese sitio", "I can't find that place"), places.length ? t("¿Buscas alguno de estos?", "Did you mean one of these?") : other, places);
   if (reason === "abroad") return say(t("Solo hay eventos en España", "Only events in Spain"), other);
+  if (reason === "dates") return say(t("No hay días entre esas fechas", "No days between those dates"), t("La última ya ha pasado o es anterior a la primera.", "The last one has passed or comes before the first."));
   if (failed) return say(t("No se han podido cargar los eventos", "The events could not be loaded"), t("Inténtalo otra vez en un momento.", "Try again in a moment."));
   const alone = none?.place && Object.keys(none.without).every((key) => ["city", "province", "region", "radius_km", ...(placeAsSubject() ? ["query"] : [])].includes(key));
   return say(alone ? t(`No hay eventos en ${none.place}`, `No events in ${none.place}`) : t("No hay eventos con esa búsqueda", "No events match that search"),
@@ -161,7 +164,7 @@ const placesHtml = (names) => (host.at
   : `<p>${esc(names.join(", "))}</p>`);
 
 function savedHtml(ended) {
-  const saved = chosen(), items = saved.map((e) => savedItem(e, host.site)).join("");
+  const saved = chosen(), items = saved.map((e) => savedItem(e, host.site, asked.cfp === "open")).join("");
   const none = `<p class="empty">${art("heart")}${ended ? t("No has guardado ningún evento.", "You have not saved any event.") : t("Los eventos que marques con el corazón aparecerán aquí.", "The events you mark with the heart will appear here.")}</p>`;
   return `<h2 tabindex="-1">${t("Guardados", "Saved")} (${saved.length})</h2>
     ${items ? `<ol>${items}</ol>` : none}

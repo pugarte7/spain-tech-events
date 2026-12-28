@@ -41,17 +41,20 @@ function columns(e) {
   return list.length ? `<dl class="facts">${list.slice(0, 3).map((d) => `<div><dt>${text(d.name)}</dt><dd>${text(d.value)}</dd></div>`).join("")}</dl>` : "";
 }
 
-function cardHtml(e) {
+/** The page that takes proposals for talks, for a person who looks for events that do. */
+const callOf = (e, proposing) => proposing && e.cfp_status === "open" && safe(e.cfp_url);
+
+function cardHtml(e, proposing) {
   const type = typeOf(e), kind = named(TYPES, type), title = titleOf(e);
   const [color, drawing] = SCENES[type];
   const size = title.length > 95 ? 19 : title.length > 67 ? 20 : title.length > 40 ? 22 : 24;
-  const web = safe(e.register_url) ?? safe(e.url);
+  const talk = callOf(e, proposing), web = talk || (safe(e.register_url) ?? safe(e.url));
   const by = e.organizer && e.organizer !== title ? `${t("Organiza", "By")} ${e.organizer}` : web ? hostOf(web) : "";
   return `<article class="card ${type}${e.description ? "" : " brief"}" data-id="${e.id}" aria-label="${esc(title)}" style="--color:${color}; --title:${size}px">
     <header>
       <div class="kind"><h2><span class="sr">${esc(kind)}</span>${pixelWord(kind)}</h2>${scene(drawing)}</div>
       <h3>${text(title)}</h3>
-      <div class="by"><p>${text(by)}</p>${web ? `<a class="web" data-step="page" ${link(web)}>Web ${art("link")}</a>` : ""}</div>
+      <div class="by"><p>${text(by)}</p>${web ? `<a class="web" data-step="page" ${link(web)}>${talk ? t("Proponer", "Submit") : "Web"} ${art("link")}</a>` : ""}</div>
     </header>
     <div class="body">
       ${calendar(e)}
@@ -66,18 +69,18 @@ function cardHtml(e) {
 }
 
 // The same event in the saved list.
-function savedItem(e, site) {
+function savedItem(e, site, proposing) {
   const name = titleOf(e), where = e.online ? "Online" : place(e).city, know = warning(e);
   const date = text([where, when(e)].filter(Boolean).join(" · "))
     .replace(/(?:(?:desde las|from) )?\d\d:\d\d(?: (?:a|to) \d\d:\d\d)?/, '<span class="clock">$&</span>');
-  const signup = safe(e.register_url), web = signup ?? safe(e.url), calendar = `${site}/api/events?calendario=${e.id}${privacyQuery()}`;
+  const signup = safe(e.register_url), talk = callOf(e, proposing), web = signup ?? safe(e.url), calendar = `${site}/api/events?calendario=${e.id}${privacyQuery()}`;
   const action = (label, url, step) => `<a class="button"${step ? ` data-step="${step}"` : ""} ${link(url)} aria-label="${label}, ${esc(name)}">${label}</a>`;
   return `<li data-id="${e.id}">
     <h3>${text(name)}</h3>
     <p class="when">${date}</p>
     ${know ? `<p class="warning">${esc(know)}</p>` : ""}${creditOf(e)}
     <div class="links">
-      ${web ? action(t("Abrir la web", "Open page"), web, signup ? "signup" : "page") : ""}
+      ${talk ? action(t("Proponer una charla", "Submit a talk"), talk) : ""}${web ? action(t("Abrir la web", "Open page"), web, signup ? "signup" : "page") : ""}
       ${dates(e).month ? "" : action(t("Al calendario", "Add to calendar"), calendar)}
     </div>
   </li>`;

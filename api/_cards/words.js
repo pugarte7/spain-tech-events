@@ -146,6 +146,7 @@ function facts(e) {
     cost && [cost, e.price_min > 0 && !e.free ? t("desde", "from") : t("entrada", "ticket")],
     left === 0 ? [t("Completo", "Full"), t("sin plazas", "no places")] : left ? [room ? `${many(left)} ${t("de", "of")} ${many(room)}` : many(left), t("plazas libres", "places left")] : room && [many(room), t("plazas", "places")],
     again > 0 && [t(`${many(again)} más`, `${many(again)} more`), again === 1 ? t("fecha", "date") : t("fechas", "dates")],
+    e.cfp_status === "open" && e.cfp_end && [`${t("Hasta", "Until")} ${new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short", timeZone: "Europe/Madrid" }).format(new Date(e.cfp_end)).replace(".", "")}`, t("ponencias", "talk proposals")],
     long && (days.length > 1 || !hours) && [long, t("en total", "in total")],
     e.level && (Object.hasOwn(LEVELS, e.level) ? [named(LEVELS, e.level), t("nivel", "level")] : [t("Todos", "All"), t("los niveles", "levels")]),
     spoken.length && [upper(new Intl.ListFormat(locale()).format(spoken)), spoken.length > 1 ? t("idiomas", "languages") : t("idioma", "language")],

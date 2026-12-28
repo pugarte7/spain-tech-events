@@ -6,7 +6,7 @@
 // It runs after the view's own script and gives it what a chat would.
 {
   const form = document.createElement("form");
-  const NAMES = ["q", "lugar", "ciudad", "tipo", "tema", "gratis", "desde", "hasta"];
+  const NAMES = ["q", "lugar", "ciudad", "tipo", "tema", "gratis", "desde", "hasta", "cfp"];
   let search = {}, asking = null, selection;
 
   const key = "ste-cards";

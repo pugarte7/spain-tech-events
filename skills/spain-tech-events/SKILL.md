@@ -13,9 +13,9 @@ clients prefix them with the server's name. Without them, open a search as a pag
     https://spaintechevents.com/api/events?q=ia&lugar=madrid&desde=2027-01-01&hasta=2027-01-31
 
 Every field is optional: `q` (a subject), `lugar` (a city, a region or `online`),
-`desde` and `hasta` (dates), `tipo` (`meetup`, `conference`, `workshop`,
-`hackathon`, `competition`, `talk`, `networking` or `tedx`) and
-`gratis=si`. The page has thirty events, each with its date, place, price and
+`desde` and `hasta` (`2027-01-31`, `31/01/2027`, `hoy`, `mañana`), `tipo` (`meetup`, `conference`, `workshop`,
+`hackathon`, `competition`, `talk`, `networking` or `tedx`),
+`gratis=si` and `cfp=open` (events that take proposals for talks). The page has thirty events, each with its date, place, price and
 sign-up link, and the address of the next ones.
 
 An agent that can make a POST can also call every tool with nothing installed:
