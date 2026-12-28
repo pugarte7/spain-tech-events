@@ -21,18 +21,19 @@ import { opener } from "./_callers.js";
 import { DRAWN_MAX, drawnFile } from "./_drawn.js";
 import { eventsPage, eventsUrl, questionsPage, signupPage } from "./_open.js";
 import { resolve } from "./_places.js";
-import { batchUrl, cardsUrl, langOf, missedPlace, searchRead, unpriced } from "./_show.js";
+import { batchUrl, cardsUrl, langOf, longDay, missedPlace, searchRead, unpriced, unreadDates } from "./_show.js";
 import { cardStep } from "./_steps.js";
 import { capture } from "./_track.js";
-import { EVENT_ID, QueryError, findEvents } from "./_discovery.js";
+import { EVENT_ID, QueryError, clock, findEvents } from "./_discovery.js";
+import { dayNamed } from "./_days.js";
 import { TOPIC_NAMES, TYPE_NAMES, norm } from "./_events.js";
 import { invite } from "../web/calendar.js";
 
 export const LINK_CLIENT = "ste-link", CARDS_CLIENT = "ste-cards";
 const PER_PAGE = 30, CARDS_PER_PAGE = 20, IDS_MAX = 50, SIGNUPS_MAX = 10;
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ONLINE = /^(online|on line|en linea|remoto|virtual)$/;
 const YES = /^(si|yes|true|1)$/;
+const OPEN = /^(open|abiert[ao]s?|si|yes|true|1)$/;
 // The words people use for a type, besides the server's own.
 const TYPES = { conferencia: "conference", congreso: "conference", taller: "workshop", charla: "talk", competicion: "competition", hackaton: "hackathon" };
 
@@ -50,19 +51,34 @@ const asDay = (iso) => (Number.isNaN(Date.parse(iso)) ? null
 // What the address asks for, in its own words, and the same as find_events takes it.
 function searchIn(params) {
   const at = (...names) => given(params, names, 80), topic = norm(at("tema", "topic"));
-  const day = (...names) => (ISO_DAY.test(at(...names)) ? at(...names) : "");
   return { q: at("q", "query"), lugar: at("lugar", "region"), ciudad: at("ciudad", "city"), tipo: typeIn(at("tipo", "type")),
     tema: TOPIC_NAMES.includes(topic) ? topic : "", gratis: YES.test(norm(at("gratis", "free"))) ? "si" : "",
-    desde: day("desde", "from"), hasta: day("hasta", "to"), idioma: langOf(at("idioma", "language")) };
+    desde: "", hasta: "", cfp: OPEN.test(norm(at("cfp", "ponencias"))) ? "open" : "", idioma: langOf(at("idioma", "language")) };
+}
+/** The days of the address go into `search`. The ones it could not tell come back in `unread`, `told` says that some came in words, and
+ * `backwards` that there is no day between the two. */
+function datesIn(params, search) {
+  const unread = [], { today } = clock();
+  let told = false;
+  for (const [key, ...others] of [["desde", "from"], ["hasta", "to"]]) {
+    const said = given(params, [key, ...others], 40), day = said && dayNamed(said, today);
+    if (said && !day) unread.push(said);
+    if (day && day !== said) told = true;
+    search[key] = day || "";
+  }
+  return { unread, told, backwards: Boolean(search.hasta) && search.hasta < (search.desde || today) };
 }
 function argumentsOf(search) {
   const place = norm(search.lugar), everywhere = resolve(search.lugar, { field: "region", exact: true }).place?.kind === "country";
   return { ...(search.q && { query: search.q }), ...(search.tema && { topic: search.tema }),
     ...(ONLINE.test(place) ? { online: "true" } : place && !everywhere ? { region: search.lugar } : {}),
     ...(search.ciudad && { city: search.ciudad }),
-    ...(search.tipo && { type: search.tipo }), ...(search.gratis && { free: "true" }),
+    ...(search.cfp && { cfp: search.cfp }), ...(search.tipo && { type: search.tipo }), ...(search.gratis && { free: "true" }),
     ...(search.desde && { from: search.desde }), ...(search.hasta && { to: search.hasta }) };
 }
+const between = ({ desde, hasta }) => (desde && hasta ? (desde === hasta ? `El ${longDay(desde)}.` : `Del ${longDay(desde)} al ${longDay(hasta)}.`)
+  : desde ? `Desde el ${longDay(desde)}.` : hasta ? `Hasta el ${longDay(hasta)}.` : "");
+const BACKWARDS = ({ desde, hasta }) => (desde ? `La última fecha, el ${longDay(hasta)}, es anterior a la primera, el ${longDay(desde)}.` : `El ${longDay(hasta)} ya ha pasado.`);
 const NOT_A_PLACE = { ambiguous: "Hay varios sitios con ese nombre.", unknown: "No hay ningún sitio con ese nombre.", abroad: "Solo hay eventos en España." };
 const call = (client, args, name = "find_events", id = 1) => ({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args,
   _meta: { "io.modelcontextprotocol/clientInfo": { name: client, version: "1" } } } });
@@ -98,7 +114,7 @@ export default {
   async fetch(request) {
     if (!["GET", "HEAD", "POST"].includes(request.method))
       return new Response("GET only\n", { status: 405, headers: { Allow: "GET, HEAD, POST", "Cache-Control": "no-store" } });
-    const url = new URL(request.url), started = Date.now(), search = searchIn(url.searchParams);
+    const url = new URL(request.url), started = Date.now(), search = searchIn(url.searchParams), dates = datesIn(url.searchParams, search);
     const salto = url.searchParams.get("salto") ?? "", offset = /^\d{1,4}$/.test(salto) ? Number(salto) : 0;
     const privateVisit = url.searchParams.get("dnt") === "1" || request.headers.get("dnt") === "1" || request.headers.get("sec-gpc") === "1";
     if (request.method === "POST") {
@@ -131,7 +147,8 @@ export default {
         const msg = call(CARDS_CLIENT, { ...asked, limit: String(CARDS_PER_PAGE), ...(offset && { offset: String(offset) }) });
         const body = await respond(index, msg, { cards: true });
         await count(msg, body);
-        return cards({ isError: body.result?.isError, structuredContent: body.result?.structuredContent, asked });
+        return cards({ isError: body.result?.isError, structuredContent: { ...body.result?.structuredContent, ...(dates.backwards && { reason: "dates" }),
+          ...(dates.unread.length && { unread_dates: dates.unread }) }, asked });
       }
       if (asFile) {
         // Not counted: the agent made this search a moment ago and read this address in its answer.
@@ -143,7 +160,7 @@ export default {
         for (const e of events) e.series = found?.events.find((x) => x.id === e.id)?.series;
         // With none, the page below says why and which places to try.
         if (ids || events.length) return new Response(drawnFile(events, { total: found?.total || events.length, url: ids ? batchUrl(url.origin, events, search.idioma) : cardsUrl(url.origin, search),
-          near: !!near, missed: missedPlace(found), read: searchRead(found?.understood), quiet: found?.price_not_published, lang: search.idioma }), {
+          near: !!near, missed: missedPlace(found), read: searchRead(found?.understood), quiet: found?.price_not_published, unread: dates.unread.join(", "), cfp: search.cfp, lang: search.idioma }), {
           headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer",
             "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:" } });
       }
@@ -166,8 +183,8 @@ export default {
       const { reason, places = [] } = body.result?.structuredContent ?? {}; // of a place nobody knows
       const said = found ? found.total ? read && `Resultados de ${read}.` : missed ? `No hay ninguno en ${missed}. Estos son los más cercanos.`
         : near.length ? "No hay ningún evento que cumpla todo. Estos son los más parecidos." : "No hay eventos con esa búsqueda."
-        : NOT_A_PLACE[reason] ?? "Esta búsqueda no es válida. En q vale un tema o una tecnología, y en lugar una ciudad o una comunidad autónoma de España.";
-      const note = [said, unpriced(found)].filter(Boolean).join(" ");
+        : dates.backwards ? BACKWARDS(search) : NOT_A_PLACE[reason] ?? "Esta búsqueda no es válida. En q vale un tema o una tecnología, y en lugar una ciudad o una comunidad autónoma de España.";
+      const note = [unreadDates(dates.unread), dates.told && found && between(search), said, unpriced(found)].filter(Boolean).join(" ");
       const elsewhere = near.length ? [] : found ? nearest.map((t) => [`${t.city}, a ${t.distance_km} km`, t.city]) : places.map((name) => [name, name]);
       const events = found?.events?.length ? found.events : near;
       // One question for everybody, under events that are what they asked for (api/_add.js).

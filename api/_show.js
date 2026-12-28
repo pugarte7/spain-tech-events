@@ -3,7 +3,7 @@
 // This file is for the words: none to repeat where the cards are sure to be drawn, and
 // everywhere else plainer cards for a tool that draws HTML (api/_short.js), the same ones on a
 // page for a browser, and a short text, since a repeated list beats a person who sees nothing.
-import { TOPIC_NAMES, norm } from "./_events.js";
+import { TOPIC_NAMES, dayOf, norm } from "./_events.js";
 import { resolve, samePlace } from "./_places.js";
 
 export const UI = "io.modelcontextprotocol/ui";
@@ -75,6 +75,12 @@ export function when(event, options = LONG, lang) {
     (start ? t(", empieza a las ", ", starts at ") + clock(start) : "") + canary;
   return day(event.date, options, lang) + (start ? `, ${clock(start)}${end > start ? t(" a ", " to ") + clock(end) : ""}${canary}` : "");
 }
+/** 27 de diciembre de 2026. */
+export const longDay = (iso, lang) => day(dayOf(iso), { day: "numeric", month: "long", year: "numeric" }, lang);
+/** Until when an event takes proposals for talks, when it does. */
+export const proposals = (event, lang) => (event.cfp_status === "open" && event.cfp_end ? `${say(lang)("propuestas hasta el", "proposals until")} ${longDay(event.cfp_end, lang)}` : "");
+/** What an address had for a day and is not one. */
+export const unreadDates = (dates) => (!dates.length ? "" : `${dates.length === 1 ? "No entiendo la fecha" : "No entiendo las fechas"} ${dates.map((d) => `«${d}»`).join(" y ")}, así que esta búsqueda va sin ${dates.length === 1 ? "ella" : "ellas"}. Valen fechas como 27/12/2026, 27 de diciembre, hoy o mañana.`);
 /** How many more dates of a recurring event the search has, after the one it shows (series in api/_discovery.js). */
 export function moreDates(event, lang) {
   const n = (event.series?.matching_dates ?? 1) - 1, t = say(lang);
@@ -115,7 +121,8 @@ const PLAIN = { series: (v) => (norm(v) === "all" ? null : {}), view: () => ({})
   query: (v) => ({ q: v }), type: (v) => ({ tipo: v }), from: (v) => ({ desde: v }), to: (v) => ({ hasta: v }),
   topic: (v) => (TOPIC_NAMES.includes(norm(v)) ? { tema: norm(v) } : null),
   region: (v) => ({ lugar: v }), city: cityWord,
-  online: (v) => (YES.test(v) ? { lugar: "online" } : null), free: (v) => (YES.test(v) ? { gratis: "si" } : null) };
+  online: (v) => (YES.test(v) ? { lugar: "online" } : null), free: (v) => (YES.test(v) ? { gratis: "si" } : null),
+  cfp: (v) => (norm(v) === "open" ? { cfp: "open" } : null) };
 /** The same search on the page, when its address can say all of it, or else these very events. `all` says which. */
 export function cardsLink(origin, args, events, index) {
   const search = {}, idioma = langOf(args.language);
@@ -154,14 +161,15 @@ export function unpriced(found, lang) {
   return !n ? "" : n === 1 ? t("Hay 1 más que no publica su precio.", "1 more does not publish its price.")
     : t(`Hay ${n.toLocaleString("es-ES")} más que no publican su precio.`, `${n.toLocaleString("en-GB")} more do not publish their price.`);
 }
-/** `near`: nothing met the whole search, and these are the closest. `missed` is the place where there was nothing. */
-export function textMessage(events, { total, first = 1, link, near, missed, understood, price_not_published }) {
+/** `near`: nothing met the whole search, and these are the closest. `missed` is the place where there was nothing. `cfp`:
+ * the search is for open calls for talks, so each one has its closing day and the page that takes them. */
+export function textMessage(events, { total, first = 1, link, near, missed, understood, price_not_published, cfp }) {
   const shown = events.slice(0, PER_MESSAGE), last = first + shown.length - 1;
   const read = searchRead(understood);
   const count = (read && `Resultados de ${read}. `) + (total === 1 ? `He encontrado 1 evento. Puedes verlo en una tarjeta: ${link.url}` : `He encontrado ${total.toLocaleString("es-ES")} eventos.`);
   const list = shown.map((e, i) => [`${first + i}. ${line(e.title, 110)}`,
-    [dated(e, { weekday: "long", day: "numeric", month: "long" }), line(where(e), 90), price(e), STATUS[e.registration]].filter(Boolean).join(". "),
-    e.register_url ?? e.url].join("\n"));
+    [dated(e, { weekday: "long", day: "numeric", month: "long" }), line(where(e), 90), price(e), STATUS[e.registration], cfp && proposals(e).replace("p", "P")].filter(Boolean).join(". "),
+    (cfp && e.cfp_url) || (e.register_url ?? e.url)].join("\n"));
   const credits = [...new Map(shown.flatMap((e) => e.credits ?? []).map((c) => [c.name, `${c.name} (${c.url})`])).values()];
   if (near) return [missed ? `No hay ninguno en ${missed}. Puedes ver los más cercanos en tarjetas: ${link.url}` : `No hay ningún evento que cumpla todo. Puedes ver los más parecidos en tarjetas: ${link.url}`, ...list, unpriced({ price_not_published }), credit(credits),
     `¿Te interesa alguno? ${OFFER}`].filter(Boolean).join("\n\n");

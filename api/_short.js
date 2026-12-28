@@ -5,7 +5,7 @@
 // So the piece is whole, with all it does in sight and nothing to load, and it is short. One that loaded its script
 // from a public network was drawn by 1 of 20 agents that opened the page, and by this one 19 were. In a POST it made an
 // agent distrust the whole answer, events included, and it was right to. Without its script, this is a list of cards.
-import { dated, price, say, status, where } from "./_show.js";
+import { dated, price, proposals, say, status, where } from "./_show.js";
 
 export const PER_DECK = 10;
 // The names and colours of the cards (api/_cards/words.js and scenes.js).
@@ -30,12 +30,12 @@ const CSS = `.ste { max-width: 380px; margin: 0 auto; font: 16px/1.4 system-ui, 
 const cut = (s, most) => esc((s.length > most ? s.slice(0, most - 1).trimEnd() + "…" : s).replace(/\s+/g, " ").trim().replace(/</g, "‹").replace(/>/g, "›"));
 const SHORT = { weekday: "short", day: "numeric", month: "short" };
 
-function card(event, lang) {
+function card(event, lang, cfp) {
   const t = say(lang), [kind, color, english = kind] = KINDS[event.training ? "course" : event.type] ?? KINDS.event;
-  const url = [event.register_url, event.url].find((u) => /^https?:\/\//i.test(u));
+  const url = [cfp && event.cfp_url, event.register_url, event.url].find((u) => /^https?:\/\//i.test(u));
   return `<article id="${event.id}" style="--c:${color}"><header><b>${t(kind, english)}</b><h3>${cut(event.title, 110)}</h3></header>` +
     `<p><b>${esc(dated(event, SHORT, lang))}</b><br>${cut(where(event, lang) ?? t("Sin sitio", "No place given"), 80)}</p>` +
-    `<p>${esc([price(event, lang) ?? t("Sin precio publicado", "No price published"), status(event, lang)?.toLowerCase()].filter(Boolean).join(", "))}${url ? ` · <a href="${esc(url)}" target="_blank">${t("Ver la web", "Website")}</a>` : ""}</p></article>`;
+    `<p>${esc([price(event, lang) ?? t("Sin precio publicado", "No price published"), status(event, lang)?.toLowerCase(), cfp && proposals(event, lang)].filter(Boolean).join(", "))}${url ? ` · <a href="${esc(url)}" target="_blank">${cfp && event.cfp_url ? t("Proponer una charla", "Submit a talk") : t("Ver la web", "Website")}</a>` : ""}</p></article>`;
 }
 
 // One card at a time: pass it or keep it, and at the end the kept ones and the way to sign up.
@@ -67,9 +67,9 @@ deck.querySelector("nav").hidden = false;
 show();`;
 
 /** `all` is the address of the whole search as cards, and `total` how many it has. */
-export function shortDeck(events, { total, all, lang }) {
+export function shortDeck(events, { total, all, lang, cfp }) {
   const shown = events.slice(0, PER_DECK), t = say(lang);
-  return [`<style>\n${CSS}\n</style>`, `<div class="ste">`, ...shown.map((e) => card(e, lang)),
+  return [`<style>\n${CSS}\n</style>`, `<div class="ste">`, ...shown.map((e) => card(e, lang, cfp)),
     `<nav hidden><button>${t("Paso", "Pass")}</button><button>♥ ${t("Guardar", "Save")}</button><button>${t("Guardados", "Saved")}</button></nav>`,
     ...(total > shown.length ? [`<p><a href="${esc(all)}" target="_blank">${t("Ver los", "See all")} ${total.toLocaleString(t("es-ES", "en-GB"))}</a></p>`] : []),
     "</div>", `<script>\n${script(t, new URL("/api/events?apuntar=", all).href)}\n</script>`].join("\n");

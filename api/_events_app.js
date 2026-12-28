@@ -8,8 +8,8 @@ import { SITE } from "./_discovery.js";
 import { STEPS_URL } from "./_steps.js";
 import { COUNTING } from "./_track.js";
 
-export const APP_URI = "ui://events/cards-v14.html";
-const READABLE = new Set([APP_URI, "ui://events/cards-v1.html", "ui://events/cards-v2.html", "ui://events/cards-v3.html", "ui://events/cards-v4.html", "ui://events/cards-v5.html", "ui://events/cards-v6.html", "ui://events/cards-v7.html", "ui://events/cards-v8.html", "ui://events/cards-v9.html", "ui://events/cards-v10.html", "ui://events/cards-v11.html", "ui://events/cards-v12.html", "ui://events/cards-v13.html"]);
+export const APP_URI = "ui://events/cards-v15.html";
+const READABLE = new Set([APP_URI, "ui://events/cards-v1.html", "ui://events/cards-v2.html", "ui://events/cards-v3.html", "ui://events/cards-v4.html", "ui://events/cards-v5.html", "ui://events/cards-v6.html", "ui://events/cards-v7.html", "ui://events/cards-v8.html", "ui://events/cards-v9.html", "ui://events/cards-v10.html", "ui://events/cards-v11.html", "ui://events/cards-v12.html", "ui://events/cards-v13.html", "ui://events/cards-v14.html"]);
 const MIME = "text/html;profile=mcp-app";
 
 // What find_events and the list of resources say about it. No ui.domain: some

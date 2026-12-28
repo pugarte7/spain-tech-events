@@ -120,7 +120,8 @@ test("the link to the cards says the whole search, or carries these very events"
   const link = (args) => cardsLink("https://x.test", args, index.events.slice(0, 2));
   assert.deepEqual(link({ query: "ia", region: "Madrid", from: "2027-04-01", to: "2027-04-30", type: "hackathon", free: "true", limit: "5" }),
     { url: "https://x.test/tarjetas/?q=ia&lugar=Madrid&desde=2027-04-01&hasta=2027-04-30&tipo=hackathon&gratis=si", all: true });
-  for (const args of [{ city: "Bilbao", radius_km: "20" }, { cfp: "open" }, { free: "false" }, { online: "true", city: "Bilbao" }, { query: "ia", series: "all" }]) {
+  assert.deepEqual(link({ cfp: "open", city: "Bilbao" }), { url: "https://x.test/tarjetas/?cfp=open&lugar=Bilbao", all: true });
+  for (const args of [{ city: "Bilbao", radius_km: "20" }, { cfp: "listed" }, { free: "false" }, { online: "true", city: "Bilbao" }, { query: "ia", series: "all" }]) {
     const { url, all } = link(args);
     assert.ok(!all, JSON.stringify(args));
     assert.equal(Buffer.from(url.split("#")[1], "base64url").toString("hex"), "ab00000001ab00000002");
