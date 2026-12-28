@@ -35,6 +35,7 @@ import { excerpt, ofItsDays } from "../lib/excerpts.mjs";
 import { DETAIL_FIELDS, addDetails, cleanText, detailsOf } from "../api/_details.js";
 import { inSpain } from "../lib/coverage.mjs";
 import { REGIONS, canonicalCity, clockIn, dayOf, isTech, keywordsOf, knownScale, localIso, mainTopics, norm, offTopic, regionIn, regionNamed, regionOf, relevance, sizeOf, topicsOf, typeOf } from "../lib/classify.mjs";
+import { corrected, listedGroups, withLastMeeting } from "../lib/alive.mjs";
 import { directoryRows, linkCommunities, platformCommunities, publicCommunities, publicUrl, socialsOf } from "../lib/socials.mjs";
 import { SOURCES } from "../lib/sources/index.mjs";
 import { conferenceRegion } from "../lib/sources/confsites.mjs";
@@ -638,7 +639,7 @@ async function readSource(name, source, http, now, today, previous, all) {
     const pages = await Promise.all(absent.map((e) => pageOf(http, e)));
     const kept = absent.flatMap((e, i) => pages[i] === "gone" ? [] : [recovered && pages[i] === "seen" ? { ...e, last_seen: today } : e]);
     const report = { read: records.length, events: events.length, ...diagnostics, ...(kept.length ? { kept: kept.length } : {}) };
-    return { events, kept, report };
+    return { events, kept, report, groups: result.groups };
   } catch (error) {
     const report = { read: 0, events: prior.length, ...diagnostics, error: errorMessage(error), stale: true, ...lastGood };
     return { events: [], kept: prior, report };
@@ -713,18 +714,20 @@ export async function build({ only = null, keepOthers = false, readPages = false
 
   let published, directoryError;
   try {
-    published = publicCommunities(await shared.json(DIRECTORY));
+    published = corrected(publicCommunities(await shared.json(DIRECTORY)));
     if (!published.length && previous?.communities?.length) throw new Error("No usable community records");
   } catch (error) {
     published = (previous?.communities ?? []).filter((c) => !c.source || c.source === "communitybuilders");
     directoryError = errorMessage(error);
   }
-  const communities = linkCommunities(events, published, platforms, previous?.communities);
+  const groups = Object.assign({}, ...results.map((result) => result.groups));
+  const linked = linkCommunities(events, [...published, ...listedGroups(published, groups, previous?.communities)], platforms, previous?.communities);
+  const { communities, gone } = withLastMeeting(linked, { groups, gone: previous?.directory?.gone, events, pastEvents: previous?.events, previous: previous?.communities, today });
   const refusals = remember(previous?.refusals, http, today);
   return {
     version: VERSION, rules: RULES, generated_at: now.toISOString(), notices: "https://github.com/pugarte7/spain-tech-events/blob/main/data/NOTICES.md", count: events.length,
     sources: report, ...(readPages && { pages, prices }),
-    directory: { count: communities.length, ...(directoryError ? { stale: true, error: directoryError } : {}) },
+    directory: { count: communities.length, ...(gone.length && { gone }), ...(directoryError ? { stale: true, error: directoryError } : {}) },
     ...(Object.keys(refusals).length ? { refusals } : {}), communities, events,
   };
 }

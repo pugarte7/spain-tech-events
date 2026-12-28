@@ -68,6 +68,9 @@ Each line shows the parameters for one `tools/call` request.
 ```
 
 Pass a returned group id as `community_id` to `find_events` to see its entire agenda.
+`last_event` is the day a group last met, when its Meetup page or an earlier index says so.
+Groups with an event ahead come first, then the ones that met in the last year, the ones with
+no known date and the ones that have been quiet for longer.
 Follow `next_offset` for more results. The default is 20 and the maximum is 50.
 Use `match=all` to require every query term. `registration=open`
 requires an explicit open status. `open=true` also includes unknown availability and leaves
@@ -169,7 +172,9 @@ When published, the record includes venue, price, coordinates, registration stat
 capacity, attendance totals and the organiser's public channels. The index omits
 attendee lists. An event with several simultaneous venues can list multiple `cities`.
 
-`events` links to `communities` by `community_id` where a public group can be matched.
+`events` links to `communities` by `community_id` where a public group can be matched. A
+directory group whose Meetup page is gone leaves the list, unless it has a site of its own or
+an event ahead (`lib/alive.mjs`, which also names the active groups the directory lacks).
 The directory can include groups without a scheduled event. `source` names the listing,
 `via` the crawler that found it, `also` the other URLs and `also_sources` the other feeds.
 The source filter searches all three source fields. Bookmarks for merged listings can

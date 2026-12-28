@@ -68,7 +68,7 @@ test("only public active groups are seeds, official links in the last index are 
   assert.equal(visited.has("tech-vigo"), true);
   assert.equal(visited.has("private"), false);
   assert.equal([...visited].filter((g) => /^group\d+$/.test(g)).length, 39);
-  assert.deepEqual(result.map((e) => e.source_id), [1]);
+  assert.deepEqual(result.records.map((e) => e.source_id), [1]);
   await communities.crawl(http, new Date("1970-01-02"), previous);
   assert.equal([...visited].filter((g) => /^group\d+$/.test(g)).length, 60, "rotation reaches the remaining groups");
 });
