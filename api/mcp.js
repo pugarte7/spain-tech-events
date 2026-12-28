@@ -53,8 +53,8 @@ const EXTENSIONS = { [UI]: {} };
 const INSTRUCTIONS =
   "A daily index of tech events and communities in Spain: meetups, conferences, hackathons, workshops, talks, competitions, " +
   "networking, TEDx and open calls for speakers. Every tool is read-only.\n" +
-  "find_events searches events by subject, place, date, price or format. series=next gives one date per recurring event, " +
-  "view=summary is compact, id gives one event in full, and cfp=open lists the calls for speakers with a deadline still ahead. " +
+  "find_events searches events by subject, place, date, price or format. A recurring event comes once, with its next date and " +
+  "how many match: series=all or a community_id gives every date. view=summary is compact, id gives one event in full, and cfp=open lists the calls for speakers with a deadline still ahead. " +
   "Clients with MCP Apps show each search as cards.\n" +
   "find_communities searches groups. A group's id is the community_id of find_events.\n" +
   "event_registration says how sign-up works for one event. The sign-up itself is made on the organiser's page, and needs the " +
@@ -113,14 +113,15 @@ const TOOLS = {
       _meta: appLink,
       inputSchema: { type: "object", properties: {
         ...SEARCH_FIELDS,
-        series: { type: "string", enum: ["all","next"], description: "All matching dates by default. Use next for the " +
-          "first matching date of each series, a count of matching dates and up to three subsequent dates per series." },
+        series: { type: "string", enum: ["all","next"], description: "next, the default, gives a recurring event once: its first " +
+          "matching date, how many dates match (series.matching_dates) and up to three of the following ones. all gives every date, and is the " +
+          "default with community_id." },
         view: { type: "string", enum: ["full","summary"], description: "Use summary for a compact shortlist. Full " +
           "details by default. Pass id to retrieve one event." },
         language: { type: "string", enum: ["es","en"], description: "The language of the words on the cards: es, " +
           "the default, or en. Titles and descriptions stay as the organiser wrote them." },
         id: { type: "string", description: "Look up a specific event id from this index." },
-        community_id: { type: "string", description: "An id returned by find_communities. Lists that group's events." },
+        community_id: { type: "string", description: "An id returned by find_communities. Lists every date of that group." },
         source: { type: "string", description: "Listing source or feed from list_filters, e.g. luma or meetup-groups." },
         type: { type: "string", enum: TYPE_NAMES, description: "Event format. Conferences include summits and congresses." },
         event_language: { type: "string", enum: LANGUAGES, description: "The language the event is held in, or of its description when " +
@@ -179,7 +180,7 @@ const TOOLS = {
     define: () => ({ title: "Event and community filters",
       description: "The values that the filters of find_events and find_communities take, each with its count: formats, topics, " +
         "cities, provinces, regions, sizes, registration states, calls for speakers, and the types and networks of the " +
-        "communities. Also the date of the index and what was read from each source. Place counts leave out online events.",
+        "communities. Every date of a recurring event counts. Also the date of the index and what was read from each source. Place counts leave out online events.",
       inputSchema: { type: "object", properties: {} } }),
     run: (index, args, env) => listFilters(index, env),
     measure: (out) => ({ result_count: out.total }),
@@ -389,13 +390,14 @@ const AS_LINKS = "The same events in other forms: cards_url is a page with an in
 function present(index, found, args, meta, env) {
   const time = clock(env.now), full = new Map(index.events.map((e) => [e.id, e]));
   const near = found.returned ? null : found.no_match.suggestions, given = near ?? found.events;
-  const events = given.map((e) => eventDetails(index, full.get(e.id) ?? e, time));
+  const whole = (e) => shown({ ...eventDetails(index, full.get(e.id) ?? e, time), series: e.series });
+  const events = given.map(whole);
   const cards = env.cards || showsCards({ capabilities: meta[META + "clientCapabilities"], name: meta[META + "clientInfo"]?.name, headers: env.headers });
   const origin = env.origin ?? SITE, lang = langOf(args.language);
   if (cards) return { out: { show_as: AS_CARDS, ...found }, facts: cardFacts(events, given) };
   // The deck has the rest of the search too, when the agent asked for a few.
   const deck = near || found.returned === found.total ? events
-    : findEvents(index, { ...args, view: "summary", limit: String(DRAWN_MAX) }, env).events.map((e) => eventDetails(index, full.get(e.id) ?? e, time));
+    : findEvents(index, { ...args, view: "summary", limit: String(DRAWN_MAX) }, env).events.map(whole);
   // The page of a place with nothing says so above the nearest ones. Any other near search is a list of ids.
   const { understood } = found, missed = missedPlace(found);
   const link = near && !missed ? { url: batchUrl(origin, events, lang), all: true } : cardsLink(origin, args, deck, index), total = near ? near.length : found.total;
@@ -700,7 +702,7 @@ async function opened(request, url) {
   await countOpened("link_opened", request, opener(Object.fromEntries(request.headers)));
   // The next events are worth a moment, not a wait: without them the page still tells how to search.
   const index = await Promise.race([load(url), new Promise((done) => { setTimeout(done, 2000).unref?.(); })]).catch(() => null);
-  return guidePage(url.origin, index ? findEvents(index, { series: "next", limit: "6" }).events : [], claudeChat(request.headers.get("user-agent")));
+  return guidePage(url.origin, index ? findEvents(index, { limit: "6" }).events : [], claudeChat(request.headers.get("user-agent")));
 }
 
 export default {

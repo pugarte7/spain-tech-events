@@ -20,7 +20,7 @@ sign-up link, and the address of the next ones.
 
 An agent that can make a POST can also call every tool with nothing installed:
 
-    curl -s https://spaintechevents.com/mcp -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"find_events","arguments":{"query":"ia","city":"Madrid","series":"next","view":"summary"}}}'
+    curl -s https://spaintechevents.com/mcp -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"find_events","arguments":{"query":"ia","city":"Madrid","view":"summary"}}}'
 
 If the person has not said what they like or where, ask that.
 
@@ -37,7 +37,8 @@ text, `message` is a short numbered list ready to send. The words on the cards a
 Spanish: for a person who writes in English, pass `language="en"`, or `idioma=en` in an
 address.
 
-Use `view="summary"` and `series="next"` for a shortlist. For nearby results
+Use `view="summary"` for a shortlist. A recurring event comes once, with its next date and
+how many more there are: say so. `series="all"` gives every date. For nearby results
 combine `city` and `radius_km`. Write places as the person does. If `understood` is
 there, name that place, and if the place is unknown ask which of the closest names it is. Use `find_communities` for local groups. Include
 the date, municipality and organiser's link with each recommendation. Flag stale

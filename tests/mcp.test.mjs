@@ -265,9 +265,9 @@ test("the public index round-trips through the advertised filters and community 
   }
   const asOf = { now: new Date(data.generated_at) };
   const filters = listFilters(data, asOf);
-  const dates = (args) => findEvents(data, args, asOf).total;
+  const dates = (args) => findEvents(data, { ...args, series: "all" }, asOf).total;
   assert.equal(filters.total, dates({}));
-  const grouped = findEvents(data, {series:"next",view:"summary"}, asOf);
+  const grouped = findEvents(data, {view:"summary"}, asOf);
   assert.equal(grouped.total, filters.distinct_series);
   assert.equal(grouped.total_occurrences,filters.total);
   for (const [province,n] of Object.entries(filters.provinces))

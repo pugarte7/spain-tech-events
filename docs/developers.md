@@ -58,7 +58,7 @@ Each line shows the parameters for one `tools/call` request.
 
 ```jsonl
 {"name":"find_events","arguments":{"type":"tedx","city":"Madrid"}}
-{"name":"find_events","arguments":{"city":"Bilbao","radius_km":"20","series":"next","view":"summary"}}
+{"name":"find_events","arguments":{"city":"Bilbao","radius_km":"20","view":"summary"}}
 {"name":"find_events","arguments":{"type":"competition","province":"Bizkaia","query":"robótica"}}
 {"name":"find_communities","arguments":{"city":"Vigo","radius_km":"35"}}
 {"name":"find_events","arguments":{"type":"hackathon","free":"true"}}
@@ -77,10 +77,10 @@ The CFP filter accepts `open`, `upcoming` or `listed`. Open calls require a link
 a known future closing time and are ordered by deadline. A Sessionize reminder can
 settle disagreements between feeds. Other unresolved deadlines stay unconfirmed.
 
-Use `series=next` to see the first matching date for each recurring event after filters
-and exclusions. The result includes `total_occurrences` before grouping, `total` after
-grouping and up to three subsequent dates per series. Omit it, or use `series=all`,
-to get every date. `view=summary` keeps dates, venues' towns, price, availability and
+A recurring event comes once, with its first matching date after filters and exclusions. The
+result includes `total_occurrences` before grouping, `total` after grouping, how many dates
+of each series match and up to three of the following ones. Use `series=all` to get every
+date. It is the default with `community_id`, which is a group's whole agenda. `view=summary` keeps dates, venues' towns, price, availability and
 links compact. Retrieve full details with `id`. Student and team competitions can have
 `registration=restricted`, which excludes them from `open=true`.
 

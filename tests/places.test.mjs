@@ -14,7 +14,7 @@ const event = (source_id, city, more = {}) => normalize({ source_id, source: "ex
   organizer: "Cloud Group", start: "2027-01-29", trusted: true, city, ...more });
 const TOWNS = ["Madrid", "Madrid", "Barcelona", "Bilbao", "Urduliz", "Donostia", "Vigo", "Santiago de Compostela", "Murcia", "Palma", "Las Palmas de Gran Canaria",
   "Santa Cruz de Tenerife", "Valencia", "Alicante", "Málaga", "Marbella", "Girona", "Pamplona", "Granada", "Toledo"];
-const index = { generated_at: now.toISOString(), events: [...TOWNS.map((city, i) => event(`e${i}`, city)), event("net", null, { online: true, title: "Remote meetup" })],
+const index = { generated_at: now.toISOString(), events: [...TOWNS.map((city, i) => event(`e${i}`, city, { organizer: `Cloud Group ${i}` })), event("net", null, { online: true, title: "Remote meetup" })],
   communities: [{ id: "tenerife", name: "Isla Tech", city: "Tenerife", region: "CN" }, { id: "bilbao", name: "Bilbo Makers", city: "Bilbao", region: "PV" }] };
 const read = (text, field = "city") => {
   const { place, corrected, options, reason } = resolve(text, { field, index });

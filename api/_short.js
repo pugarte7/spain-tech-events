@@ -5,7 +5,7 @@
 // So the piece is whole, with all it does in sight and nothing to load, and it is short. One that loaded its script
 // from a public network was drawn by 1 of 20 agents that opened the page, and by this one 19 were. In a POST it made an
 // agent distrust the whole answer, events included, and it was right to. Without its script, this is a list of cards.
-import { price, say, status, when, where } from "./_show.js";
+import { dated, price, say, status, where } from "./_show.js";
 
 export const PER_DECK = 10;
 // The names and colours of the cards (api/_cards/words.js and scenes.js).
@@ -34,7 +34,7 @@ function card(event, lang) {
   const t = say(lang), [kind, color, english = kind] = KINDS[event.training ? "course" : event.type] ?? KINDS.event;
   const url = [event.register_url, event.url].find((u) => /^https?:\/\//i.test(u));
   return `<article id="${event.id}" style="--c:${color}"><header><b>${t(kind, english)}</b><h3>${cut(event.title, 110)}</h3></header>` +
-    `<p><b>${esc(when(event, SHORT, lang))}</b><br>${cut(where(event, lang) ?? t("Sin sitio", "No place given"), 80)}</p>` +
+    `<p><b>${esc(dated(event, SHORT, lang))}</b><br>${cut(where(event, lang) ?? t("Sin sitio", "No place given"), 80)}</p>` +
     `<p>${esc([price(event, lang) ?? t("Sin precio publicado", "No price published"), status(event, lang)?.toLowerCase()].filter(Boolean).join(", "))}${url ? ` · <a href="${esc(url)}" target="_blank">${t("Ver la web", "Website")}</a>` : ""}</p></article>`;
 }
 
