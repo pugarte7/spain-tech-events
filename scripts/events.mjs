@@ -439,6 +439,8 @@ export function dedupe(events, carried = new Set()) {
         && item.online === event.online && sameTitle(item, event))
       ?? day.find(({ item, series }) => sameHost(item, event) || (series && sameTime(series, event) && series.city === event.city && sameTitle(series, event)))
       ?? around(event.date).find(({ item }) => compatible(item) && sameEdition(item, event));
+    // Whoever saved the other listing still finds the event.
+    if (match) match.item.also_ids = [...new Set([...(match.item.also_ids ?? []), event.id, ...(event.also_ids ?? [])])].filter((id) => id !== match.item.id);
     if (match && carried.has(event) && !carried.has(match.item)) continue;
     // The group's own page has the hour.
     if (match && event.source === "meetup" && match.item.source !== "meetup" && !sameTime(match.item, event) && match.keys.has(pageKey(event.url)))
@@ -556,7 +558,7 @@ export function restoreIdentity(events, previous, today, report = {}) {
     restoreJamVenue(event, prior, report.globalgamejam);
     // Two formerly separate listings can become one. Keep both bookmarks
     // only when the old URLs identify this specific occurrence unambiguously.
-    const aliases = new Set(prior?.also_ids ?? []);
+    const aliases = new Set([...(prior?.also_ids ?? []), ...(event.also_ids ?? []).filter((id) => byId.has(id))]);
     if (prior) for (const match of candidates) {
       if (event.also?.some(url => linkKey(url) === linkKey(match.url))) aliases.add(match.id);
     }

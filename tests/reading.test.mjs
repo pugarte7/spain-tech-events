@@ -149,7 +149,9 @@ test("on a day when every site refuses, the published index loses nothing that i
   const now = new Date(Date.parse(published.generated_at) + 86_400_000), today = now.toISOString().slice(0, 10);
   const http = client({ interval: 0, tries: 1, fetchImpl: async () => status(403) });
   const index = await build({ previous: published, now, http });
-  const ahead = published.events.filter((e) => (e.end ?? e.start).slice(0, 10) >= today), kept = new Set(index.events.map((e) => e.id));
+  // What a source has just learnt to leave out goes, and two listings that turn out to be one keep both identifiers.
+  const ahead = published.events.filter((e) => (e.end ?? e.start).slice(0, 10) >= today && SOURCES[e.via ?? e.source]?.keepsEvent?.(e) !== false);
+  const kept = new Set(index.events.flatMap((e) => [e.id, ...(e.also_ids ?? [])]));
   assert.deepEqual(ahead.map((e) => e.id).filter((id) => !kept.has(id)), []);
   // A group outside the directory leaves with its last event.
   const active = new Set(ahead.map((e) => e.community_id)), groups = new Set(index.communities.map((c) => c.id));

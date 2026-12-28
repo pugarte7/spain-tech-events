@@ -1,738 +1,738 @@
 {
   "/": {
-    "hash": "081da892dc0da8493e80",
+    "hash": "41f9aea73d964ef7e46d",
     "lastmod": "2026-12-28"
   },
   "/en/": {
-    "hash": "468f410f0876b60b40b7",
+    "hash": "d9b96fb0c6fba1e3816d",
     "lastmod": "2026-12-28"
   },
   "/eventos/": {
-    "hash": "871c70f6b16cec16e9d6",
+    "hash": "edf27655cbb427d230c9",
     "lastmod": "2026-12-28"
   },
   "/en/events/": {
-    "hash": "7e4e2c556754c10689f2",
+    "hash": "fb11e95ed5467bc60b65",
     "lastmod": "2026-12-28"
   },
   "/eventos/barcelona/": {
-    "hash": "9b98b7d2413153d139fc",
+    "hash": "1ac90b636c4824ecce50",
     "lastmod": "2026-12-28"
   },
   "/en/events/barcelona/": {
-    "hash": "b95983c787552666e89d",
+    "hash": "31988b37a931a192493f",
     "lastmod": "2026-12-28"
   },
   "/eventos/barcelona/inteligencia-artificial/": {
-    "hash": "6c85d188dbfbbcad2404",
+    "hash": "5a1e4b3e1200f3bd10be",
     "lastmod": "2026-12-28"
   },
   "/en/events/barcelona/artificial-intelligence/": {
-    "hash": "22bdfd8962b07897451b",
+    "hash": "0a30d615d890fcadb6c8",
     "lastmod": "2026-12-28"
   },
   "/eventos/barcelona/startups/": {
-    "hash": "6c284a3a7ab69fb0a148",
+    "hash": "e9faec02271a15f303f9",
     "lastmod": "2026-12-28"
   },
   "/en/events/barcelona/startups/": {
-    "hash": "bfc554c30f918795c397",
+    "hash": "0a9e204e3e227f88cd92",
     "lastmod": "2026-12-28"
   },
   "/eventos/barcelona/datos/": {
-    "hash": "6cba6a5ebe84413e229b",
+    "hash": "68ec39d01be1ac110c92",
     "lastmod": "2026-12-28"
   },
   "/en/events/barcelona/data/": {
-    "hash": "990dc5016fab82ac69c4",
+    "hash": "169076fe45606a109dbe",
     "lastmod": "2026-12-28"
   },
   "/eventos/barcelona/ciberseguridad/": {
-    "hash": "503cd24af6d8914b60f0",
+    "hash": "3ec53d8f47e9c7e1bb85",
     "lastmod": "2026-12-28"
   },
   "/en/events/barcelona/cybersecurity/": {
-    "hash": "a41b59fdcdbaa481b45f",
+    "hash": "834209305c1700ef9e32",
     "lastmod": "2026-12-28"
   },
   "/eventos/barcelona/hardware/": {
-    "hash": "8bb2177bfd73da24cc38",
+    "hash": "e63fc53f5b9902bcd3de",
     "lastmod": "2026-12-28"
   },
   "/en/events/barcelona/hardware/": {
-    "hash": "95aaa3de21a685f22cec",
+    "hash": "552c2f9c725476874ad6",
     "lastmod": "2026-12-28"
   },
   "/eventos/barcelona/producto/": {
-    "hash": "697422f00f6d0ead90b2",
+    "hash": "2fa08ce7d0ba5ede8e1f",
     "lastmod": "2026-12-28"
   },
   "/en/events/barcelona/product/": {
-    "hash": "61d9bb28f56616ecd2db",
+    "hash": "c4ad540d6bb45eae5929",
     "lastmod": "2026-12-28"
   },
   "/eventos/barcelona/cloud/": {
-    "hash": "e1c94b8c2351cfa299bc",
+    "hash": "99fc17bf7ea8840b44fe",
     "lastmod": "2026-12-28"
   },
   "/en/events/barcelona/cloud/": {
-    "hash": "9a6d431af44e02943672",
+    "hash": "0a3555b3c02729662467",
     "lastmod": "2026-12-28"
   },
   "/eventos/barcelona/blockchain/": {
-    "hash": "5628af746303504d1bd6",
+    "hash": "98c09d1598f18375c129",
     "lastmod": "2026-12-28"
   },
   "/en/events/barcelona/blockchain/": {
-    "hash": "e8cb54d4d1c722065016",
+    "hash": "1ff09ab85b56459a1ea8",
     "lastmod": "2026-12-28"
   },
   "/eventos/barcelona/videojuegos/": {
-    "hash": "4f7101c9d9c3f0c6b8f3",
+    "hash": "4d2daeed9848a20aebf9",
     "lastmod": "2026-12-28"
   },
   "/en/events/barcelona/game-development/": {
-    "hash": "61a4f47ba4b3cc1b3e04",
+    "hash": "4a3afa77dfb7f67767fe",
     "lastmod": "2026-12-28"
   },
   "/hackathons/barcelona/": {
-    "hash": "c28724973f8e03a9eff4",
+    "hash": "42dacb953cab0e6c228e",
     "lastmod": "2026-12-28"
   },
   "/en/hackathons/barcelona/": {
-    "hash": "5ac3d16b13519b1c9eed",
+    "hash": "3d03fe91d4e975ec4506",
     "lastmod": "2026-12-28"
   },
   "/meetups/barcelona/": {
-    "hash": "715f0c1e2690f2362508",
+    "hash": "f576d4c6a5e2aef32000",
     "lastmod": "2026-12-28"
   },
   "/en/meetups/barcelona/": {
-    "hash": "160464dd93acaad4c654",
+    "hash": "8081ce6d431a8ec565df",
     "lastmod": "2026-12-28"
   },
   "/conferencias/barcelona/": {
-    "hash": "f03dd9f6a8367b24a0e7",
+    "hash": "b1cb6bc19fc81d8d57cf",
     "lastmod": "2026-12-28"
   },
   "/en/conferences/barcelona/": {
-    "hash": "7c1e4f10faa7c82c8ff2",
+    "hash": "73a49d0e12e1097f4414",
     "lastmod": "2026-12-28"
   },
   "/eventos/barcelona/networking/": {
-    "hash": "b001ed3bc721c23d39b1",
+    "hash": "79f57f1728664cf3a307",
     "lastmod": "2026-12-28"
   },
   "/en/events/barcelona/networking/": {
-    "hash": "98f38e64f73f7de8cbb7",
+    "hash": "55405f29356070dc3b04",
     "lastmod": "2026-12-28"
   },
   "/eventos/barcelona/talleres/": {
-    "hash": "45445749de413191363d",
+    "hash": "f2545e6e53f158e52098",
     "lastmod": "2026-12-28"
   },
   "/en/events/barcelona/workshops/": {
-    "hash": "43ec7cb9a6f784d73024",
+    "hash": "be7f0fa026dda484ee7a",
     "lastmod": "2026-12-28"
   },
   "/eventos/barcelona/charlas/": {
-    "hash": "b479cd50734274c38755",
+    "hash": "d3bdb15cbf2283b10e6e",
     "lastmod": "2026-12-28"
   },
   "/en/events/barcelona/talks/": {
-    "hash": "42b50bce0bcfe977d7a4",
+    "hash": "6a0a8fb4d1baa76ef197",
     "lastmod": "2026-12-28"
   },
   "/eventos/madrid/": {
-    "hash": "55c36a43c6f181523d43",
+    "hash": "942084b43048b8ee084c",
     "lastmod": "2026-12-28"
   },
   "/en/events/madrid/": {
-    "hash": "8fb524a33e1ff6beebcf",
+    "hash": "168ccf19fb1079f9662a",
     "lastmod": "2026-12-28"
   },
   "/eventos/madrid/inteligencia-artificial/": {
-    "hash": "6fcc22610055a0f8416d",
+    "hash": "c02da4f17552ee8dd9d9",
     "lastmod": "2026-12-28"
   },
   "/en/events/madrid/artificial-intelligence/": {
-    "hash": "e40425f00e007039dc4a",
+    "hash": "fa760b81a07234ee2822",
     "lastmod": "2026-12-28"
   },
   "/eventos/madrid/startups/": {
-    "hash": "c02cfbef7da1a23a57b1",
+    "hash": "7b8725c78716f9d1e0e0",
     "lastmod": "2026-12-28"
   },
   "/en/events/madrid/startups/": {
-    "hash": "eb0e760ea829aadae0b8",
+    "hash": "fa0e0adf3b69e4e3463c",
     "lastmod": "2026-12-28"
   },
   "/eventos/madrid/datos/": {
-    "hash": "8b4b382ad516455dfe37",
+    "hash": "5af3b8eb57d10dea6348",
     "lastmod": "2026-12-28"
   },
   "/en/events/madrid/data/": {
-    "hash": "1316cdec0a121898787d",
+    "hash": "fadcd562e0202af3096d",
     "lastmod": "2026-12-28"
   },
   "/eventos/madrid/ciberseguridad/": {
-    "hash": "69eb87042a4b0526e8e8",
+    "hash": "4c8fa695626c70b05e03",
     "lastmod": "2026-12-28"
   },
   "/en/events/madrid/cybersecurity/": {
-    "hash": "14889637fe8f7c7cd1cd",
+    "hash": "429c3c619f7465e40a6b",
     "lastmod": "2026-12-28"
   },
   "/eventos/madrid/hardware/": {
-    "hash": "9a30d1e43bf51dbb9612",
+    "hash": "9c0cddbbf95a18e0cbc1",
     "lastmod": "2026-12-28"
   },
   "/en/events/madrid/hardware/": {
-    "hash": "809bb101a39a3aa874e8",
+    "hash": "1fe82e9a1b8396a1948f",
     "lastmod": "2026-12-28"
   },
   "/eventos/madrid/producto/": {
-    "hash": "befac1a4cf6e24b97fb4",
+    "hash": "a980246a7562fd2924f4",
     "lastmod": "2026-12-28"
   },
   "/en/events/madrid/product/": {
-    "hash": "69cf0afe369868f266a8",
+    "hash": "c0a0d6cf3e4d65a68845",
     "lastmod": "2026-12-28"
   },
   "/eventos/madrid/cloud/": {
-    "hash": "8df8ac8b67ac7ce31ddd",
+    "hash": "1a9e7b7572e3a03559c3",
     "lastmod": "2026-12-28"
   },
   "/en/events/madrid/cloud/": {
-    "hash": "daff294d79ab745ad890",
+    "hash": "141fe149a8bf5595700a",
     "lastmod": "2026-12-28"
   },
   "/hackathons/madrid/": {
-    "hash": "47aea2fd91c0b9d3f336",
+    "hash": "e01a2720b39fc4c0324c",
     "lastmod": "2026-12-28"
   },
   "/en/hackathons/madrid/": {
-    "hash": "d4f8081dc775a6780e6f",
+    "hash": "e67dcd5f05130d86f734",
     "lastmod": "2026-12-28"
   },
   "/meetups/madrid/": {
-    "hash": "05ec2f2672bdd321c62a",
+    "hash": "f1243d75136d5c0a6fd6",
     "lastmod": "2026-12-28"
   },
   "/en/meetups/madrid/": {
-    "hash": "3a302ed21577a8bd4213",
+    "hash": "02f264d6c831908d0af3",
     "lastmod": "2026-12-28"
   },
   "/conferencias/madrid/": {
-    "hash": "247c30036bd87e5575a7",
+    "hash": "989cbd08a8307a81d1b2",
     "lastmod": "2026-12-28"
   },
   "/en/conferences/madrid/": {
-    "hash": "112a90e9748536052016",
+    "hash": "60310bd4185d041b44c3",
     "lastmod": "2026-12-28"
   },
   "/eventos/madrid/networking/": {
-    "hash": "c5ffba07e3ebe23f9075",
+    "hash": "0112d64845595d744c67",
     "lastmod": "2026-12-28"
   },
   "/en/events/madrid/networking/": {
-    "hash": "1e16f00f5b627c97db66",
+    "hash": "bb001a82bede666a226c",
     "lastmod": "2026-12-28"
   },
   "/eventos/madrid/talleres/": {
-    "hash": "2542c322252fa92ec930",
+    "hash": "0419eeda82a01f5d132f",
     "lastmod": "2026-12-28"
   },
   "/en/events/madrid/workshops/": {
-    "hash": "ca3ed20795ce56672125",
+    "hash": "6f121f9e58928e1e8f15",
     "lastmod": "2026-12-28"
   },
   "/eventos/madrid/charlas/": {
-    "hash": "f0ce18bc8223462636fc",
+    "hash": "dabfa3097423b5467ecb",
     "lastmod": "2026-12-28"
   },
   "/en/events/madrid/talks/": {
-    "hash": "9748fbdfe168cbea4532",
+    "hash": "5297c76ad05353dd305d",
     "lastmod": "2026-12-28"
   },
   "/eventos/malaga/": {
-    "hash": "1fdff0b5899ea3bac585",
+    "hash": "1164ad8730c9cb42380b",
     "lastmod": "2026-12-28"
   },
   "/en/events/malaga/": {
-    "hash": "193269ddd303a6c220fc",
+    "hash": "0e8bfcefdc72ed204bf2",
     "lastmod": "2026-12-28"
   },
   "/eventos/malaga/inteligencia-artificial/": {
-    "hash": "d73c6ff074dea1906cdc",
+    "hash": "a4a5dea89f03f8a814d9",
     "lastmod": "2026-12-28"
   },
   "/en/events/malaga/artificial-intelligence/": {
-    "hash": "7919db0181beab808928",
+    "hash": "445a8fdd782b0e9f3066",
     "lastmod": "2026-12-28"
   },
   "/eventos/malaga/startups/": {
-    "hash": "23dd015398233b4ddbd9",
+    "hash": "c0c47cc90157a9c5eee0",
     "lastmod": "2026-12-28"
   },
   "/en/events/malaga/startups/": {
-    "hash": "7182e31f152f22e5888b",
+    "hash": "e7e1ac597724c6a65826",
     "lastmod": "2026-12-28"
   },
   "/eventos/malaga/datos/": {
-    "hash": "d0fcc31b94f9eef19187",
+    "hash": "6df551ca1ff289cd348d",
     "lastmod": "2026-12-28"
   },
   "/en/events/malaga/data/": {
-    "hash": "8e29323e81d75c84833a",
+    "hash": "8a10f0d9e81f3f14dd2b",
     "lastmod": "2026-12-28"
   },
   "/eventos/malaga/producto/": {
-    "hash": "36db87d0b0727ba52ba8",
+    "hash": "6ff988b3abb83a808216",
     "lastmod": "2026-12-28"
   },
   "/en/events/malaga/product/": {
-    "hash": "c4694c29dd54444de68c",
+    "hash": "3eed27f2072504be7683",
     "lastmod": "2026-12-28"
   },
   "/conferencias/malaga/": {
-    "hash": "eb33b786179bd7f5d821",
+    "hash": "8e782c2637b270543d21",
     "lastmod": "2026-12-28"
   },
   "/en/conferences/malaga/": {
-    "hash": "1fac5b424536c0b40802",
+    "hash": "b7c463ae99d69ffd9796",
     "lastmod": "2026-12-28"
   },
   "/eventos/malaga/networking/": {
-    "hash": "dfa279ab715fb2b7bf26",
+    "hash": "df42764987a76f9f51d5",
     "lastmod": "2026-12-28"
   },
   "/en/events/malaga/networking/": {
-    "hash": "54b7a840c7c05e6cd13c",
+    "hash": "bcdb0f3ae5c21642d85d",
     "lastmod": "2026-12-28"
   },
   "/eventos/valencia/": {
-    "hash": "eddb2e7ee1ee84b3bbb5",
+    "hash": "3716fd3fcec43b92dc64",
     "lastmod": "2026-12-28"
   },
   "/en/events/valencia/": {
-    "hash": "5249d1a2b992362bee07",
+    "hash": "6a1e50e03c67899da1e6",
     "lastmod": "2026-12-28"
   },
   "/eventos/valencia/inteligencia-artificial/": {
-    "hash": "1c774ee2c9d78c2a8266",
+    "hash": "781aae93091cef751ea1",
     "lastmod": "2026-12-28"
   },
   "/en/events/valencia/artificial-intelligence/": {
-    "hash": "7e1c7e85639b6c736186",
+    "hash": "0b6724d72ce49f915d13",
     "lastmod": "2026-12-28"
   },
   "/conferencias/valencia/": {
-    "hash": "afa4708d9056c2f0b9af",
+    "hash": "90a6df595a2d8c6852de",
     "lastmod": "2026-12-28"
   },
   "/en/conferences/valencia/": {
-    "hash": "aae0ca708cf0410fe4f8",
+    "hash": "9997962e2236b162fa74",
     "lastmod": "2026-12-28"
   },
   "/eventos/valencia/networking/": {
-    "hash": "deba45bcc2e25fb803c7",
+    "hash": "0ac816fea358ce2e02ad",
     "lastmod": "2026-12-28"
   },
   "/en/events/valencia/networking/": {
-    "hash": "8e86beacea4b8378dcf6",
+    "hash": "9fc8c4e6f913d44272e0",
     "lastmod": "2026-12-28"
   },
   "/eventos/fuengirola/": {
-    "hash": "20330d1391d4d7c8ef74",
+    "hash": "1924e34fcf371aab65a3",
     "lastmod": "2026-12-28"
   },
   "/en/events/fuengirola/": {
-    "hash": "062c468797717e4fc0b5",
+    "hash": "580797c51fd296545a73",
     "lastmod": "2026-12-28"
   },
   "/eventos/fuengirola/inteligencia-artificial/": {
-    "hash": "32d2c34677f0b96e8d8f",
+    "hash": "6858d223326853ded86a",
     "lastmod": "2026-12-28"
   },
   "/en/events/fuengirola/artificial-intelligence/": {
-    "hash": "ab79eb0d8bbcf867a9a8",
+    "hash": "ff159a9d31b5f82447d9",
     "lastmod": "2026-12-28"
   },
   "/eventos/fuengirola/ciberseguridad/": {
-    "hash": "f55aa9d749023ba80794",
+    "hash": "ea1c93dd05c0a3e62b70",
     "lastmod": "2026-12-28"
   },
   "/en/events/fuengirola/cybersecurity/": {
-    "hash": "f0a0dc1f628596de7f60",
+    "hash": "d85609198a03ad2b0c9c",
     "lastmod": "2026-12-28"
   },
   "/meetups/fuengirola/": {
-    "hash": "1014fe76784053a51948",
+    "hash": "cc9a2c99ea2282340934",
     "lastmod": "2026-12-28"
   },
   "/en/meetups/fuengirola/": {
-    "hash": "ac77b372a511ceafbfb3",
+    "hash": "29e09bd9d3fb68d3ffb5",
     "lastmod": "2026-12-28"
   },
   "/eventos/fuengirola/networking/": {
-    "hash": "a99ae1da80e2bd7492a5",
+    "hash": "b0e01c4a6069228eb24a",
     "lastmod": "2026-12-28"
   },
   "/en/events/fuengirola/networking/": {
-    "hash": "6922c77c4a1b4bbf2a75",
+    "hash": "6a4396c80a09f5f61636",
     "lastmod": "2026-12-28"
   },
   "/eventos/sevilla/": {
-    "hash": "210bba3fe078318ac3d6",
+    "hash": "fd1707397eb180e18122",
     "lastmod": "2026-12-28"
   },
   "/en/events/sevilla/": {
-    "hash": "4d614d2b33c7a0302f92",
+    "hash": "2a4cc173724723f09941",
     "lastmod": "2026-12-28"
   },
   "/eventos/sevilla/inteligencia-artificial/": {
-    "hash": "35912440212339666a97",
+    "hash": "867008d05c2f576e18d0",
     "lastmod": "2026-12-28"
   },
   "/en/events/sevilla/artificial-intelligence/": {
-    "hash": "7f53fc07ca4bd893f1c7",
+    "hash": "c12e724889140e3eb50a",
     "lastmod": "2026-12-28"
   },
   "/conferencias/sevilla/": {
-    "hash": "4631aa52e41f874459e6",
+    "hash": "936d547f8c0e5983b1b0",
     "lastmod": "2026-12-28"
   },
   "/en/conferences/sevilla/": {
-    "hash": "601dd68340be35a56de8",
+    "hash": "bdc4358b04c3ac2f9e55",
     "lastmod": "2026-12-28"
   },
   "/eventos/las-palmas/": {
-    "hash": "efb225c8b320b2adf3b4",
+    "hash": "b0f2dce9d6b0d1d49b0f",
     "lastmod": "2026-12-28"
   },
   "/en/events/las-palmas/": {
-    "hash": "b8aed56c9cb373ff0503",
+    "hash": "df42f38c7f930213bb48",
     "lastmod": "2026-12-28"
   },
   "/eventos/las-palmas/inteligencia-artificial/": {
-    "hash": "5e5f5f412dce3bbfaddf",
+    "hash": "1cc5d7632fc1fdb7f7b9",
     "lastmod": "2026-12-28"
   },
   "/en/events/las-palmas/artificial-intelligence/": {
-    "hash": "283927c53dda819a3814",
+    "hash": "e3538809d072200fe227",
     "lastmod": "2026-12-28"
   },
   "/meetups/las-palmas/": {
-    "hash": "40b848c763bf85145c99",
+    "hash": "e7f942aa674027ac3bc1",
     "lastmod": "2026-12-28"
   },
   "/en/meetups/las-palmas/": {
-    "hash": "19f4bd0a18fc4e729a7a",
+    "hash": "26f11a0e365b81a7c805",
     "lastmod": "2026-12-28"
   },
   "/eventos/a-coruna/": {
-    "hash": "4d2c654f0e59944a38c8",
+    "hash": "597fcd2a61646a2bb087",
     "lastmod": "2026-12-28"
   },
   "/en/events/a-coruna/": {
-    "hash": "ce7de8461e2d675c35eb",
+    "hash": "ba96b06fc0c9f8017074",
     "lastmod": "2026-12-28"
   },
   "/eventos/a-coruna/inteligencia-artificial/": {
-    "hash": "d298529fd7e21e3ea940",
+    "hash": "b30cb378e4b63e40bf2e",
     "lastmod": "2026-12-28"
   },
   "/en/events/a-coruna/artificial-intelligence/": {
-    "hash": "a44cc92e18f9e633f2c9",
+    "hash": "a1af71374e27f949272d",
     "lastmod": "2026-12-28"
   },
   "/eventos/oviedo/": {
-    "hash": "b7505cdca2316602a7e1",
+    "hash": "44c3942ddf0ad4f52241",
     "lastmod": "2026-12-28"
   },
   "/en/events/oviedo/": {
-    "hash": "07d144f423cf3c99550f",
+    "hash": "344d74b79336c8eb96b7",
     "lastmod": "2026-12-28"
   },
   "/eventos/bilbao/": {
-    "hash": "3560acb7b9eaf97a82c0",
+    "hash": "f431a5a76bcc92a4e129",
     "lastmod": "2026-12-28"
   },
   "/en/events/bilbao/": {
-    "hash": "229f884f2ded82f0687c",
+    "hash": "ca795a10437d01ab6118",
     "lastmod": "2026-12-28"
   },
   "/eventos/alicante/": {
-    "hash": "0228623c0172702e0afc",
+    "hash": "7b4c3ec5f700933244e6",
     "lastmod": "2026-12-28"
   },
   "/en/events/alicante/": {
-    "hash": "7c3a09f4a725a13e6d04",
+    "hash": "3e09c017e4444d714019",
     "lastmod": "2026-12-28"
   },
   "/eventos/zaragoza/": {
-    "hash": "5f7665b15f33ed2bab74",
+    "hash": "17fbe528dcfce71d87fe",
     "lastmod": "2026-12-28"
   },
   "/en/events/zaragoza/": {
-    "hash": "87ff6a3eef74832f401b",
+    "hash": "ac882b1e7c3fed4369ff",
     "lastmod": "2026-12-28"
   },
   "/eventos/burgos/": {
-    "hash": "ee5a9c9a3fbb5b7bd71c",
+    "hash": "b49e6ce828efcd36b5b8",
     "lastmod": "2026-12-28"
   },
   "/en/events/burgos/": {
-    "hash": "90ef3b6fdd684ff9afdb",
+    "hash": "c834df66eac6c4bef98b",
     "lastmod": "2026-12-28"
   },
   "/eventos/palma/": {
-    "hash": "0c327fb6a5973c2648c7",
+    "hash": "b34a362ddaf05539f9f0",
     "lastmod": "2026-12-28"
   },
   "/en/events/palma/": {
-    "hash": "bf7dd87c5436c77f78a1",
+    "hash": "88d7a511bcb2acd79cde",
     "lastmod": "2026-12-28"
   },
   "/eventos/la-laguna/": {
-    "hash": "f2a3cc30b55bce9dbee9",
+    "hash": "b2515351ab0960d6fe19",
     "lastmod": "2026-12-28"
   },
   "/en/events/la-laguna/": {
-    "hash": "3db5fb0f5ceece97d513",
+    "hash": "963e063cee3d181c21ca",
     "lastmod": "2026-12-28"
   },
   "/eventos/granada/": {
-    "hash": "bdef7cafd44aa64d44de",
+    "hash": "3c7e4dfd26241d5461eb",
     "lastmod": "2026-12-28"
   },
   "/en/events/granada/": {
-    "hash": "21c0a7a8a366aa7cfe2f",
+    "hash": "7eb92d8e80777b3e01d1",
     "lastmod": "2026-12-28"
   },
   "/eventos/leon/": {
-    "hash": "a3da847e0e10f6a034a3",
+    "hash": "925612e24962e165357e",
     "lastmod": "2026-12-28"
   },
   "/en/events/leon/": {
-    "hash": "76249f945fdadeb386b5",
+    "hash": "3be9ded0f16734a135bb",
     "lastmod": "2026-12-28"
   },
   "/eventos/salamanca/": {
-    "hash": "65c5fa9aaed3d02c3a80",
+    "hash": "0db5f6c108bc62e7011d",
     "lastmod": "2026-12-28"
   },
   "/en/events/salamanca/": {
-    "hash": "b6c2214840e28afebc61",
+    "hash": "7e88cd5c5b3dfb63e757",
     "lastmod": "2026-12-28"
   },
   "/eventos/valladolid/": {
-    "hash": "16683a50370525ff40c9",
+    "hash": "36b1fca87819e7678cd0",
     "lastmod": "2026-12-28"
   },
   "/en/events/valladolid/": {
-    "hash": "9e7f53f0f49047224ffb",
+    "hash": "b0c5313e8a9a8eec6708",
     "lastmod": "2026-12-28"
   },
   "/eventos/vigo/": {
-    "hash": "4979827c50455577ba90",
+    "hash": "666be5ce21033c8740b4",
     "lastmod": "2026-12-28"
   },
   "/en/events/vigo/": {
-    "hash": "88af53ea7ad15fe658d8",
+    "hash": "a09398c8e60b00ac99b2",
     "lastmod": "2026-12-28"
   },
   "/eventos/san-sebastian/": {
-    "hash": "edf882dc91bc5410f39d",
+    "hash": "00074f6acfa23c9df5cc",
     "lastmod": "2026-12-28"
   },
   "/en/events/san-sebastian/": {
-    "hash": "9d7c5ad03429e172f01d",
+    "hash": "bb424eb00509776b9bd6",
     "lastmod": "2026-12-28"
   },
   "/eventos/santander/": {
-    "hash": "e558e49707e2eeafe109",
+    "hash": "8161dfe7bed1d22bd92a",
     "lastmod": "2026-12-28"
   },
   "/en/events/santander/": {
-    "hash": "5ff07b8fac6b4a05c31c",
+    "hash": "96b325c854b21bc27323",
     "lastmod": "2026-12-28"
   },
   "/eventos/pamplona/": {
-    "hash": "0d6decd6751b310c9829",
+    "hash": "a29de40a55dd2d7be236",
     "lastmod": "2026-12-28"
   },
   "/en/events/pamplona/": {
-    "hash": "bb74a53354c1c0c0e8dc",
+    "hash": "ef61563db620b87ab667",
     "lastmod": "2026-12-28"
   },
   "/eventos/online/": {
-    "hash": "7b8b3389921376f1b26f",
+    "hash": "9b90c763bd343dab2871",
     "lastmod": "2026-12-28"
   },
   "/en/events/online/": {
-    "hash": "951431f0f3bf643e9173",
+    "hash": "4c58fc18a0573d7041a4",
     "lastmod": "2026-12-28"
   },
   "/eventos/inteligencia-artificial/": {
-    "hash": "ba540f9b99cf62af311e",
+    "hash": "13e15fe79a1081c8ba2b",
     "lastmod": "2026-12-28"
   },
   "/en/events/artificial-intelligence/": {
-    "hash": "a58c19c9588587e2d04a",
+    "hash": "4a7afbb9a970a9eaeb70",
     "lastmod": "2026-12-28"
   },
   "/eventos/startups/": {
-    "hash": "ec3bcedd4fc3c5e83fc5",
+    "hash": "f304032212b25d630776",
     "lastmod": "2026-12-28"
   },
   "/en/events/startups/": {
-    "hash": "c9f1f6785b650e8e2fdf",
+    "hash": "99e89a86ee85224cdcde",
     "lastmod": "2026-12-28"
   },
   "/eventos/datos/": {
-    "hash": "2255b3c9b16d104ff604",
+    "hash": "45b6238a69be2e7e51ad",
     "lastmod": "2026-12-28"
   },
   "/en/events/data/": {
-    "hash": "fd59f3947aa0dae5f38d",
+    "hash": "f088de58fd48c2d7cb95",
     "lastmod": "2026-12-28"
   },
   "/eventos/ciberseguridad/": {
-    "hash": "476cd435d9a4cb274018",
+    "hash": "f2c8b5a1f7fec14be958",
     "lastmod": "2026-12-28"
   },
   "/en/events/cybersecurity/": {
-    "hash": "8b25aaed3c5b01fdda16",
+    "hash": "f17821099e8e1f825749",
     "lastmod": "2026-12-28"
   },
   "/eventos/hardware/": {
-    "hash": "9cc19dabf6f319e3ca06",
+    "hash": "adcd8e6ea2828eae5808",
     "lastmod": "2026-12-28"
   },
   "/en/events/hardware/": {
-    "hash": "fad03117fa8afa860204",
+    "hash": "4a109aa25a2138dbeb65",
     "lastmod": "2026-12-28"
   },
   "/eventos/producto/": {
-    "hash": "d4a3b72c47e74c0f23dc",
+    "hash": "a8310e205993ae5ac8b0",
     "lastmod": "2026-12-28"
   },
   "/en/events/product/": {
-    "hash": "7aa7c1fe632da7b951c4",
+    "hash": "299377959956c4af79b7",
     "lastmod": "2026-12-28"
   },
   "/eventos/cloud/": {
-    "hash": "4cbeb07a1e9fb00c163f",
+    "hash": "460395d2ff458ece536c",
     "lastmod": "2026-12-28"
   },
   "/en/events/cloud/": {
-    "hash": "f64aeab0dc2e83388771",
+    "hash": "572fd30d792cb248da8c",
     "lastmod": "2026-12-28"
   },
   "/eventos/blockchain/": {
-    "hash": "055c68be744933c0595c",
+    "hash": "c6601ffd31b980c7b073",
     "lastmod": "2026-12-28"
   },
   "/en/events/blockchain/": {
-    "hash": "7883ceb208660ef7ee96",
+    "hash": "6eebed8be7a3b0ae3798",
     "lastmod": "2026-12-28"
   },
   "/eventos/videojuegos/": {
-    "hash": "ae9aa7dcaf9c1b3fe1cb",
+    "hash": "6e1ff9472e6d150a8cb6",
     "lastmod": "2026-12-28"
   },
   "/en/events/game-development/": {
-    "hash": "916c2cc5d9ed60597aa5",
+    "hash": "1fd23a28930845ef3508",
     "lastmod": "2026-12-28"
   },
   "/eventos/desarrollo-web/": {
-    "hash": "b574ab7e677eeab48b6b",
+    "hash": "e8e2f2b21f88325beb0b",
     "lastmod": "2026-12-28"
   },
   "/en/events/web-development/": {
-    "hash": "15866c877e284c559be9",
+    "hash": "9bd3ba062caa2278852c",
     "lastmod": "2026-12-28"
   },
   "/eventos/desarrollo-movil/": {
-    "hash": "c9bf88df4474d2457847",
+    "hash": "0bc0cea06e6f6017daf0",
     "lastmod": "2026-12-28"
   },
   "/en/events/mobile-development/": {
-    "hash": "deb39ea896cb763f8c4d",
+    "hash": "387f9e55f5e6d81e92b6",
     "lastmod": "2026-12-28"
   },
   "/eventos/programacion/": {
-    "hash": "01d05011c6cadaf71a3b",
+    "hash": "3fc0697eee4cb98b4579",
     "lastmod": "2026-12-28"
   },
   "/en/events/programming/": {
-    "hash": "72aadd8f38ee390fb254",
+    "hash": "8b55a740ffbf88711687",
     "lastmod": "2026-12-28"
   },
   "/hackathons/": {
-    "hash": "2a5f63c184f77776ca61",
+    "hash": "7b8177f3be0c37999f4f",
     "lastmod": "2026-12-28"
   },
   "/en/hackathons/": {
-    "hash": "deae8863e85c9976842e",
+    "hash": "b8f491f266269c62a38f",
     "lastmod": "2026-12-28"
   },
   "/meetups/": {
-    "hash": "4b1782a042459f9da468",
+    "hash": "19cdb3f6f239529cfd26",
     "lastmod": "2026-12-28"
   },
   "/en/meetups/": {
-    "hash": "9cbf9a4daf02b2636c45",
+    "hash": "2fa00f67723b3bb46f05",
     "lastmod": "2026-12-28"
   },
   "/conferencias/": {
-    "hash": "16e3e5ba9e5da97bab44",
+    "hash": "1609de97476d8eb7301c",
     "lastmod": "2026-12-28"
   },
   "/en/conferences/": {
-    "hash": "d201f28d4d8c9bd97390",
+    "hash": "766ff6b99eebc9ac43a9",
     "lastmod": "2026-12-28"
   },
   "/eventos/networking/": {
-    "hash": "477b0864736fd29ea944",
+    "hash": "db5a9ea7a12c12d94cf8",
     "lastmod": "2026-12-28"
   },
   "/en/events/networking/": {
-    "hash": "e1ee83c2c00710c57802",
+    "hash": "848df31f38312342c965",
     "lastmod": "2026-12-28"
   },
   "/eventos/talleres/": {
-    "hash": "45330a037383af4a4d68",
+    "hash": "ee5f38c0899ea29a4d01",
     "lastmod": "2026-12-28"
   },
   "/en/events/workshops/": {
-    "hash": "331aa26b042219ad356c",
+    "hash": "25effa21cc20ae9d99bd",
     "lastmod": "2026-12-28"
   },
   "/eventos/competiciones/": {
-    "hash": "2b87d32c1e69a29245fa",
+    "hash": "531ab0f6df7cea366557",
     "lastmod": "2026-12-28"
   },
   "/en/events/competitions/": {
-    "hash": "f87689ff9d97f1c75210",
+    "hash": "73d080f56d72e99472a1",
     "lastmod": "2026-12-28"
   },
   "/eventos/tedx/": {
-    "hash": "78ac1e411cc1e7e166ec",
+    "hash": "d16ec7efdf2d8ecfab29",
     "lastmod": "2026-12-28"
   },
   "/en/events/tedx/": {
-    "hash": "2017b56ccf934c9d405d",
+    "hash": "68eccc6c9a48e78a2665",
     "lastmod": "2026-12-28"
   },
   "/eventos/charlas/": {
-    "hash": "3cc7f4e77d430853aaa7",
+    "hash": "0d8cc081da7f19cf7272",
     "lastmod": "2026-12-28"
   },
   "/en/events/talks/": {
-    "hash": "6bd01d9624f1e9d651f2",
+    "hash": "9178adac32f3e96bf27b",
     "lastmod": "2026-12-28"
   }
 }

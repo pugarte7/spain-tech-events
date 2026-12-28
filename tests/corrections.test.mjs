@@ -97,3 +97,15 @@ test("an identifier that already led to another event goes on leading to it", as
   const { events } = await run({ b }, { version:3, events:[{ ...first, also_ids:[second.id] }], communities:[], sources:{} });
   assert.deepEqual(events.map((e) => [e.id, e.also_ids]), [[first.id, [second.id]]]);
 });
+
+test("when two published listings turn out to be one event, both identifiers lead to it", async () => {
+  const page = "https://www.meetup.com/women/events/317618724/", city = "Barcelona";
+  const sarao = { crawl:async () => [listed("sarao", "claude", "Introduction to Claude Code", "2027-01-27T18:00:00+01:00", { city, register_url:page })] };
+  const wiki = { crawl:async () => [listed("eventos.wiki", "enero", "Women in Tech (enero)", "2027-01-27T18:30:00+01:00", { city, register_url:page })] };
+  const down = { crawl:async () => { throw new Error("403"); } };
+  const apart = [...(await run({ sarao })).events, ...(await run({ "eventos.wiki":wiki })).events], ids = apart.map((e) => e.id).sort();
+  for (const sources of [{ sarao, "eventos.wiki":wiki }, { sarao, "eventos.wiki":down }, { sarao:down, "eventos.wiki":down }]) {
+    const { events } = await run(sources, { version:3, events:apart, communities:[], sources:{} });
+    assert.deepEqual(events.map((e) => [e.id, ...(e.also_ids ?? [])].sort()), [ids]);
+  }
+});
