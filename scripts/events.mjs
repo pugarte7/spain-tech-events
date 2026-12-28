@@ -604,6 +604,8 @@ async function readSource(name, source, http, now, today, previous, all) {
   // What a source has learnt to leave out does not stay from an earlier day.
   const prior = source.keepsEvent ? all.filter(source.keepsEvent) : all;
   const events = [], diagnostics = {};
+  // The day of its last good reading, by any of the two of a day, for a source without one now (scripts/health.mjs).
+  const before = previous?.sources?.[name], lastGood = before && { last_ok: before.last_ok ?? dayOf(previous.generated_at) };
   try {
     const result = await source.crawl(http, now, previous);
     const records = Array.isArray(result) ? result : result?.records;
@@ -621,7 +623,7 @@ async function readSource(name, source, http, now, today, previous, all) {
     }
     if (diagnostics.invalid === records.length) throw new Error("No valid records");
     if (result.warning) diagnostics.warning = errorMessage(result.warning);
-    if (!events.length && all.length >= 10) diagnostics.warning ??= "All upcoming listings disappeared";
+    if (!events.length && all.length >= 10) Object.assign(diagnostics, { warning: diagnostics.warning ?? "All upcoming listings disappeared" }, lastGood);
     const since = daysBefore(today, diagnostics.warning || diagnostics.invalid ? PARTIAL_DAYS : GRACE_DAYS);
     const occurrence = (e) => slot(e) + "/" + linkKey(e.url);
     const got = new Set(events.flatMap((e) => [e.id, occurrence(e)]));
@@ -637,7 +639,7 @@ async function readSource(name, source, http, now, today, previous, all) {
     const report = { read: records.length, events: events.length, ...diagnostics, ...(kept.length ? { kept: kept.length } : {}) };
     return { events, kept, report };
   } catch (error) {
-    const report = { read: 0, events: prior.length, ...diagnostics, error: errorMessage(error), stale: true };
+    const report = { read: 0, events: prior.length, ...diagnostics, error: errorMessage(error), stale: true, ...lastGood };
     return { events: [], kept: prior, report };
   }
 }
