@@ -113,7 +113,8 @@ test("Telegram: los canales de más se leen como los del directorio", async () =
 
 test("Meetup: grupos de más, la mitad cada día", async () => {
   const both = [NOW, new Date(+NOW + 86_400_000)].map((day) => meetupExtra.today(day));
-  assert.deepEqual(both.flat().sort(), [...meetupExtra.GROUPS].sort());
+  assert.deepEqual([...new Set(both.flat())].sort(), [...meetupExtra.GROUPS].sort());
+  assert.deepEqual(both[0].filter((name) => both[1].includes(name)), meetupExtra.LISTED, "only the ones we list are read every day");
   assert.equal(new Set(meetupExtra.GROUPS).size, meetupExtra.GROUPS.length);
   const repeated = meetupExtra.GROUPS.filter((name) => RECURRING.includes(`"${name}"`));
   assert.deepEqual(repeated, []);

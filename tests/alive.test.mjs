@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LISTED, corrected, listedGroups, withLastMeeting } from "../lib/alive.mjs";
+import { corrected, listedGroups, withLastMeeting } from "../lib/alive.mjs";
 import { groupOf } from "../lib/sources/meetup.mjs";
-import { crawl, GROUPS } from "../lib/sources/meetupextra.mjs";
+import { crawl, GROUPS, LISTED } from "../lib/sources/meetupextra.mjs";
 import { findCommunities } from "../api/_discovery.js";
 
 const page = (group, events = [], topics = []) => {
