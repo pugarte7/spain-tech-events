@@ -426,7 +426,8 @@ export function findEvents(index, args = {}, env = {}) {
   const type = pick("type", TYPE_NAMES), minSize = pick("min_size", SIZES), cfp = pick("cfp", CFP_FILTERS);
   const language = blank(args.event_language) ? null : languageNamed(args.event_language);
   if (!blank(args.event_language) && !language) throw new QueryError("event_language must be one of " + LANGUAGES.join(", "));
-  const summary = pick("view", ["full","summary"]) === "summary";
+  // "detail" is how agents ask for the full view of one event.
+  const summary = !/^detail(s|ed)?$/.test(norm(args.view)) && pick("view", ["full","summary"]) === "summary";
   const format = (e) => {
     const item = eventDetails(index,e,time);
     if (!summary) return {...item, ...explain(e)};

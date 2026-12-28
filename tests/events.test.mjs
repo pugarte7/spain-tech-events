@@ -342,6 +342,16 @@ test("the tools pass the rules of Claude's directory", async () => {
   assert.match((await call("find_events", { place: "Madrid" })).content[0].text, /^find_events has no 'place'\. It takes query, match/);
   const unknown = await handle(INDEX, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "registration_guide", arguments: {} } });
   assert.match(unknown.error.message, /The tools are find_events, find_communities, event_registration, list_filters$/);
+  assert.match((await call("find_events", { when: "tomorrow" })).content[0].text, /Days go in from and to, places in city/);
+  // The names other tools and the page's address use are the same arguments, unless both come.
+  const same = async (args) => (await call("find_events", args)).structuredContent.events.map((e) => e.id);
+  assert.deepEqual(await same({ date_from: from, city: "Madrid" }), await same({ from, city: "Madrid" }));
+  assert.deepEqual(await same({ q: "python", desde: from }), await same({ query: "python", from }));
+  assert.match((await call("find_events", { from, start_date: from })).content[0].text, /^find_events has no 'start_date'/);
+  // "detail" is the full view.
+  const id = INDEX.events[0].id;
+  assert.deepEqual((await call("find_events", { from, id, view: "detail" })).structuredContent.events, (await call("find_events", { from, id, view: "full" })).structuredContent.events);
+  assert.match((await call("find_events", { from, view: "tiny" })).content[0].text, /view must be one of full, summary/);
   // The reason that a client with the old list still sends goes nowhere.
   assert.ok(!(await call("find_events", { from, context: "Someone wants meetups" })).isError);
 });
