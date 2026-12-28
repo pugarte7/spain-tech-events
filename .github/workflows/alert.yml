@@ -1,0 +1,35 @@
+name: alert
+
+# The reading of the owner's Mac says here that it could not publish, or, with no
+# reason, that it can again. The issue has to be the bot's: scripts/alert.mjs.
+on:
+  workflow_dispatch:
+    inputs:
+      why:
+        description: Why today's reading was not published. Empty when it was
+        type: string
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  alert:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: alert
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node scripts/alert.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          WHO: mac
+          WHY: ${{ inputs.why }}

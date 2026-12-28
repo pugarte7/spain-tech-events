@@ -266,8 +266,18 @@ reports `stale`, and so does each site that did not answer inside a source that 
 what a run on another network brought stays until its day. An event read on a previous date can also have `source_stale` in search.
 The daily job rejects empty or entirely failed refreshes. If at least 20 old events are
 still upcoming, it also rejects an index with fewer than a quarter of that number.
+`scripts/health.mjs` also stops an index that loses more than 5% of the events or communities still
+upcoming, or drops 10% of them for others. Once someone has seen that it is right, run the workflow by hand with `accept_drop`.
 The output is written atomically. With `--only`, the canonical `data/events.json`
 keeps unselected feeds and marks them stale. Use a separate output file for experiments.
+
+If `main` moves during the reading, `scripts/daily.sh` takes the new `main` and makes the day's commit again with
+its code, from the answers it already has (`lib/answers.mjs`), up to three times.
+
+`scripts/alert.mjs` tells the owner of a day that was not published and of a source with no good reading for two days.
+It keeps one issue with the label `lectura-diaria`, which GitHub sends them by email, comments on it only when
+something new fails and closes it when nothing does. A reading made elsewhere says the same with
+`gh workflow run alert.yml -f why="…"`, and that it is well again with no reason.
 
 To enable X, log in once with a dedicated account using `python scripts/x-fetch.py --login`
 and put the resulting `data/x-state.json` in the repo's `X_STORAGE_STATE` secret for the
