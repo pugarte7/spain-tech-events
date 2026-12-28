@@ -17,7 +17,7 @@ const base = { id: "0123456789", type: "workshop", title: "Vibe Coding Bootcamp"
   url: "https://luma.com/vibe", register_url: "https://luma.com/vibe", source: "luma", via: "luma", free: false, price_min: 1800, currency: "EUR", spots_left: 7, capacity: 40, last_seen: "2027-01-04" };
 const details = (more = {}) => eventDetails(index, { ...base, ...more }, time);
 const page = (more, lang = "es") => eventHtml(details(more), lang, { trail: [["Inicio", "/"], ["Agenda", "/eventos/"]], image: "/img/x.png" });
-const said = html => html.replace(/<script[\s\S]*?<\/script>/g, "").split("<main>")[1].split("</main>")[0].replace(/<[^>]+>/g, " ").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)).replace(/\s+/g, " ").trim();
+const said = html => html.replace(/<script[\s\S]*?<\/script>/g, "").split("<main>")[1].split("</main>")[0].replace(/<[^>]+>/g, " ").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)).replace(/\s+/g, " ").trim(); // the hard spaces too
 const schemas = html => [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(m => JSON.parse(m[1]));
 const schema = html => schemas(html).find(s => s["@type"] === "Event");
 
@@ -25,10 +25,10 @@ test("the page says when, where, how much and how many places are left, and lead
   const html = page(), text = said(html);
   for (const words of ["Vibe Coding Bootcamp", "Taller. Organiza Madrid AI Builders", "Martes, 19 de enero de 2027 19:00 a 21:30", "Madrid Google for Startups Campus, Calle Moreno Nieto 2",
     "Desde 1800 €", "7 libres de 40", "Un taller para construir una app en una tarde."]) assert.ok(text.includes(words), `${words} :: ${text}`);
-  assert.match(html, /<a class="go" href="https:&#47;|<a class="go" href="https:\/\/luma\.com\/vibe" rel="external noopener" data-event="0123456789">Apuntarse en Luma<\/a>/);
+  assert.match(html, /<a class="go" href="https:\/\/luma\.com\/vibe" rel="external noopener" data-event="0123456789">Apuntarse en Luma<\/a>/);
   assert.match(html, /href="\/api\/events\?calendario=0123456789"/);
   const english = said(page({}, "en"));
-  for (const words of ["Workshop by Madrid AI Builders", "Tuesday 19 January 2027 19:00 to 21:30", "From €1,800", "7 left of 40", "Sign up on Luma"]) assert.ok(english.includes(words), `${words} :: ${english}`);
+  for (const words of ["Workshop by Madrid AI Builders", "Tuesday, 19 January 2027 19:00 to 21:30", "From €1,800", "7 left of 40", "Sign up on Luma"]) assert.ok(english.includes(words), `${words} :: ${english}`);
 });
 
 test("the button only promises a sign-up where there is one", () => {
@@ -50,7 +50,7 @@ test("chats and networks get the event's own title, day, place and picture", () 
   const html = page();
   assert.match(html, /<title>Vibe Coding Bootcamp \| Spain Tech Events<\/title>/);
   assert.match(html, /property="og:title" content="Vibe Coding Bootcamp"/);
-  assert.match(html, /property="og:description" content="Martes, 19 de enero de 2027, 19:00 a 21:30 · Madrid · 1800 €\. Un taller/);
+  assert.match(html, /property="og:description" content="Martes, 19 de enero de 2027, 19:00 a 21:30 · Madrid · 1800\s€\. Un taller/);
   assert.match(html, /property="og:image" content="https:\/\/spaintechevents\.com\/img\/x\.png"/);
   assert.match(html, /rel="canonical" href="https:\/\/spaintechevents\.com\/evento\/0123456789\/"/);
   assert.match(html, /hreflang="en" href="https:\/\/spaintechevents\.com\/en\/event\/0123456789\/"/);
@@ -80,7 +80,7 @@ test("an event with only its month has no day, no calendar and nothing for Googl
 test("open calls, old readings and open lists are said", () => {
   const html = page({ cfp_url: "https://sessionize.com/x", cfp_end: "2027-01-10", source: "sarao", via: "sarao", last_seen: "2027-01-02" }), text = said(html);
   assert.match(text, /Ponencias Propuestas hasta el 10 de enero/);
-  assert.match(html, /href="https:&#47;|href="https:\/\/sessionize\.com\/x" rel="external noopener">Proponer una charla/);
+  assert.match(html, /href="https:\/\/sessionize\.com\/x" rel="external noopener">Proponer una charla/);
   assert.match(text, /Datos de una lectura anterior/);
   assert.match(text, /Datos de Sarao \(CC BY 4\.0\)/);
 });

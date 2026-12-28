@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SITE } from "../api/_discovery.js";
+import { eventPaths, SITE } from "../api/_discovery.js";
 import { agendas } from "../scripts/agenda.mjs";
 import { agendaHtml } from "../scripts/agenda-html.mjs";
 import { revision, sitemap } from "../scripts/discovery.mjs";
@@ -158,5 +158,11 @@ test("both directories cover the real routes, with unique metadata, reciprocal l
       assert.doesNotMatch(html, /"@type":\s*"Event"/);
     }
   }
-  assert.equal(entries.size, 2 + pages.filter(p => p.indexable).length * 2);
+  assert.equal(entries.size, 2 + pages.filter(p => p.indexable).length * 2 + data.events.length * 2);
+  for (const event of data.events) for (const [lang, path] of Object.entries(eventPaths(event.id))) {
+    const canonical = `<link rel="canonical" href="${SITE}${path}">`;
+    assert.ok(entries.has(SITE + path), path);
+    for (const id of [event.id, ...(event.also_ids ?? [])]) assert.ok(route(eventPaths(id)[lang]).includes(canonical), id);
+    assert.ok(!Object.hasOwn(registry, path), "the record of the site's own pages does not grow with each event");
+  }
 });
