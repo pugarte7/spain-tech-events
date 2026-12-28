@@ -87,7 +87,12 @@ test("series group after date, price and exclusion filters, before pagination, w
   const next = findEvents(a,{...args,free:"true",exclude:[a.events[1].id],to:"2027-02-04"},env);
   assert.deepEqual([next.total,next.total_occurrences,next.events[0].start],[1,2,"2027-02-03"]);
   assert.equal(findEvents(a,{...args,from:"2027-02-05"},env).events[0].series.matching_dates,2);
-  assert.equal(findEvents(a,{},env).total,8);
+  assert.deepEqual([{},{series:"next"},{series:"all"},{community_id:"none"}].map(args => findEvents(a,args,env).total),[3,3,8,0]);
+  // A group's agenda is every date. What a search without results counts and suggests is each event once.
+  const group = {...a,events:a.events.map(e => ({...e,community_id:"cloud"}))};
+  assert.deepEqual([findEvents(group,{community_id:"cloud"},env).total,findEvents(group,{community_id:"cloud",series:"next"},env).total],[8,2]);
+  const missed = findEvents(a,{query:"cloud",city:"Vigo"},env).no_match;
+  assert.deepEqual([missed.without.city,missed.nearest[0].events,missed.suggestions.length],[3,3,3]);
   assert.throws(() => findEvents(a,{view:"wrong"},env), QueryError);
   assert.throws(() => findEvents(a,{series:"wrong"},env), QueryError);
 });

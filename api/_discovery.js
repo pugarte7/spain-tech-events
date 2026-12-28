@@ -374,12 +374,15 @@ function results(index, time, args, name, records, filters, compare, format, all
   const active = filters.filter(([, set]) => set);
   const passing = (...skip) => records.filter((r) => active.every(([key, , test]) => skip.includes(key) || test(r)));
   const matches = passing();
-  const grouped = name === "events" && !blank(args.series) && listed(args.series, ["all","next"], "series") === "next";
-  const series = grouped ? representatives(matches) : null;
-  const found = (series ? [...series.keys()] : matches).sort(compare);
+  // One card per recurring event, or the weekly ones hide the rest. A group's own agenda and the reports have every date.
+  const series = !blank(args.series) ? listed(args.series, ["all","next"], "series") : all || !blank(args.community_id) ? "all" : "next";
+  const grouped = name === "events" && series === "next";
+  const dated = grouped ? representatives(matches) : null;
+  const once = (rows) => (grouped ? [...representatives(rows).keys()] : rows);
+  const found = (dated ? [...dated.keys()] : matches).sort(compare);
   const items = found.slice(offset, offset + limit).map(record => {
     const item = format(record);
-    const dates = series?.get(record);
+    const dates = dated?.get(record);
     if (dates?.length > 1) item.series = { matching_dates:dates.length,
       following:dates.slice(1,4).map(e => ({id:e.id, start:e.start})) };
     return item;
@@ -390,11 +393,11 @@ function results(index, time, args, name, records, filters, compare, format, all
   if (offset + limit < found.length) out.next_offset = offset + limit;
   if (!found.length) {
     const optional = active.filter(([key]) => !["dates", "exclude", "id"].includes(key));
-    const without = Object.fromEntries(optional.map(([key]) => [key, passing(key).length]));
+    const without = Object.fromEntries(optional.map(([key]) => [key, once(passing(key)).length]));
     out.no_match = { note: "No exact matches. Each count in without drops just that filter.", without };
     // A place with nothing is still a place: say which, and where the nearest ones are.
     if (where) {
-      const nearest = nearestTo(where, passing("city", "province", "region", "radius_km", ...(where === queried ? ["query"] : [])).filter((r) => !r.online && r.format !== "online"), name);
+      const nearest = nearestTo(where, once(passing("city", "province", "region", "radius_km", ...(where === queried ? ["query"] : []))).filter((r) => !r.online && r.format !== "online"), name);
       const also = namesakes(where).map(placeName);
       Object.assign(out.no_match, { place: placeName(where) }, nearest.length && { nearest }, also.length && { did_you_mean: also });
     }
@@ -405,7 +408,7 @@ function results(index, time, args, name, records, filters, compare, format, all
       out.no_match.relaxed_filter = relax;
       const near = where && ["city", "region"].includes(relax) ? nearestFirst(where) : null;
       if (near) out.no_match.nearest_first = true;
-      out.no_match.suggestions = passing(relax).sort((a, b) => near?.(a, b) || compare(a, b)).slice(0, Math.min(3, limit)).map(format);
+      out.no_match.suggestions = once(passing(relax)).sort((a, b) => near?.(a, b) || compare(a, b)).slice(0, Math.min(3, limit)).map(format);
     }
   }
   return out;

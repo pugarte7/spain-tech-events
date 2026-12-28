@@ -75,6 +75,13 @@ export function when(event, options = LONG, lang) {
     (start ? t(", empieza a las ", ", starts at ") + clock(start) : "") + canary;
   return day(event.date, options, lang) + (start ? `, ${clock(start)}${end > start ? t(" a ", " to ") + clock(end) : ""}${canary}` : "");
 }
+/** How many more dates of a recurring event the search has, after the one it shows (series in api/_discovery.js). */
+export function moreDates(event, lang) {
+  const n = (event.series?.matching_dates ?? 1) - 1, t = say(lang);
+  return n < 1 ? "" : n === 1 ? t("y 1 fecha más", "and 1 more date") : t(`y ${n} fechas más`, `and ${n} more dates`);
+}
+/** Its next date, and how many more. */
+export const dated = (event, options, lang) => [when(event, options, lang), moreDates(event, lang)].filter(Boolean).join(", ");
 export function where(event, lang) {
   if (event.online && !event.city) return say(lang)("En línea", "Online");
   const place = [event.venue, event.cities?.length > 1 ? event.cities.join(", ") : event.city].filter(Boolean);
@@ -104,7 +111,7 @@ const cityWord = (v, index) => {
   const [city, box] = ["city", "region"].map((field) => resolve(v, { field, index }).place);
   return city && box && samePlace(city, box) ? { lugar: v } : { ciudad: v };
 };
-const PLAIN = { series: () => ({}), view: () => ({}), limit: () => ({}), context: () => ({}), language: () => ({}),
+const PLAIN = { series: (v) => (norm(v) === "all" ? null : {}), view: () => ({}), limit: () => ({}), context: () => ({}), language: () => ({}),
   query: (v) => ({ q: v }), type: (v) => ({ tipo: v }), from: (v) => ({ desde: v }), to: (v) => ({ hasta: v }),
   topic: (v) => (TOPIC_NAMES.includes(norm(v)) ? { tema: norm(v) } : null),
   region: (v) => ({ lugar: v }), city: cityWord,
@@ -147,7 +154,7 @@ export function textMessage(events, { total, first = 1, link, near, missed, unde
   const read = searchRead(understood);
   const count = (read && `Resultados de ${read}. `) + (total === 1 ? `He encontrado 1 evento. Puedes verlo en una tarjeta: ${link.url}` : `He encontrado ${total.toLocaleString("es-ES")} eventos.`);
   const list = shown.map((e, i) => [`${first + i}. ${line(e.title, 110)}`,
-    [when(e, { weekday: "long", day: "numeric", month: "long" }), line(where(e), 90), price(e), STATUS[e.registration]].filter(Boolean).join(". "),
+    [dated(e, { weekday: "long", day: "numeric", month: "long" }), line(where(e), 90), price(e), STATUS[e.registration]].filter(Boolean).join(". "),
     e.register_url ?? e.url].join("\n"));
   const credits = [...new Map(shown.flatMap((e) => e.credits ?? []).map((c) => [c.name, `${c.name} (${c.url})`])).values()];
   if (near) return [missed ? `No hay ninguno en ${missed}. Puedes ver los más cercanos en tarjetas: ${link.url}` : `No hay ningún evento que cumpla todo. Puedes ver los más parecidos en tarjetas: ${link.url}`, ...list, credit(credits),

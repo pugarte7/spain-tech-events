@@ -51,6 +51,18 @@ test("a client with no cards gets first the other forms of the events, and a sho
   assert.doesNotMatch(out.show_as + out.message, /conector|connector|instal|add_server/i, "a client has the server already");
 });
 
+test("a recurring event is one card that says how many more dates there are", async () => {
+  const weekly = [1, 8, 15].map((n) => event(n, { title: "Café con código", organizer: "Grupo", venue: "Bar" })), data = { ...index, events: [...weekly, event(3), event(4, { title: "Café con código", organizer: "Grupo", venue: "Bar", city: "Vigo", region: "GA" })] };
+  const ask = async (args, more) => (await handle(data, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "find_events", arguments: args } }, { ...env, ...more })).result.structuredContent;
+  const out = await ask({ city: "Madrid" }, { bare: true });
+  assert.deepEqual([out.total, out.total_occurrences, out.events[0].series.matching_dates], [2, 4, 3]);
+  assert.match(out.message, /domingo, 11 de abril, 18:00 a 20:00, y 2 fechas más\. Bar, Madrid/);
+  assert.match(out.cards_html, /<b>dom, 11 abr, 18:00 a 20:00, y 2 fechas más<\/b>/);
+  assert.equal(out.cards_html.match(/ más<\/b>/g).length, 1);
+  assert.match((await ask({ city: "Madrid", to: "2027-04-20", language: "en" }, { bare: true })).cards_html, /, and 1 more date<\/b>/);
+  assert.deepEqual([(await ask({ city: "Madrid", series: "all" })).total, (await ask({ city: "Madrid", limit: "1" }, { cards: true })).events[0].series.matching_dates], [4, 3]);
+});
+
 test("a chat with cards gets the events and what the view needs, and no text to repeat", async () => {
   for (const [more, meta] of [[{ cards: true }], [{}, { "io.modelcontextprotocol/clientInfo": { name: "claude-ai" } }],
     [{}, { "io.modelcontextprotocol/clientCapabilities": { extensions: { [UI]: { mimeTypes: [MIME] } } } }]]) {
@@ -80,7 +92,7 @@ test("every search opens as cards: any filter, view, language or client", async 
     }
   // Whole events weigh more, and the rest are one next_offset away.
   const many = { ...index, events: Array.from({ length: 60 }, (_, i) => event(1, { id: `ab${String(i).padStart(8, "0")}` })) };
-  for (const [args, returned] of [[{ limit: "50" }, 40], [{ limit: "50", view: "summary" }, 50]]) {
+  for (const [args, returned] of [[{ limit: "50", series: "all" }, 40], [{ limit: "50", series: "all", view: "summary" }, 50]]) {
     const { result } = await handle(many, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "find_events", arguments: args } }, env);
     assert.deepEqual([result.structuredContent.returned, result.structuredContent.next_offset], [returned, returned]);
   }
@@ -98,7 +110,7 @@ test("the link to the cards says the whole search, or carries these very events"
   const link = (args) => cardsLink("https://x.test", args, index.events.slice(0, 2));
   assert.deepEqual(link({ query: "ia", region: "Madrid", from: "2027-04-01", to: "2027-04-30", type: "hackathon", free: "true", limit: "5" }),
     { url: "https://x.test/tarjetas/?q=ia&lugar=Madrid&desde=2027-04-01&hasta=2027-04-30&tipo=hackathon&gratis=si", all: true });
-  for (const args of [{ city: "Bilbao", radius_km: "20" }, { cfp: "open" }, { free: "false" }, { online: "true", city: "Bilbao" }]) {
+  for (const args of [{ city: "Bilbao", radius_km: "20" }, { cfp: "open" }, { free: "false" }, { online: "true", city: "Bilbao" }, { query: "ia", series: "all" }]) {
     const { url, all } = link(args);
     assert.ok(!all, JSON.stringify(args));
     assert.equal(Buffer.from(url.split("#")[1], "base64url").toString("hex"), "ab00000001ab00000002");

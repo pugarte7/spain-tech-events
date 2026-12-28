@@ -57,7 +57,7 @@ function searchIn(params) {
 }
 function argumentsOf(search) {
   const place = norm(search.lugar), everywhere = resolve(search.lugar, { field: "region", exact: true }).place?.kind === "country";
-  return { series: "next", ...(search.q && { query: search.q }), ...(search.tema && { topic: search.tema }),
+  return { ...(search.q && { query: search.q }), ...(search.tema && { topic: search.tema }),
     ...(ONLINE.test(place) ? { online: "true" } : place && !everywhere ? { region: search.lugar } : {}),
     ...(search.ciudad && { city: search.ciudad }),
     ...(search.tipo && { type: search.tipo }), ...(search.gratis && { free: "true" }),
@@ -140,6 +140,7 @@ export default {
         try { found = ids ? null : findEvents(index, { ...argumentsOf(search), view: "summary", limit: String(DRAWN_MAX) }); } catch (e) { if (!(e instanceof QueryError)) throw e; }
         const near = found && !found.total ? found.no_match?.suggestions ?? [] : null;
         const { events } = byId(index, ids ?? (near ?? found?.events ?? []).map((e) => e.id).join(","));
+        for (const e of events) e.series = found?.events.find((x) => x.id === e.id)?.series;
         // With none, the page below says why and which places to try.
         if (ids || events.length) return new Response(drawnFile(events, { total: found?.total || events.length, url: ids ? batchUrl(url.origin, events, search.idioma) : cardsUrl(url.origin, search),
           near: !!near, missed: missedPlace(found), read: searchRead(found?.understood), lang: search.idioma }), {
