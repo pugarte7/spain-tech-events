@@ -108,13 +108,14 @@ function repository(events) {
   const files = { "package.json": JSON.stringify({ name: "x", version: "1.0.0", type: "module", scripts: { test: "node --test" } }),
     "package-lock.json": JSON.stringify({ name: "x", version: "1.0.0", lockfileVersion: 3, packages: { "": { name: "x", version: "1.0.0" } } }),
     "code.txt": "old", "data/events.json": "[]", "data/search-pages.json": "{}", "scripts/site.mjs": "", "scripts/health.mjs": "", "scripts/events.mjs": events,
-    "one.test.mjs": `import { test } from "node:test"; import { readFileSync } from "node:fs";\ntest("the data is right", () => { if (readFileSync("data/events.json", "utf8").includes("bad")) throw new Error("no"); });` };
+    "one.test.mjs": `import { test } from "node:test"; import { readFileSync } from "node:fs";\ntest("the data is right", () => { if (readFileSync("data/events.json", "utf8").includes("bad")) throw new Error("no"); });
+test("the tests do not get what the reading uses", () => { const { ATS_CAMOUFOX, CRAWL_ANSWERS, X_EXPECTED } = process.env; if (ATS_CAMOUFOX || CRAWL_ANSWERS || X_EXPECTED) throw new Error("no"); });` };
   for (const [name, text] of Object.entries(files)) writeFileSync(join(work, name), text);
   git(work, "add", "."); git(work, "commit", "-qm", "start"); git(work, "push", "-q", "origin", "main");
   git(root, "clone", "-q", origin, other);
   const { NODE_TEST_CONTEXT, ...env } = process.env, output = join(root, "output");
   writeFileSync(output, "");
-  const { status } = spawnSync("bash", ["scripts/daily.sh"], { cwd: work, encoding: "utf8", env: { ...env, GITHUB_OUTPUT: output, OTHER: other,
+  const { status } = spawnSync("bash", ["scripts/daily.sh"], { cwd: work, encoding: "utf8", env: { ...env, GITHUB_OUTPUT: output, OTHER: other, ATS_CAMOUFOX: "1", X_EXPECTED: "1",
     GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t.test", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t.test" } });
   return { status, why: readFileSync(output, "utf8").trim(), show: (file) => git(origin, "show", `main:${file}`), log: git(origin, "log", "--format=%s", "main").split("\n") };
 }
