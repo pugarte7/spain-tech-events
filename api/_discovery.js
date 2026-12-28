@@ -495,6 +495,10 @@ export function findCommunities(index, args = {}, env = {}) {
     if (byDate(event, group.next) < 0) group.next = event;
     byGroup.set(event.community_id, group);
   }
+  // The ones that are going first: with an event ahead, the soonest first; then the ones that met in the last year, the latest first; then
+  // the ones nobody knows about, and at the end the ones that have been quiet for longer.
+  const yearAgo = `${Number(time.today.slice(0, 4)) - 1}${time.today.slice(4)}`;
+  const life = (c) => (byGroup.has(c.id) ? 0 : !c.last_event ? 2 : c.last_event >= yearAgo ? 1 : 3);
   const out = results(index, time, args, "communities", index.communities ?? [], [
     ["id", id, (c) => c.id === id],
     ["has_events", hasEvents !== null, (c) => byGroup.has(c.id) === hasEvents],
@@ -502,8 +506,8 @@ export function findCommunities(index, args = {}, env = {}) {
     ["format", format, (c) => c.format === format],
     ["type", type, (c) => c.type === type || (type === "meetup" && c.type === "tech-meetup")],
     ...filters,
-  ], (a, b) => compare(a, b) || Number(byGroup.has(b.id)) - Number(byGroup.has(a.id)) ||
-    (byGroup.has(a.id) && byDate(byGroup.get(a.id).next, byGroup.get(b.id).next)) || a.name.localeCompare(b.name, "es"),
+  ], (a, b) => compare(a, b) || life(a) - life(b) ||
+    (byGroup.has(a.id) ? byDate(byGroup.get(a.id).next, byGroup.get(b.id).next) : (b.last_event ?? "").localeCompare(a.last_event ?? "")) || a.name.localeCompare(b.name, "es"),
   (c) => {
     const group = byGroup.get(c.id), e = group?.next;
     return { ...shown(c), ...explain(c), web_url: communityUrl(c.id), upcoming_count: group?.count ?? 0,

@@ -74,6 +74,8 @@ export async function listing(container, query, t) {
     container.append(node("p", date(record.start) + end));
   }
   if (place) container.append(node("p", place));
+  if (group && record.next_event) container.append(node("p", t("Próximo evento: ","Next event: ") + date(record.next_event.start)));
+  else if (group && record.last_event) container.append(node("p", t("Última reunión: ","Last met: ") + date(record.last_event)));
   if (stale) container.append(node("p", t("Datos de una lectura anterior. Comprueba los detalles en origen.",
     "Older listing. Verify the details with the organiser.")));
   const links = node("div", "");

@@ -152,7 +152,8 @@ const TOOLS = {
     define: () => ({ title: "Find tech communities in Spain",
       description: "Search tech communities and user groups in Spain by name, subject, place, format or network, including those " +
         "with no event announced. For someone who looks for a group and not for a date. Returns public links, social channels, " +
-        "upcoming_count and next_event. A group's id is the community_id that find_events takes for its complete agenda.",
+        "upcoming_count, next_event and, when it is known, last_event, the day the group last met. Groups with an event ahead come first, " +
+        "then the ones that met in the last year. A group's id is the community_id that find_events takes for its complete agenda.",
       inputSchema: { type: "object", properties: {
         ...SEARCH_FIELDS,
         id: { type: "string", description: "Exact community id, e.g. community_id from a result of find_events." },
