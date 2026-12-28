@@ -96,7 +96,9 @@ test("the preview holds any title, and its address changes only when it does", (
   assert.notEqual(eventImage(details(), "es").path, eventImage(details(), "en").path);
 });
 
-test("the pictures are drawn at the size the networks ask for, with a date that uploads each one once", async t => {
+// The daily reading of the owner's computer runs these tests on a clone with nothing installed.
+const installed = await import("@resvg/resvg-js").then(() => true, () => false);
+test("the pictures are drawn at the size the networks ask for, with a date that uploads each one once", { skip: !installed && !process.env.CI }, async t => {
   const dest = mkdtempSync(join(tmpdir(), "ste-img-"));
   t.after(() => rmSync(dest, { recursive: true, force: true }));
   const image = eventImage(details(), "es");
