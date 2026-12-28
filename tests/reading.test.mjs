@@ -149,9 +149,11 @@ test("on a day when every site refuses, the published index loses nothing that i
   const now = new Date(Date.parse(published.generated_at) + 86_400_000), today = now.toISOString().slice(0, 10);
   const http = client({ interval: 0, tries: 1, fetchImpl: async () => status(403) });
   const index = await build({ previous: published, now, http });
-  const ahead = published.events.filter((e) => (e.end ?? e.start).slice(0, 10) >= today).map((e) => e.id), kept = new Set(index.events.map((e) => e.id));
-  assert.deepEqual(ahead.filter((id) => !kept.has(id)), []);
-  assert.equal(index.communities.length, published.communities.length);
+  const ahead = published.events.filter((e) => (e.end ?? e.start).slice(0, 10) >= today), kept = new Set(index.events.map((e) => e.id));
+  assert.deepEqual(ahead.map((e) => e.id).filter((id) => !kept.has(id)), []);
+  // A group outside the directory leaves with its last event.
+  const active = new Set(ahead.map((e) => e.community_id)), groups = new Set(index.communities.map((c) => c.id));
+  assert.deepEqual(published.communities.filter((c) => !groups.has(c.id) && (!c.source || c.source === "communitybuilders" || active.has(c.id))).map((c) => c.id), []);
 });
 
 test("a list that answers again after days does not lose what it shows by turns", async () => {
