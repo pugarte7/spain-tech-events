@@ -148,8 +148,14 @@ export const OFFER = "Te preparo la inscripción y no envío nada sin tu sí.";
 export const searchRead = (understood = []) => [...new Set(understood.map((u) => u.query ?? u.place))].join(", ");
 /** The place where there was nothing, when the suggestions are the nearest to it. */
 export const missedPlace = (found) => (found?.no_match?.nearest_first && found.no_match.suggestions?.length ? found.no_match.place : "");
+/** How many events meet the rest of a search by price and do not say theirs. */
+export function unpriced(found, lang) {
+  const n = found?.price_not_published ?? 0, t = say(lang);
+  return !n ? "" : n === 1 ? t("Hay 1 más que no publica su precio.", "1 more does not publish its price.")
+    : t(`Hay ${n.toLocaleString("es-ES")} más que no publican su precio.`, `${n.toLocaleString("en-GB")} more do not publish their price.`);
+}
 /** `near`: nothing met the whole search, and these are the closest. `missed` is the place where there was nothing. */
-export function textMessage(events, { total, first = 1, link, near, missed, understood }) {
+export function textMessage(events, { total, first = 1, link, near, missed, understood, price_not_published }) {
   const shown = events.slice(0, PER_MESSAGE), last = first + shown.length - 1;
   const read = searchRead(understood);
   const count = (read && `Resultados de ${read}. `) + (total === 1 ? `He encontrado 1 evento. Puedes verlo en una tarjeta: ${link.url}` : `He encontrado ${total.toLocaleString("es-ES")} eventos.`);
@@ -157,11 +163,11 @@ export function textMessage(events, { total, first = 1, link, near, missed, unde
     [dated(e, { weekday: "long", day: "numeric", month: "long" }), line(where(e), 90), price(e), STATUS[e.registration]].filter(Boolean).join(". "),
     e.register_url ?? e.url].join("\n"));
   const credits = [...new Map(shown.flatMap((e) => e.credits ?? []).map((c) => [c.name, `${c.name} (${c.url})`])).values()];
-  if (near) return [missed ? `No hay ninguno en ${missed}. Puedes ver los más cercanos en tarjetas: ${link.url}` : `No hay ningún evento que cumpla todo. Puedes ver los más parecidos en tarjetas: ${link.url}`, ...list, credit(credits),
+  if (near) return [missed ? `No hay ninguno en ${missed}. Puedes ver los más cercanos en tarjetas: ${link.url}` : `No hay ningún evento que cumpla todo. Puedes ver los más parecidos en tarjetas: ${link.url}`, ...list, unpriced({ price_not_published }), credit(credits),
     `¿Te interesa alguno? ${OFFER}`].filter(Boolean).join("\n\n");
   const which = link.all || events.length === total ? "verlos" : `ver ${events.length}`;
   return [total > 1 ? `${count} Puedes ${which} en tarjetas y quedarte con los que te interesen: ${link.url}` : count,
     ...(total > shown.length ? [first === 1 ? `Los ${shown.length} primeros:` : `Del ${first} al ${last}:`] : []), ...list,
-    credit(credits),
+    unpriced({ price_not_published }), credit(credits),
     total === 1 ? `¿Te interesa? ${OFFER}` : `Dime los números de los que te interesen. ${OFFER}${last < total ? " Si quieres ver más, pídemelos." : ""}`].filter(Boolean).join("\n\n");
 }

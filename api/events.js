@@ -21,7 +21,7 @@ import { opener } from "./_callers.js";
 import { DRAWN_MAX, drawnFile } from "./_drawn.js";
 import { eventsPage, eventsUrl, questionsPage, signupPage } from "./_open.js";
 import { resolve } from "./_places.js";
-import { batchUrl, cardsUrl, langOf, missedPlace, searchRead } from "./_show.js";
+import { batchUrl, cardsUrl, langOf, missedPlace, searchRead, unpriced } from "./_show.js";
 import { cardStep } from "./_steps.js";
 import { capture } from "./_track.js";
 import { EVENT_ID, QueryError, findEvents } from "./_discovery.js";
@@ -143,7 +143,7 @@ export default {
         for (const e of events) e.series = found?.events.find((x) => x.id === e.id)?.series;
         // With none, the page below says why and which places to try.
         if (ids || events.length) return new Response(drawnFile(events, { total: found?.total || events.length, url: ids ? batchUrl(url.origin, events, search.idioma) : cardsUrl(url.origin, search),
-          near: !!near, missed: missedPlace(found), read: searchRead(found?.understood), lang: search.idioma }), {
+          near: !!near, missed: missedPlace(found), read: searchRead(found?.understood), quiet: found?.price_not_published, lang: search.idioma }), {
           headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer",
             "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:" } });
       }
@@ -164,9 +164,10 @@ export default {
       const found = body.result?.isError ? null : body.result?.structuredContent;
       const { suggestions: near = [], nearest = [] } = found?.no_match ?? {}, missed = missedPlace(found), understood = found?.understood ?? [], read = searchRead(understood);
       const { reason, places = [] } = body.result?.structuredContent ?? {}; // of a place nobody knows
-      const note = found ? found.total ? read && `Resultados de ${read}.` : missed ? `No hay ninguno en ${missed}. Estos son los más cercanos.`
+      const said = found ? found.total ? read && `Resultados de ${read}.` : missed ? `No hay ninguno en ${missed}. Estos son los más cercanos.`
         : near.length ? "No hay ningún evento que cumpla todo. Estos son los más parecidos." : "No hay eventos con esa búsqueda."
         : NOT_A_PLACE[reason] ?? "Esta búsqueda no es válida. En q vale un tema o una tecnología, y en lugar una ciudad o una comunidad autónoma de España.";
+      const note = [said, unpriced(found)].filter(Boolean).join(" ");
       const elsewhere = near.length ? [] : found ? nearest.map((t) => [`${t.city}, a ${t.distance_km} km`, t.city]) : places.map((name) => [name, name]);
       const events = found?.events?.length ? found.events : near;
       // One question for everybody, under events that are what they asked for (api/_add.js).

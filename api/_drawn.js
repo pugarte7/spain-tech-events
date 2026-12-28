@@ -7,8 +7,9 @@ export const DRAWN_MAX = 50;
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/'/g, "&#39;").replace(/</g, "&lt;");
 /** What a person wrote may be in it: one line, no double quotes, and nothing long. */
 const said = (name, text) => (text && text.length <= 60 ? ` data-${name}='${esc(text.replace(/["\s]+/g, " "))}'` : "");
-/** What the deck says above its cards: `read` is what the search was taken for, and `missed` the place that had none (api/_show.js). */
-const told = ({ near, read, missed }) => (near ? said("near", missed) || " data-near" : said("read", read));
+/** What the deck says above its cards: `read` is what the search was taken for, `missed` the place that had none, and `quiet` how many
+ * more do not publish their price (api/_show.js). */
+const told = ({ near, read, missed, quiet }) => (near ? said("near", missed) || " data-near" : said("read", read)) + (quiet ? ` data-quiet="${quiet}"` : "");
 
 /** `total` is how many there are, `url` has all of them as cards on the site, `near` says that none met the whole search, and
  * `lang` is "en" for a person who writes in English: a frame knows only the language of the computer. */

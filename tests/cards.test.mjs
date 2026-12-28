@@ -81,6 +81,16 @@ test("a chat with cards gets the events and what the view needs, and no text to 
   assert.match(text, /^No hay ninguno en Bilbao\. Puedes ver los más cercanos en tarjetas: https:\/\/spaintechevents\.com\/tarjetas\/\?q=python&lugar=Bilbao\n\n1\. Noche de Python 1/);
 });
 
+test("a search of free events says how many more do not publish their price", async () => {
+  const { structuredContent: out } = await call({ free: "true" });
+  assert.deepEqual([out.total, out.price_not_published], [1, 6]);
+  assert.match(out.message, /\n\nHay 6 más que no publican su precio\.\n\n/);
+  assert.equal((await call({ free: "true", from: "2027-04-17" })).structuredContent.price_not_published, 1, "only the ones that meet the rest");
+  const { structuredContent: all } = await call({});
+  assert.ok(!("price_not_published" in all));
+  assert.doesNotMatch(all.message, /no publica/);
+});
+
 test("every search opens as cards: any filter, view, language or client", async () => {
   for (const args of [{ query: "python" }, { query: "python", view: "summary" }, { city: "Madrid", type: "meetup" }, { from: "2027-04-17" }, { free: "true" },
     { query: "tech events in Madrid" }, { query: "python", city: "Bilbao" }])

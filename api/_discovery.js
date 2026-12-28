@@ -189,7 +189,7 @@ const localTime = (iso, region) => {
   return new Intl.DateTimeFormat("sv", { timeZone, dateStyle: "short", timeStyle: "medium" }).format(at).replace(" ", "T") + (zone.slice(3) || "+00:00");
 };
 export function eventDetails(index, e, time = clock()) {
-  const { page_read, ...rest } = e; // when we read its page: for the crawl, not for people
+  const { page_read, price_read, ...rest } = e; // when we read its page: for the crawl, not for people
   return shown({ ...rest, start: localTime(e.start, e.region), end: localTime(e.end, e.region), web_url: eventUrl(e.id), community_url: e.community_id ? communityUrl(e.community_id) : null,
     date_note: e.date_precision === "month" ? MONTH_ONLY : null, registration: registrationOf(e), cfp_status: cfpStatus(e, time), credits: creditsOf(e), source_stale: staleListing(index, e) });
 }
@@ -389,6 +389,8 @@ function results(index, time, args, name, records, filters, compare, format, all
   });
   const out = { ...freshness(index, time), ...(understood.length && { understood }), total: found.length, offset, returned: items.length, [name]: items };
   if (grouped) out.total_occurrences = matches.length;
+  // Neither free nor paid: they meet the rest of the search, and only the organiser knows.
+  if (active.some(([key]) => key === "free")) out.price_not_published = once(passing("free").filter((e) => e.free == null && e.price_min == null)).length;
   if (area) out.area = area;
   if (offset + limit < found.length) out.next_offset = offset + limit;
   if (!found.length) {
