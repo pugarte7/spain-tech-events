@@ -47,7 +47,7 @@ test("the setup page has one MCP link, one rotating agent slot and a discoverabl
     const footer = page.split("<footer>")[1];
     assert.match(footer, /href="https:\/\/saraoia.com\/">Sarao \(CC BY 4.0\)<\/a>/);
     assert.match(footer, /href="https:\/\/digest.hackbarna.com\/">HackBarna Digest<\/a>/);
-    assert.match(footer, /spain-tech-events#sources"/);
+    assert.match(footer, /spain-tech-events\/blob\/main\/docs\/sources\.md"/);
     assert.equal(visibleText(page).split(url).length, 2);
     const ticket = page.split('<div class="command">')[1].split("</div>")[0];
     assert.match(ticket, /<img src="\/favicon\.svg"[^>]+alt=""/);
@@ -156,7 +156,7 @@ test("the approved homepage links the agenda in its footer, and the notices cred
   for (const [i, html] of [es, english(es)].entries()) {
     const source = html.split("<footer>")[1];
     assert.ok(source.includes(`href="${i ? "/en/events/" : "/eventos/"}"`));
-    assert.match(source, /spain-tech-events#sources"/);
+    assert.match(source, /spain-tech-events\/blob\/main\/docs\/sources\.md"/);
     assert.doesNotMatch(source, /notices\.txt|madrid|barcelona|hackathons/i);
   }
   for (const domain of ["saraoia.com", "digest.hackbarna.com", "eventos.wiki", "techconf.es", "developers.events", "confs.tech"])
