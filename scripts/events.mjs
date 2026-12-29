@@ -251,6 +251,8 @@ const COMMON = new Set(["meetup", "charla", "charlas", "taller", "talleres", "ev
   "global", "world", "international", "open", "edition", "networking", "session", "sesion", "the", "and", "con", "para", "for", "with",
   "del", "los", "las", "una", "how", "como"]);
 const DIRECTORIES = new Set(["developers.events", "confs.tech", "dev.events", "eventos.wiki", "hackathonhub", "mlh", "wordcamp", "conference-sites", "confwatch", "techconf", "congresses", "venues", "research"]);
+// They list what others organise and link to it.
+const CALENDARS = new Set([...DIRECTORIES, ...LISTINGS, "sarao", "saraos", "hackbarna"]);
 const compactTitle = (title) => norm(title).replace(/artificial intelligence/g, "ai").replace(/machine learning/g, "ml").replace(/[^a-z0-9+#]/g, "");
 // "Gen AI Summit 2027" and "GenAI Summit EU 2027": one directory adds where it is held, or the year.
 const brandOf = (e) => compactTitle(norm(e.title).replace(/\b(?:eu|europe|europa|spain|espana|iberia|20\d\d)\b/g, " ")
@@ -444,8 +446,9 @@ export function dedupe(events, carried = new Set()) {
     // Whoever saved the other listing still finds the event.
     if (match) match.item.also_ids = [...new Set([...(match.item.also_ids ?? []), event.id, ...(event.also_ids ?? [])])].filter((id) => id !== match.item.id);
     if (match && carried.has(event) && !carried.has(match.item)) continue;
-    // The group's own page has the hour.
-    if (match && event.source === "meetup" && match.item.source !== "meetup" && !sameTime(match.item, event) && match.keys.has(pageKey(event.url)))
+    // The group's own page has the hour, not the calendar that lists its evening.
+    if (match && event.source === "meetup" && match.item.source !== "meetup" && !sameTime(match.item, event)
+        && (match.keys.has(pageKey(event.url)) || (CALENDARS.has(match.item.source) && match.item.via !== "reviewed" && sameEvening(match.item, event))))
       [match.item.start, match.item.end] = [event.start, event.end ?? match.item.end];
     const record = match ?? { item: event, keys: new Set() };
     links.forEach((key) => record.keys.add(key));

@@ -467,15 +467,15 @@ test("a conference on tour is not in Spain on the date of its stop abroad", () =
 
 test("dedupe: one evening counted from the welcome and from the first talk, and a conference named two ways", () => {
   const owasp = { city: "Madrid", organizer: "OWASP Madrid" };
-  const page = normalize(raw({ ...owasp, source: "sarao", source_id: "s", url: "https://a.test/s2", title: "Seguridad en la era de la IA - Sesión 2 (OWASP Madrid)",
+  const page = () => normalize(raw({ ...owasp, source: "sarao", source_id: "s", url: "https://a.test/s2", title: "Seguridad en la era de la IA - Sesión 2 (OWASP Madrid)",
     start: "2027-01-22T16:00:00+01:00", address: "Calle Manuel Tovar, 33, Madrid" }));
   const group = (over) => normalize(raw({ ...owasp, source: "meetup", source_id: "m", url: "https://b.test/s2", title: "Seguridad en la era de la IA - Modo práctico (OWASP Madrid)",
     start: "2027-01-22T17:00:00+01:00", address: "C. de Manuel Tovar 33, 28034 Madrid", ...over }));
-  assert.equal(dedupe([page, group()]).length, 1);
-  assert.equal(dedupe([page, group({ address: "Calle de Alcalá 45, Madrid" })]).length, 2, "another door");
-  assert.equal(dedupe([page, group({ organizer: "Hackers Madrid" })]).length, 2, "another organiser");
-  assert.equal(dedupe([page, group({ start: "2027-01-22T19:00:00+01:00" })]).length, 2, "a later session of the same day");
-  assert.equal(dedupe([page, group({ title: "Taller de lockpicking" })]).length, 2, "another talk in the same place");
+  assert.equal(dedupe([page(), group()]).length, 1);
+  assert.equal(dedupe([page(), group({ address: "Calle de Alcalá 45, Madrid" })]).length, 2, "another door");
+  assert.equal(dedupe([page(), group({ organizer: "Hackers Madrid" })]).length, 2, "another organiser");
+  assert.equal(dedupe([page(), group({ start: "2027-01-22T19:00:00+01:00" })]).length, 2, "a later session of the same day");
+  assert.equal(dedupe([page(), group({ title: "Taller de lockpicking" })]).length, 2, "another talk in the same place");
 
   const listed = (over) => normalize(raw({ source: "techconf", source_id: "t", url: "https://c.test/1", title: "Gen AI Summit 2027", city: "Valencia", start: "2027-04-13", ...over }));
   const wiki = { source: "eventos.wiki", source_id: "w", url: "https://d.test/1", start: "2027-04-13T09:00:00+02:00" };
