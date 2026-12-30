@@ -121,6 +121,10 @@ function flag(value, name) {
   throw new QueryError(name + " must be true or false");
 }
 
+// "detail" is how agents ask for the full view of one event, and "compact" for the summary.
+const viewOf = (view) => (/^detail(s|ed)?$/.test(norm(view)) ? "full" : norm(view) === "compact" ? "summary" : view);
+// From here on, somebody is reading the whole index page by page.
+const DEEP_OFFSET = 200;
 function page(args, most) {
   const offset = blank(args.offset) ? 0 : Number(args.offset);
   const limit = blank(args.limit) ? EVENT_DEFAULT : Number(args.limit);
@@ -370,7 +374,7 @@ function representatives(rows) {
 // Offline coverage reports can inspect all results. Tool arguments can
 // never lift the MCP response cap.
 function results(index, time, args, name, records, filters, compare, format, all, { area, understood, where, queried }) {
-  const { offset, limit } = all ? { offset: 0, limit: records.length } : page(args, name === "events" && norm(args.view) !== "summary" ? FULL_EVENT_MAX : EVENT_MAX);
+  const { offset, limit } = all ? { offset: 0, limit: records.length } : page(args, name === "events" && norm(viewOf(args.view)) !== "summary" ? FULL_EVENT_MAX : EVENT_MAX);
   const active = filters.filter(([, set]) => set);
   const passing = (...skip) => records.filter((r) => active.every(([key, , test]) => skip.includes(key) || test(r)));
   const matches = passing();
@@ -393,6 +397,7 @@ function results(index, time, args, name, records, filters, compare, format, all
   if (active.some(([key]) => key === "free")) out.price_not_published = once(passing("free").filter((e) => e.free == null && e.price_min == null)).length;
   if (area) out.area = area;
   if (offset + limit < found.length) out.next_offset = offset + limit;
+  if (!all && offset >= DEEP_OFFSET) out.whole_index = `${SITE}/api/v1/events.json has every event and group in one file, renewed each day.`;
   if (!found.length) {
     const optional = active.filter(([key]) => !["dates", "exclude", "id"].includes(key));
     const without = Object.fromEntries(optional.map(([key]) => [key, once(passing(key)).length]));
@@ -431,8 +436,7 @@ export function findEvents(index, args = {}, env = {}) {
   const type = pick("type", TYPE_NAMES), minSize = pick("min_size", SIZES), cfp = pick("cfp", CFP_FILTERS);
   const language = blank(args.event_language) ? null : languageNamed(args.event_language);
   if (!blank(args.event_language) && !language) throw new QueryError("event_language must be one of " + LANGUAGES.join(", "));
-  // "detail" is how agents ask for the full view of one event.
-  const summary = !/^detail(s|ed)?$/.test(norm(args.view)) && pick("view", ["full","summary"]) === "summary";
+  const summary = !blank(args.view) && listed(viewOf(args.view), ["full","summary"], "view") === "summary";
   const format = (e) => {
     const item = eventDetails(index,e,time);
     if (!summary) return {...item, ...explain(e)};

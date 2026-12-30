@@ -351,6 +351,8 @@ test("the tools pass the rules of Claude's directory", async () => {
   // "detail" is the full view.
   const id = INDEX.events[0].id;
   assert.deepEqual((await call("find_events", { from, id, view: "detail" })).structuredContent.events, (await call("find_events", { from, id, view: "full" })).structuredContent.events);
+  const seen = async (view) => { const { structuredContent } = await call("find_events", { from, view, limit: "50" }); return [structuredContent.returned, structuredContent.events]; };
+  assert.deepEqual(await seen("compact"), await seen("summary"));
   assert.match((await call("find_events", { from, view: "tiny" })).content[0].text, /view must be one of full, summary/);
   // The reason that a client with the old list still sends goes nowhere.
   assert.ok(!(await call("find_events", { from, context: "Someone wants meetups" })).isError);
