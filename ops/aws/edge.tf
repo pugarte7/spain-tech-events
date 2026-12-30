@@ -24,7 +24,7 @@ resource "aws_acm_certificate" "edge" {
 resource "aws_cloudfront_function" "viewer" {
   name    = "ste-viewer-request"
   runtime = "cloudfront-js-2.0"
-  comment = "www, exploit probes and index.html"
+  comment = "www, exploit probes, short addresses and index.html"
   publish = true
   code    = replace(file("${path.module}/viewer-request.js"), "$${site_host}", var.site_host)
 }
