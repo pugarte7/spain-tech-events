@@ -36,3 +36,12 @@ resource "aws_route53_record" "caa" {
   ttl     = 3600
   records = [for ca in ["amazon.com", "letsencrypt.org", "pki.goog", "sectigo.com"] : "0 issue \"${ca}\""]
 }
+
+resource "aws_route53_record" "txt" {
+  count   = length(var.txt) > 0 ? 1 : 0
+  zone_id = aws_route53_zone.site.zone_id
+  name    = var.site_host
+  type    = "TXT"
+  ttl     = 3600
+  records = var.txt
+}
