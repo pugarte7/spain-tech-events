@@ -72,6 +72,7 @@ Pass a returned group id as `community_id` to `find_events` to see its entire ag
 Groups with an event ahead come first, then the ones that met in the last year, the ones with
 no known date and the ones that have been quiet for longer.
 Follow `next_offset` for more results. The default is 20 and the maximum is 50.
+To read everything, take `/api/v1/events.json`: one file with every event and group, renewed each day.
 Use `match=all` to require every query term. `registration=open`
 requires an explicit open status. `open=true` also includes unknown availability and leaves
 out events whose stated sign-up day has passed.

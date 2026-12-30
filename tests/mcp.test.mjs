@@ -167,6 +167,9 @@ test("whole words and synonyms include the type, community and tags. Names outra
   const second = findEvents(index, { query: "python", limit: "1", offset: first.next_offset }, env);
   assert.equal(second.events[0].id, index.events[2].id);
   assert.equal(second.next_offset, undefined);
+  // Whoever pages through everything is told where the file is.
+  assert.equal(second.whole_index, undefined);
+  assert.match(findEvents(index, { offset: 200 }, env).whole_index, /\/api\/v1\/events\.json/);
 });
 
 test("suggestions relax a named filter, retaining dates, excluded ids, cost and requested subject", () => {
