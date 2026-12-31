@@ -310,5 +310,5 @@ People are counted with a code that lasts four weeks (`api/_callers.js`), never 
 address. `docs/mcp-users.sql` is the PostHog query that counts them.
 
 A report of a sign-up is an event apart, `signup_reported`: event id, site, result, reason and the agent's
-program, with the day and without the hour, session, country or code. A report that was not accepted sends
+program, dated with the day and with no session, country or code. A report that was not accepted sends
 `accepted: false` and none of what it said.

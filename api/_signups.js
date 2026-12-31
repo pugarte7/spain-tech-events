@@ -2,8 +2,8 @@
 // directories. It says which sign-ups an agent can finish and where it gets stuck.
 //
 // Nothing about the person can come in: an event id and two closed lists. What goes to PostHog is an event of its own, made
-// from the answer and never from the arguments, with the day and no hour, session, country or code of whoever calls. So it
-// cannot be put beside the searches of that agent (api/_callers.js).
+// from the answer and never from the arguments, dated with the day and with no session, country or code of whoever calls
+// (api/_callers.js).
 import { EVENT_ID, QueryError, blank, eventId, listed, matchesId } from "./_discovery.js";
 import { onTheDay } from "./_track.js";
 
