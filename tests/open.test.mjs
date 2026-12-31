@@ -98,7 +98,9 @@ test("the chat of Claude reads its own question to add the server, and the rest 
     assert.doesNotMatch(page, dialog);
     const [, inClaude] = await open(server, path, { "user-agent": chat });
     const url = new URL(dialog.exec(inClaude)[1].replaceAll("&#38;", "&"));
-    assert.deepEqual(Object.fromEntries(url.searchParams), { modal: "add-custom-connector", connectorName: "Spain Tech Events", connectorUrl: `${SITE}/mcp` });
+    const { connectorUrl, ...rest } = Object.fromEntries(url.searchParams);
+    assert.deepEqual(rest, { modal: "add-custom-connector", connectorName: "Spain Tech Events" });
+    assert.match(connectorUrl, /^https:\/\/spaintechevents\.com\/mcp\?c=[2-9a-z]{11}$/);
     // One paragraph more, for a chat that draws and for one that does not: the person is asked after the events in both.
     const lines = inClaude.split("\n").filter((line) => !dialog.test(line));
     assert.equal(inClaude.split("\n").length - lines.length, 1);

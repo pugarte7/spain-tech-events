@@ -56,6 +56,7 @@ test("the function answers only the distribution, on its own addresses", async (
     const stream = await call(path, { headers: { "x-ste-host": `${HOST} stream` } });
     assert.deepEqual([stream.statusCode, stream.headers.allow, stream.headers["cache-control"]], [405, "POST, OPTIONS", "no-store"], path);
     const opened = await call(path);
+    if (path === "/api/mcp") { assert.deepEqual([opened.statusCode, opened.headers["cache-control"]], [405, "no-store"], "the directories' has no page"); continue; }
     assert.deepEqual([opened.statusCode, opened.headers["cache-control"]], [200, "private, no-store"], path);
     assert.match(opened.headers["content-type"], /^text\/html/);
   }

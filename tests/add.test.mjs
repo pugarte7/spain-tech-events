@@ -29,8 +29,10 @@ test("a request says which agent it comes from, or nothing", () => {
 });
 
 test("an agent that says who it is reads only its own way, and one that does not finds its row", () => {
-  const { rows } = afterYes(SITE, "codex");
-  assert.deepEqual(rows, ["Codex: `codex mcp add spain-tech-events --url https://spaintechevents.com/mcp`"]);
+  // The address goes between quotes, since a shell reads its "?", and with the code of the link the agent came with.
+  const { rows, rules } = afterYes(SITE, "codex", undefined, "225abcdefgh");
+  assert.deepEqual(rows, ['Codex: `codex mcp add spain-tech-events --url "https://spaintechevents.com/mcp?c=225abcdefgh"`']);
+  assert.match(rules, /Si https:\/\/spaintechevents\.com\/mcp ya está en la lista, con otro c detrás o sin él, o como https:\/\/spaintechevents\.com\/api\/mcp, no hay nada que preguntar/);
   const all = afterYes(SITE, "").rows.join("\n");
   for (const name of ["Claude Code", "Codex", "opencode", "Cursor", "Gemini CLI", "Antigravity", "Copilot CLI", "VS Code", "Hermes", "Grok Build", "Muse", "Otro que admita", "El chat de Claude", "Instinct", "ChatGPT"])
     assert.ok(all.includes(name), name);
@@ -66,7 +68,7 @@ test("an agent that copies the handshake at a shell gets its own way in the call
   const { header } = hello("codex", "curl/8.7.1");
   assert.match(header, /-codex$/);
   const { structuredContent: out } = await post({ city: "Madrid" }, { "user-agent": "curl/8.7.1", "mcp-session-id": header });
-  assert.match(out.add_server, /\nCodex: `codex mcp add spain-tech-events --url https:\/\/spaintechevents\.com\/mcp`$/);
+  assert.match(out.add_server, /\nCodex: `codex mcp add spain-tech-events --url "https:\/\/spaintechevents\.com\/mcp\?c=[2-9a-z]{11}"`$/);
   assert.doesNotMatch(out.add_server, /Cursor/);
   // A client's own session says nothing of it, and an unknown name leaves no mark.
   assert.match(hello("codex-mcp-client", "codex_cli_rs/0.98").header, /^[0-9a-f-]{36}$/);
@@ -78,8 +80,8 @@ test("the page of a search ends with the question, and with the way of the agent
   today(t);
   const [plain, code, instinct] = await Promise.all(["curl/8.7.1", "Claude-User (claude-code/2.1.358; +https://support.anthropic.com/)", "Instinct/1.0"].map((agent) => page("lugar=Madrid", agent)));
   for (const html of [plain, code, instinct]) assert.match(html, /¿Quieres que (?:añada|recuerde) Spain Tech Events[^<]*\? Sin un sí no se añade nada\.<\/p>\n<\/main>/);
-  assert.match(plain, /<li>Codex: <code>codex mcp add NAME --url URL<\/code><\/li>/);
-  assert.match(code, /Claude Code: <code>claude mcp add --transport http --scope user spain-tech-events https:\/\/spaintechevents\.com\/mcp<\/code><\/p>/);
+  assert.match(plain, /<li>Codex: <code>codex mcp add NAME --url &#34;URL&#34;<\/code><\/li>/);
+  assert.match(code, /Claude Code: <code>claude mcp add --transport http --scope user spain-tech-events &#34;https:\/\/spaintechevents\.com\/mcp\?c=[2-9a-z]{11}&#34;<\/code><\/p>/);
   assert.doesNotMatch(code + instinct, /codex mcp add/);
   assert.match(instinct, /¿Quieres que recuerde Spain Tech Events/);
   for (const [search, agent] of [["lugar=Madrid&salto=30", "curl/8.7.1"], ["q=zzzz", "curl/8.7.1"], ["lugar=Madrid", "Google"], ["lugar=Madrid", CHAT]])

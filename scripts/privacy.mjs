@@ -1,5 +1,6 @@
 // /privacidad/ and /en/privacy/: who runs the site and what it counts. The text
-// has to match web/count.js, api/_track.js, api/_callers.js, api/_steps.js and ops/aws.
+// has to match web/count.js, web/code.js, api/_track.js, api/_callers.js, api/_installs.js, api/_signups.js,
+// api/_steps.js and ops/aws.
 const SITE = "https://spaintechevents.com";
 const PATHS = { es: "/privacidad/", en: "/en/privacy/" };
 const X = "https://x.com/pugarte7", REPO = "https://github.com/pugarte7/spain-tech-events";
@@ -31,15 +32,21 @@ const TEXT = {
       ["Cuántas personas lo usan", [
         "Lo que hace tu agente en el servidor llega a PostHog con un código, para saber cuántas personas lo usan. Da igual si lo has añadido o si solo abre el enlace. Calculamos el código con la dirección IP de la conexión y una clave aleatoria. En ChatGPT, en lugar de la IP, usamos el identificador anónimo de usuario que envía OpenAI. No enviamos a PostHog ni la IP ni ese identificador.",
         "La clave cambia cada cuatro semanas. La anterior se borra con la siguiente actualización de la web, que suele ser diaria. Desde entonces nadie puede saber de qué conexión salió un código ni relacionarlo con los siguientes. Mientras la clave existe, el código es un dato seudónimo sobre ti, y solo lo usamos para contar.",
-        "El chat de Claude y otros servicios que llaman desde servidores compartidos no llevan código."]],
+        "El chat de Claude y otros servicios que llaman desde servidores compartidos no llevan código. Tampoco lo calculamos cuando el enlace trae el suyo."]],
+      ["El código del enlace que copias", [
+        "Cada vez que pulsas el botón de copiar, el enlace sale con un código nuevo al final, después de «?c=». Lo hace tu navegador en ese momento, con el día y ocho letras y números al azar. Tu navegador no lo guarda. Si pide que no te rastreen, el enlace se copia sin código. Cuando un agente te ofrece añadir el servidor, su enlace lleva el código del que pegaste o uno nuevo.",
+        "Sirve para contar cuántos enlaces se usan y cuántos se vuelven a usar otro día. Cuando tu agente usa uno, el servidor envía a PostHog un aviso aparte con el día y con la edad del enlace: de hoy, de esta semana, de este mes o de antes. No lleva el código, lo que buscas, el evento, el país ni tu IP.",
+        "Para no contar dos veces el mismo enlace, el aviso lleva un número calculado con el código y una clave que solo vale una semana. La clave se borra con la primera actualización de la web de la semana siguiente, y desde entonces nadie puede seguir un enlace de una semana a otra. El código no lo guardamos.",
+        "Un código deja de contar a los trece meses. Puedes borrar del enlace todo lo que hay desde «?c=» y funciona igual."]],
       ["Cuánto tiempo se guarda", [
         "PostHog guarda lo que contamos durante doce meses."]],
       ["Cuando te apuntas", [
-        "La inscripción se hace en la página de quien organiza, con sus condiciones. Tu nombre, tu correo y tus respuestas no pasan por aquí."]],
+        "La inscripción se hace en la página de quien organiza, con sus condiciones. Tu nombre, tu correo y tus respuestas no pasan por aquí.",
+        "Después de intentarlo, tu agente puede decirnos cómo ha acabado: qué evento era y si la inscripción se ha enviado o por qué no (pide una cuenta, un captcha, está cerrada, cuesta dinero, has dicho que no, el agente no tenía navegador u otra cosa). Lo contamos en PostHog con el día y el programa que usas como agente, aparte de tus búsquedas y sin el país ni nada que diga quién eres. Nos sirve para saber en qué páginas se atasca un agente. Le pedimos que te lo diga al enseñarte el formulario y que no lo mande si no quieres."]],
       ["Tus derechos", [
         `Contamos estos datos porque necesitamos saber si la web funciona y se usa (interés legítimo). Puedes oponerte, o pedir acceso, corrección o borrado, por mensaje directo a ${a(X, "@pugarte7 en X")}. Con lo que guardamos no podemos saber qué visitas son tuyas, así que danos algún detalle para encontrarlas. También puedes reclamar ante la ${a("https://www.aepd.es/", "Agencia Española de Protección de Datos")}.`]],
     ],
-    updated: "Última revisión: 27 de diciembre de 2026.",
+    updated: "Última revisión: 31 de diciembre de 2026.",
   },
   en: {
     title: "Privacy and legal notice", home: "/en/", back: "Back to home", skip: "Skip to content", language: "Language",
@@ -66,15 +73,21 @@ const TEXT = {
       ["How many people use it", [
         "What your agent does on the server goes to PostHog with a code, so that we know how many people use it. It is the same whether you have added the server or your agent only opens the link. We work the code out from the IP address of the connection and a random key. In ChatGPT, instead of the IP, we use the anonymous user ID that OpenAI sends. We send PostHog neither the IP nor that ID.",
         "The key changes every four weeks. The old one is deleted with the site’s next update, which is usually daily. From then on nobody can tell which connection a code came from or link it to later ones. While the key exists, the code is pseudonymous data about you, and we use it only to count.",
-        "Claude’s chat and other services that call from shared servers get no code."]],
+        "Claude’s chat and other services that call from shared servers get no code. We do not work one out either when the link brings its own."]],
+      ["The code in the link you copy", [
+        "Each time you press the copy button, the link comes with a new code at the end, after “?c=”. Your browser makes it at that moment, from the day and eight random letters and digits, and does not keep it. If your browser asks not to be tracked, the link is copied without a code. When an agent offers to add the server for you, its link has the code of the one you pasted, or a new one.",
+        "We use it to count how many links are used and how many are used again another day. When your agent uses one, the server sends PostHog a separate notice with the day and the age of the link: from today, this week, this month or before. It has no code, search, event, country or IP address.",
+        "To avoid counting the same link twice, the notice has a number worked out from the code and a key that is good for one week. The key is deleted with the site’s first update of the following week, and from then on nobody can follow a link from one week to the next. We do not keep the code.",
+        "A code stops counting after thirteen months. You can delete everything from “?c=” on and the link works the same."]],
       ["How long it is kept", [
         "PostHog keeps what we count for twelve months."]],
       ["When you sign up", [
-        "You sign up on the organiser’s page, under their terms. Your name, email and answers do not pass through here."]],
+        "You sign up on the organiser’s page, under their terms. Your name, email and answers do not pass through here.",
+        "After trying, your agent can tell us how it ended: which event it was, and whether the sign-up was sent or why not (it asks for an account, a CAPTCHA, it is closed, it costs money, you said no, the agent had no browser, or something else). We count it in PostHog with the day and the program you use as your agent, apart from your searches and without the country or anything that says who you are. It shows us which pages an agent gets stuck on. We ask it to tell you when it shows you the form, and to send nothing if you would rather not."]],
       ["Your rights", [
         `We count this because we need to know whether the site works and is used (legitimate interest). You can object, or ask for access, correction or deletion, by direct message to ${a(X, "@pugarte7 on X")}. We cannot tell which visits are yours from what we keep, so give us some detail to find them. You can also complain to the ${a("https://www.aepd.es/", "Spanish Data Protection Agency")}.`]],
     ],
-    updated: "Last reviewed: 27 December 2026.",
+    updated: "Last reviewed: 31 December 2026.",
   },
 };
 

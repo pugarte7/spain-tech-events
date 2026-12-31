@@ -6,7 +6,7 @@ import { execFile, execFileSync } from "node:child_process";
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { caller, connection, identity, opener, periodOf } from "../api/_callers.js";
+import { caller, connection, identity, opener, periodOf, weekOf } from "../api/_callers.js";
 import { carryOver } from "../scripts/caller-keys.mjs";
 
 const DAY = 86_400_000, monday = Date.parse("2026-12-28T09:00:00Z");
@@ -61,11 +61,14 @@ test("one person keeps one code for four weeks, in every client, and nothing sen
 
 test("a deploy keeps the keys in use, makes the missing ones and leaves out the past", () => {
   const first = carryOver({}, monday);
-  assert.deepEqual(Object.keys(first), ["2026-12-28", "2027-01-25"]);
+  assert.deepEqual(Object.keys(first), ["2026-12-28", "2027-01-25", "week-2026-12-28", "week-2027-01-04", "week-2027-01-11", "week-2027-01-18"]);
   for (const key of Object.values(first)) assert.match(key, /^[0-9a-f]{64}$/);
-  assert.deepEqual(carryOver(first, monday + 27 * DAY), first);
+  assert.deepEqual(carryOver(first, monday + 6 * DAY), first);
+  const next = carryOver(first, monday + 7 * DAY);
+  assert.deepEqual(Object.keys(next), ["2026-12-28", "2027-01-25", "week-2027-01-04", "week-2027-01-11", "week-2027-01-18", "week-2027-01-25"], "the key of a week ends with it");
+  assert.equal(next["week-2027-01-04"], first["week-2027-01-04"]);
   const later = carryOver(first, monday + 28 * DAY);
-  assert.deepEqual(Object.keys(later), ["2027-01-25", "2027-02-22"]);
+  assert.deepEqual(Object.keys(later).slice(0, 3), ["2027-01-25", "2027-02-22", "week-2027-01-25"]);
   assert.equal(later["2027-01-25"], first["2027-01-25"]);
 });
 
@@ -73,7 +76,7 @@ test("a deploy keeps the keys in use, makes the missing ones and leaves out the 
 test("deploying carries the keys from one package to the next, prints none and leaves none behind", (t) => {
   const root = mkdtempSync(join(tmpdir(), "ste-deploy-")), at = (...path) => join(root, ...path);
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  for (const path of ["api", "web/fonts", "web/calendar.js", "data/municipalities.json", "data/places.json", "ops/aws/handler.mjs", "package.json", "scripts"])
+  for (const path of ["api", "web/fonts", "web/calendar.js", "web/code.js", "data/municipalities.json", "data/places.json", "ops/aws/handler.mjs", "package.json", "scripts"])
     cpSync(path, at("repo", path), { recursive: true });
   for (const built of ["index.html", "app.js", "style.css", "api/v1/events.json", ".well-known/skills/index.json"]) {
     mkdirSync(at("repo/_site/public", built, ".."), { recursive: true });
@@ -94,7 +97,7 @@ esac
   execFileSync("zip", ["-qj", at("live.zip"), at("repo/package.json")]);
   let log = deploy();
   const made = inUse();
-  assert.deepEqual(Object.keys(made), [periodOf(Date.now()), periodOf(Date.now(), 1)]);
+  assert.deepEqual(Object.keys(made).slice(0, 3), [periodOf(Date.now()), periodOf(Date.now(), 1), `week-${weekOf(Date.now())}`]);
   log += deploy();
   assert.deepEqual(inUse(), made);
   for (const key of Object.values(made)) assert.ok(!log.includes(key));
