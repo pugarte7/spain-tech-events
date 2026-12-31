@@ -161,6 +161,8 @@ leaves the viewport or the tab is hidden.
 The [FAQ](https://spaintechevents.com/#faq) also works without JavaScript.
 Hosted builds show the GitHub star count from ten stars onwards. Visible tabs
 refresh it through the cached `/api/stars` endpoint.
+The READMEs follow the same rule: their star badge is a static icon until the repo has ten
+stars, then it becomes the `github/stars` badge from shields.io.
 
 `.github/workflows/daily.yml` crawls every morning and commits `data/events.json`. The same
 workflow publishes that index and each push to `main` to AWS (`ops/aws`): the file at

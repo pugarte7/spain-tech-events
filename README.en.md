@@ -1,8 +1,17 @@
+<p align="right"><b>useful? <a href="https://github.com/pugarte7/spain-tech-events">give it a star</a></b> &nbsp;<a href="https://github.com/pugarte7/spain-tech-events"><picture><source media="(max-width: 767px)" srcset="docs/img/star-up.svg"><img alt="star with an arrow pointing up" height="36" src="docs/img/star-corner.svg"></picture></a><br><sub>the ☆ button, top right of the repo, next to fork.</sub></p>
+
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/header-ste-dark.png"><img alt="spain tech events" width="100%" src="docs/img/header-ste-light.png"></picture></p>
 
 <p align="center">find tech events in spain and sign up with your agent.</p>
 
 <p align="center"><a href="https://spaintechevents.com/en/">spaintechevents.com</a> &nbsp;·&nbsp; <a href="./README.md">es</a> / <b>en</b></p>
+
+<p align="center">
+  <a href="https://github.com/pugarte7/spain-tech-events"><img alt="github stars" src="https://img.shields.io/badge/stars-%E2%98%85-ffd862?style=flat-square&amp;labelColor=1a1a2e&amp;logo=github"></a>
+  <a href="https://github.com/pugarte7/spain-tech-events/commits/main"><img alt="number of commits" src="https://img.shields.io/github/commit-activity/t/pugarte7/spain-tech-events?style=flat-square&amp;labelColor=1a1a2e&amp;label=commits&amp;color=fa4025"></a>
+  <a href="https://github.com/pugarte7/spain-tech-events/commits/main"><img alt="last commit" src="https://img.shields.io/github/last-commit/pugarte7/spain-tech-events?style=flat-square&amp;labelColor=1a1a2e&amp;color=fa4025"></a>
+  <a href="https://github.com/pugarte7/spain-tech-events/actions/workflows/daily.yml?query=event%3Apush"><img alt="test status" src="https://img.shields.io/github/actions/workflow/status/pugarte7/spain-tech-events/daily.yml?style=flat-square&amp;labelColor=1a1a2e&amp;branch=main&amp;event=push&amp;label=tests"></a>
+</p>
 
 ## connect
 
