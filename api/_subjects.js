@@ -119,9 +119,9 @@ const NOT_TECH = new RegExp("\\b(" + [
 // Games that need no computer, and music to dance to ("Latin Tech" is a style): a hacklab
 // that hosts them does not make them tech, a title that names a technology does.
 const PLAY = /\b(?:reggaeton|perreo|latin tech|(?:latin|afro|deep) house|game nights?|(?:noches?|tardes?|nits?|torneos?) de (?:juegos|jocs)|(?:juegos?|jocs?) de (?:mesa|taula|rol|cartas)|board ?games?|billar|futbolin|ajedrez|escacs|chess)\b/;
-// Read one by one, because their words do not tell: beers for people who like outer space,
-// an evening to create anything, a tour that does not say what it is.
-const READ = /\bspace friends\b|^\[crea\]|\bhuma world tour\b/;
+// Read one by one, because their words do not tell: beers for people who like outer space or for
+// the self-employed, an evening to create anything, a tour that does not say what it is.
+const READ = /\bspace friends\b|\bbeer & business networking\b|^\[crea\]|\bhuma world tour\b/;
 /** A title that is never a tech event, whoever hosts it. */
 export const offTopic = (title) => NOT_TECH.test(norm(title)) || READ.test(norm(title)) || (PLAY.test(norm(title)) && !sure(topicsOf(title)) && !namesTech(title));
 
