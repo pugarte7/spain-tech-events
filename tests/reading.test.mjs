@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { AGENT, client } from "../lib/http.mjs";
+import { offTopic } from "../lib/classify.mjs";
 import { LOOKED_AT, UNREAD, closedHosts, remember } from "../lib/refusals.mjs";
 import { OFF, SITES, sourcesOff, switchedOff } from "../api/_reading.js";
 import { eventRegistration, findEvents } from "../api/mcp.js";
@@ -149,8 +150,8 @@ test("on a day when every site refuses, the published index loses nothing that i
   const now = new Date(Date.parse(published.generated_at) + 86_400_000), today = now.toISOString().slice(0, 10);
   const http = client({ interval: 0, tries: 1, fetchImpl: async () => status(403) });
   const index = await build({ previous: published, now, http });
-  // What a source has just learnt to leave out goes, and two listings that turn out to be one keep both identifiers.
-  const ahead = published.events.filter((e) => (e.end ?? e.start).slice(0, 10) >= today && SOURCES[e.via ?? e.source]?.keepsEvent?.(e) !== false);
+  // What the rules have just learnt to leave out goes, and two listings that turn out to be one keep both identifiers.
+  const ahead = published.events.filter((e) => (e.end ?? e.start).slice(0, 10) >= today && SOURCES[e.via ?? e.source]?.keepsEvent?.(e) !== false && !offTopic(e.title));
   const kept = new Set(index.events.flatMap((e) => [e.id, ...(e.also_ids ?? [])]));
   assert.deepEqual(ahead.map((e) => e.id).filter((id) => !kept.has(id)), []);
   // A group outside the directory leaves with its last event.

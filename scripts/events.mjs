@@ -638,7 +638,7 @@ async function readSource(name, source, http, now, today, previous, all) {
     // turn is not today: their pages say whether they are still on, and their days of grace start again.
     const recovered = previous?.sources?.[name]?.stale === true;
     const absent = source.complete && !diagnostics.warning && !diagnostics.invalid ? []
-      : prior.filter((e) => !got.has(e.id) && !got.has(occurrence(e)) && (recovered || e.last_seen >= since || silent(e)) && !offTopic(e.title));
+      : prior.filter((e) => !got.has(e.id) && !got.has(occurrence(e)) && (recovered || e.last_seen >= since || silent(e)));
     const pages = await Promise.all(absent.map((e) => pageOf(http, e)));
     const kept = absent.flatMap((e, i) => pages[i] === "gone" ? [] : [recovered && pages[i] === "seen" ? { ...e, last_seen: today } : e]);
     const report = { read: records.length, events: events.length, ...diagnostics, ...(kept.length ? { kept: kept.length } : {}) };
@@ -659,7 +659,7 @@ export async function build({ only = null, keepOthers = false, readPages = false
   // What came from a site that is no longer read leaves with it, unless it is
   // an open list that announces it. "conference-sites" reads the sites itself.
   const read = (e) => { const { host } = new URL(e.url); return (DIRECTORIES.has(e.source) && e.source !== "conference-sites") || (!UNREAD.has(host) && !switchedOff(host)); };
-  const previousEvents = (previous?.events ?? []).filter((e) => upcoming(e, today) && read(e) && !isCourse(e)).map((e) => ({ ...e, description: withoutContacts(e.description) }));
+  const previousEvents = (previous?.events ?? []).filter((e) => upcoming(e, today) && read(e) && !isCourse(e) && !offTopic(e.title)).map((e) => ({ ...e, description: withoutContacts(e.description) }));
   let retained = previousEvents;
   if (previous?.version < 3) {
     // v2 missed locations[] in the directory. Re-read unlocated conferences

@@ -116,11 +116,14 @@ const NOT_TECH = new RegExp("\\b(" + [
   // Office software, other trades and thought
   "hojas? de calculo", "seguridad y expediente de producto", "materials? sciences? and engineering", "kids", "ninos", "ninas", "philosophy", "filosofia", "emotional intelligence", "renta (?:cripto|20\\d\\d)", "declaracion de la renta",
 ].join("|") + ")\\b");
-// Games that need no computer: a hacklab that hosts them does not make them tech,
-// a title that names a technology does.
-const PLAY = /\b(?:game nights?|(?:noches?|tardes?|nits?|torneos?) de (?:juegos|jocs)|(?:juegos?|jocs?) de (?:mesa|taula|rol|cartas)|board ?games?|billar|futbolin|ajedrez|escacs|chess)\b/;
+// Games that need no computer, and music to dance to ("Latin Tech" is a style): a hacklab
+// that hosts them does not make them tech, a title that names a technology does.
+const PLAY = /\b(?:reggaeton|perreo|latin tech|(?:latin|afro|deep) house|game nights?|(?:noches?|tardes?|nits?|torneos?) de (?:juegos|jocs)|(?:juegos?|jocs?) de (?:mesa|taula|rol|cartas)|board ?games?|billar|futbolin|ajedrez|escacs|chess)\b/;
+// Read one by one, because their words do not tell: beers for people who like outer space,
+// an evening to create anything, a tour that does not say what it is.
+const READ = /\bspace friends\b|^\[crea\]|\bhuma world tour\b/;
 /** A title that is never a tech event, whoever hosts it. */
-export const offTopic = (title) => NOT_TECH.test(norm(title)) || (PLAY.test(norm(title)) && !sure(topicsOf(title)) && !namesTech(title));
+export const offTopic = (title) => NOT_TECH.test(norm(title)) || READ.test(norm(title)) || (PLAY.test(norm(title)) && !sure(topicsOf(title)) && !namesTech(title));
 
 const TEDX = /\btedx[a-z0-9]*\b|\bted x\b/;
 const HACKATHON = /hackath?on|hackaton|\bhack ?(day|night|week|fest|edition)|datathon|ideathon|vibeathon|buildathon|game ?jam|\bmalagajam\b|\bctf\b|\bhack(upc|udc|eps|asturias|uc3m|on|bcn)\b/;
