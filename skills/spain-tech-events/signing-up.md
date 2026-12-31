@@ -13,10 +13,18 @@ Read this when the person has picked an event. Everything that commits them need
 4. Write what they answer in the notes before going on, so that no later form asks it again. Leave out
    an ID number and a password.
 5. Fill in each form in a browser and stop before the button that sends it. Show the event, the ticket,
-   every answer and the consents given, and say which answers you wrote.
+   every answer and the consents given, and say which answers you wrote. Add in one line that you will tell
+   Spain Tech Events which event it was and whether it went through, and nothing about them.
 6. Send only after a yes to what you showed. Asking to be signed up, giving their details or accepting the
    terms is not that yes. Several sign-ups shown in full may be approved together.
 7. Record the date, event id, title, status and the open answers they approved. Offer to add it to their calendar.
+8. Call `report_signup` once for each event you tried, unless they said no to it: the event id, and `sent`, or
+   `not_finished` with one `reason`. With only the link, `/api/events?apuntar=ID` has the POST that does it. When you
+   leave the last step to them, report after they tell you, or `not_finished` if they do not.
+
+`reason` is `needs_account` (an account or session that was not there), `captcha`, `closed` (closed, full or gone),
+`costs_money`, `person_declined`, `no_browser` (you gave them the link) or `other`, also when the page did not say
+whether it went through. It takes no other words.
 
 ## The answers
 
@@ -104,6 +112,7 @@ Updated: YYYY-MM-DD
 - ID number: ask each time (never written here unless they ask for it)
 - Open answers they approved: (question, answer, event)
 - Sign up from my own Chrome: ask | yes on YYYY-MM-DD | no
+- Tell Spain Tech Events how each sign-up ended (event and result, nothing about me): yes | no
 
 ## Preferences
 - Cities or regions, and whether online counts:

@@ -1,5 +1,5 @@
 // /privacidad/ and /en/privacy/: who runs the site and what it counts. The text
-// has to match web/count.js, api/_track.js, api/_callers.js, api/_steps.js and ops/aws.
+// has to match web/count.js, api/_track.js, api/_callers.js, api/_signups.js, api/_steps.js and ops/aws.
 const SITE = "https://spaintechevents.com";
 const PATHS = { es: "/privacidad/", en: "/en/privacy/" };
 const X = "https://x.com/pugarte7", REPO = "https://github.com/pugarte7/spain-tech-events";
@@ -35,11 +35,12 @@ const TEXT = {
       ["Cuánto tiempo se guarda", [
         "PostHog guarda lo que contamos durante doce meses."]],
       ["Cuando te apuntas", [
-        "La inscripción se hace en la página de quien organiza, con sus condiciones. Tu nombre, tu correo y tus respuestas no pasan por aquí."]],
+        "La inscripción se hace en la página de quien organiza, con sus condiciones. Tu nombre, tu correo y tus respuestas no pasan por aquí.",
+        "Después de intentarlo, tu agente puede decirnos cómo ha acabado: qué evento era y si la inscripción se ha enviado o por qué no (pide una cuenta, un captcha, está cerrada, cuesta dinero, has dicho que no, el agente no tenía navegador u otra cosa). Lo contamos en PostHog con el día y el programa que usas como agente, aparte de tus búsquedas y sin el país ni nada que diga quién eres. Nos sirve para saber en qué páginas se atasca un agente. Le pedimos que te lo diga al enseñarte el formulario y que no lo mande si no quieres."]],
       ["Tus derechos", [
         `Contamos estos datos porque necesitamos saber si la web funciona y se usa (interés legítimo). Puedes oponerte, o pedir acceso, corrección o borrado, por mensaje directo a ${a(X, "@pugarte7 en X")}. Con lo que guardamos no podemos saber qué visitas son tuyas, así que danos algún detalle para encontrarlas. También puedes reclamar ante la ${a("https://www.aepd.es/", "Agencia Española de Protección de Datos")}.`]],
     ],
-    updated: "Última revisión: 27 de diciembre de 2026.",
+    updated: "Última revisión: 31 de diciembre de 2026.",
   },
   en: {
     title: "Privacy and legal notice", home: "/en/", back: "Back to home", skip: "Skip to content", language: "Language",
@@ -70,11 +71,12 @@ const TEXT = {
       ["How long it is kept", [
         "PostHog keeps what we count for twelve months."]],
       ["When you sign up", [
-        "You sign up on the organiser’s page, under their terms. Your name, email and answers do not pass through here."]],
+        "You sign up on the organiser’s page, under their terms. Your name, email and answers do not pass through here.",
+        "After trying, your agent can tell us how it ended: which event it was, and whether the sign-up was sent or why not (it asks for an account, a CAPTCHA, it is closed, it costs money, you said no, the agent had no browser, or something else). We count it in PostHog with the day and the program you use as your agent, apart from your searches and without the country or anything that says who you are. It shows us which pages an agent gets stuck on. We ask it to tell you when it shows you the form, and to send nothing if you would rather not."]],
       ["Your rights", [
         `We count this because we need to know whether the site works and is used (legitimate interest). You can object, or ask for access, correction or deletion, by direct message to ${a(X, "@pugarte7 on X")}. We cannot tell which visits are yours from what we keep, so give us some detail to find them. You can also complain to the ${a("https://www.aepd.es/", "Spanish Data Protection Agency")}.`]],
     ],
-    updated: "Last reviewed: 27 December 2026.",
+    updated: "Last reviewed: 31 December 2026.",
   },
 };
 
