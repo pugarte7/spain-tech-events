@@ -201,7 +201,8 @@ ${metadata(page, subject + " " + place, intro.text, language)}
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/agenda.css">
 <script src="/count.js" defer></script>
-<script src="/agenda.js" defer></script>
+<link rel="modulepreload" href="/code.js">
+<script type="module" src="/agenda.js"></script>
 </head>
 <body id="top">
 <a class="skip" href="#dates">${t("Saltar a los eventos", "Skip to events")}</a>

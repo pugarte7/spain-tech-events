@@ -1,4 +1,5 @@
 // The landing page never downloads the index. Only shared listings call MCP.
+import { ownAddress } from "./code.js";
 const $ = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
 const en = document.documentElement.lang === "en" || query.get("lang") === "en";
@@ -89,7 +90,7 @@ function setupCopy() {
     message.classList.add("sr");
     message.textContent = "";
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(ownAddress(url));
       if (current !== attempt) return;
       address.classList.add("compact");
       copy.setAttribute("data-ok", "");
