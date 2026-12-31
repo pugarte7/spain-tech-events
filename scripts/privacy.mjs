@@ -11,7 +11,7 @@ const TEXT = {
     description: "Quién está detrás de Spain Tech Events, qué se cuenta cuando usas la web o el agente y cómo pedir que se corrija un evento.",
     sections: [
       ["Quién está detrás", [
-        `Spain Tech Events es un proyecto personal, gratuito y de código abierto de Pablo Ugarte. Puedes escribir a ${a(X, "@pugarte7 en X")} o abrir una ${a(REPO + "/issues", "incidencia en GitHub")}. Las incidencias son públicas. Para consultas sobre datos personales, envía un mensaje directo por X.`]],
+        `Spain Tech Events es un proyecto personal y gratuito de Pablo Ugarte, con el código publicado en GitHub. Puedes escribir a ${a(X, "@pugarte7 en X")} o abrir una ${a(REPO + "/issues", "incidencia en GitHub")}. Las incidencias son públicas. Para consultas sobre datos personales, envía un mensaje directo por X.`]],
       ["Los eventos", [
         `Salen de calendarios públicos y de las páginas de quienes los organizan. De cada uno publicamos sus datos (título, fecha, lugar, precio, organizador), su descripción si la tiene y el enlace a la página original. Consulta ${a(REPO + "/blob/main/docs/sources.md", "las fuentes")} y ${a("/notices.txt", "sus licencias")}.`,
         "No organizamos los eventos ni tenemos relación con quienes los organizan. Los datos pueden cambiar o tener errores, así que compruébalos en la página original antes de ir.",
@@ -46,7 +46,7 @@ const TEXT = {
     description: "Who runs Spain Tech Events, what is counted when you use the site or the agent, and how to have an event corrected.",
     sections: [
       ["Who runs this", [
-        `Spain Tech Events is a free, open source, personal project by Pablo Ugarte. Contact ${a(X, "@pugarte7 on X")} or open an ${a(REPO + "/issues", "issue on GitHub")}. Issues are public. For personal data requests, send a direct message on X.`]],
+        `Spain Tech Events is a free, personal project by Pablo Ugarte, with its code published on GitHub. Contact ${a(X, "@pugarte7 on X")} or open an ${a(REPO + "/issues", "issue on GitHub")}. Issues are public. For personal data requests, send a direct message on X.`]],
       ["The events", [
         `They come from public calendars and organisers’ websites. For each one we publish its details (title, date, place, price, organiser), its description if it has one, and the link to the original page. See ${a(REPO + "/blob/main/docs/sources.md", "the sources")} and ${a("/notices.txt", "their licences")}.`,
         "We do not run the events and are not connected to their organisers. Details can change or be wrong, so check the original page before you go.",

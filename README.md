@@ -11,6 +11,7 @@
   <a href="https://github.com/pugarte7/spain-tech-events/commits/main"><img alt="número de commits" src="https://img.shields.io/github/commit-activity/t/pugarte7/spain-tech-events?style=flat-square&amp;labelColor=1a1a2e&amp;label=commits&amp;color=fa4025"></a>
   <a href="https://github.com/pugarte7/spain-tech-events/commits/main"><img alt="último commit" src="https://img.shields.io/github/last-commit/pugarte7/spain-tech-events?style=flat-square&amp;labelColor=1a1a2e&amp;color=fa4025"></a>
   <a href="https://github.com/pugarte7/spain-tech-events/actions/workflows/daily.yml?query=event%3Apush"><img alt="estado de los tests" src="https://img.shields.io/github/actions/workflow/status/pugarte7/spain-tech-events/daily.yml?style=flat-square&amp;labelColor=1a1a2e&amp;branch=main&amp;event=push&amp;label=tests"></a>
+  <a href="LICENSE"><img alt="licencia no comercial" src="https://img.shields.io/badge/licencia-no%20comercial-ffd862?style=flat-square&amp;labelColor=1a1a2e"></a>
 </p>
 
 ## conéctalo
@@ -73,6 +74,10 @@ si te sirve, dale una estrella al repo para que lo encuentre más gente.
 
 si falta un evento o hay un dato mal, [abre un issue](https://github.com/pugarte7/spain-tech-events/issues) con su enlace.
 
-## licencias de los datos
+si envías código, lo haces con [licencia MIT](https://spdx.org/licenses/MIT.html), para que pablo pueda usarlo como quiera, también para ganar dinero.
 
-sarao, hackbarna digest, eventos.wiki y techconf.es publican con licencia CC BY 4.0, y developers.events con CC BY-NC 4.0. el resto de avisos está en [NOTICES.md](data/NOTICES.md).
+## licencia
+
+el código es gratis para usos no comerciales, con la licencia [PolyForm Noncommercial 1.0.0](LICENSE). para un uso comercial, escribe a pablo en x ([@pugarte7](https://x.com/pugarte7)) o en [un issue](https://github.com/pugarte7/spain-tech-events/issues).
+
+los datos van aparte: cada fuente conserva su licencia. sarao, hackbarna digest, eventos.wiki y techconf.es publican con licencia CC BY 4.0, y developers.events con CC BY-NC 4.0. el resto de avisos está en [NOTICES.md](data/NOTICES.md).
