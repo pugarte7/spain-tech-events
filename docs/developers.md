@@ -306,8 +306,17 @@ Setting `POSTHOG_PROJECT_TOKEN` on the function enables analytics for MCP handsh
 lists and tool calls. The events include filters and event ids. The local preview
 disables analytics.
 
-People are counted with a code that lasts four weeks (`api/_callers.js`), never with an
-address. `docs/mcp-users.sql` is the PostHog query that counts them.
+People who come without a code are counted with a digest that lasts four weeks (`api/_callers.js`), never with an
+address. `docs/mcp-users.sql` is the PostHog query that counts everybody.
+
+The link that the site copies ends in a code of its own, `/mcp?c=…` (`web/code.js`): three characters for the
+day it was made and eight at random, new with each press. The code is never kept or sent. `api/_installs.js`
+sends one `mcp_install_day` a day for each link in use, with its age in four steps and a digest under a key
+that lasts a week, so that a link can be counted once a day and once a week and not followed from one week to
+the next. A call with a code carries no code of the address. A code older than thirteen months stops counting.
+An offer to add the server goes on with the code the agent came with, or a new one. Addresses that are written
+down, here and in the directories, have none, and nothing else changes with or without it.
+`docs/mcp-installs.sql` counts the links.
 
 A report of a sign-up is an event apart, `signup_reported`: event id, site, result, reason and the agent's
 program, dated with the day and with no session, country or code. A report that was not accepted sends

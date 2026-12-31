@@ -1,3 +1,5 @@
+import { ownAddress } from "./code.js";
+
 document.querySelector(".programme")?.addEventListener("click", (event) => {
   const id = event.target.closest("a.event")?.closest("li").id.slice(2);
   if (id) window.posthog?.capture?.("event_opened", { event_id: id });
@@ -15,7 +17,7 @@ if (navigator.clipboard?.writeText) {
     if (event.ctrlKey || event.shiftKey || event.metaKey || event.altKey) return;
     event.preventDefault();
     try {
-      await navigator.clipboard.writeText(agent.dataset.mcp);
+      await navigator.clipboard.writeText(ownAddress(agent.dataset.mcp));
       window.posthog?.capture?.("link_copied");
       label.textContent = es ? "Enlace copiado" : "Link copied";
       clearTimeout(timer);

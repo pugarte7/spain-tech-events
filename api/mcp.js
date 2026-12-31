@@ -33,6 +33,7 @@ import { DRAWN_MAX } from "./_drawn.js";
 import { PER_DECK, shortDeck } from "./_short.js";
 import { AGENTS, addServer, agentOf } from "./_add.js";
 import { caller, opener } from "./_callers.js";
+import { codeIn, goingOn, installDay } from "./_installs.js";
 import { AFTER_SIGNUP, REPORTS, REPORT_SIGNUP, SIGNUP_TOOL, platformOf, reported } from "./_signups.js";
 import { UI, batchUrl, byHand, claudeChat, cardsLink, fileUrl, langOf, missedPlace, showText, showsCards, textMessage } from "./_show.js";
 import { CFP_FILTERS, EVENT_DEFAULT, EVENT_ID, EVENT_MAX, FULL_EVENT_MAX, GROUP_FORMATS, SITE, QueryError, blank, clock, eventDetails,
@@ -407,8 +408,8 @@ function present(index, found, args, meta, env) {
   if (!env.bare) return { out: { show_as: AS_LINKS, cards_url: link.url, cards_file: fileUrl(link.url), message: text, ...found }, facts: cardFacts(events, given) };
   // Nothing to ask before there are events, on the pages that follow, or to a client that says it is one in each call.
   const agent = env.agent ?? agentOf(env.headers?.["user-agent"]), asks = !near && !found.offset && agent !== "none" && !meta[META + "clientInfo"];
-  const { offer, add_server } = asks ? addServer(origin, agent) : {};
-  const how = { show_as: showText({ shown: Math.min(deck.length, PER_DECK), total, url: link.url, lang, offer }) }, urls = { cards_url: link.url, cards_file: fileUrl(link.url) };
+  const { offer, add_server } = asks ? addServer(origin, agent, env.code) : {};
+  const how = { show_as: showText({ shown: Math.min(deck.length, PER_DECK), total, url: link.url, lang, offer, code: env.code }) }, urls = { cards_url: link.url, cards_file: fileUrl(link.url) };
   // An agent at a shell reads both, one after the other, or digs in one of them with a script. The long parts go once: Claude
   // Code hides an answer of more than 30,000 characters.
   return { out: { ...how, cards_html: shortDeck(deck, { total, all: link.url, lang, cfp: norm(args.cfp) === "open" }), ...urls, message: text, ...(asks && { add_server }), ...found }, facts: null,
@@ -700,20 +701,24 @@ const wantsStream = (headers) => {
     ["mcp-session-id", "mcp-protocol-version", "last-event-id"].some((name) => headers.has(name));
 };
 
+/** The event of a copied link that an agent has used (api/_installs.js), if there is one to send. */
+export const inUse = (link, headers) => [installDay(link, { server: SERVER.name, internal: internalRequest(headers) })].filter(Boolean);
+
 // Something a person or an agent did by opening an address, not by calling a tool.
-export async function countOpened(name, request, about = {}) {
+export async function countOpened(name, request, about = {}, more = []) {
   const headers = Object.fromEntries(request.headers);
   try {
     await capture([event(name, { ...origin(headers), internal: internalRequest(headers),
-      $mcp_server_name: SERVER.name, $mcp_client_user_agent: cut(headers["user-agent"]), ...about })]);
+      $mcp_server_name: SERVER.name, $mcp_client_user_agent: cut(headers["user-agent"]), ...about }), ...more]);
   } catch (e) { console.error(e); }
 }
 
 async function opened(request, url) {
-  await countOpened("link_opened", request, opener(Object.fromEntries(request.headers)));
+  const headers = Object.fromEntries(request.headers), link = codeIn(url.searchParams), who = opener(headers, { link });
+  await countOpened("link_opened", request, who, who.ste_via ? inUse(link, headers) : []);
   // The next events are worth a moment, not a wait: without them the page still tells how to search.
   const index = await Promise.race([load(url), new Promise((done) => { setTimeout(done, 2000).unref?.(); })]).catch(() => null);
-  return guidePage(url.origin, index ? findEvents(index, { limit: "6" }).events : [], claudeChat(request.headers.get("user-agent")));
+  return guidePage(url.origin, index ? findEvents(index, { limit: "6" }).events : [], claudeChat(headers["user-agent"]), goingOn(link));
 }
 
 export default {
@@ -732,15 +737,17 @@ export default {
     const started = Date.now();
     try {
       const headers = Object.fromEntries(request.headers);
-      const session = sessionOf(headers, msg), bare = !directory && byHand(headers, session.id);
+      const session = sessionOf(headers, msg), bare = !directory && byHand(headers, session.id), link = directory ? null : codeIn(url.searchParams);
       let index;
       const env = { getIndex: () => (index ??= load(url)), forms: false, origin: url.origin, cards: session.cards, headers, agent: session.agent,
-        bare, reports: !directory };
+        bare, reports: !directory, code: goingOn(link) };
       const [status, body] = await reply(null, headers, msg, env);
       let events = [];
       try {
         events = analytics(headers, msg, body, started, session.id,
-          { ...caller(bare ? "link" : "connector", headers, msg), ste_address: directory ? "directory" : "mcp" }, env);
+          { ...caller(bare ? "link" : "connector", headers, msg, { link }), ste_address: directory ? "directory" : "mcp" }, env);
+        // Only a search or a question is a use: a client connects and lists the tools each time it starts, and a report goes apart.
+        if (events.some((e) => e.event === "$mcp_tool_call")) events.push(...inUse(link, headers));
       } catch (e) { console.error(e); }
       await capture(events);
       return json(body, status, session.minted && status === 200 ? { "Mcp-Session-Id": session.header } : {});

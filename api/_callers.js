@@ -9,20 +9,23 @@ import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { isIP } from "node:net";
 
-const DAY = 86_400_000, WEEKS_4 = 28;
+export const DAY = 86_400_000;
+const WEEKS_4 = 28;
 // A Monday. Periods start on Mondays in Spain, so a week is never split in two.
-const FIRST = Date.UTC(2026, 11, 28) / DAY;
+export const FIRST = Date.UTC(2026, 11, 28) / DAY;
 const madrid = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" });
 
+/** Days since 1970, by Spain's clock. */
+export const dayOf = (now) => Date.parse(madrid.format(now)) / DAY;
+const monday = (now, ahead, days) => new Date((FIRST + (Math.floor((dayOf(now) - FIRST) / days) + ahead) * days) * DAY).toISOString().slice(0, 10);
 /** The Monday the four weeks of `now` started on, `ahead` periods later. */
-export function periodOf(now, ahead = 0) {
-  const today = Date.parse(madrid.format(now)) / DAY;
-  return new Date((FIRST + (Math.floor((today - FIRST) / WEEKS_4) + ahead) * WEEKS_4) * DAY).toISOString().slice(0, 10);
-}
+export const periodOf = (now, ahead = 0) => monday(now, ahead, WEEKS_4);
+/** The Monday of the week of `now`, `ahead` weeks later. */
+export const weekOf = (now, ahead = 0) => monday(now, ahead, 7);
 
 export const KEYS_FILE = "caller-keys.json";
 // None outside production: calls then go uncounted, never with an address.
-let KEYS = {};
+export let KEYS = {};
 try { KEYS = JSON.parse(readFileSync(new URL(`../${KEYS_FILE}`, import.meta.url), "utf8")); }
 catch (e) { if (process.env.STE_ENV === "production") console.error("caller keys unavailable:", e?.code ?? "unreadable"); }
 
@@ -60,8 +63,10 @@ export function identity(headers, msg) {
   return { by: "address", id };
 }
 
-/** What an event says of who is behind it: `via` the "connector" or only the "link", how they are told apart, and the code. */
-export function caller(via, headers, msg, { now = Date.now(), keys = KEYS } = {}) {
+/** What an event says of who is behind it: `via` the "connector" or only the "link", how they are told apart, and the code.
+ * A `link` with a code of its own is counted apart (api/_installs.js), and then nothing here tells one caller from another. */
+export function caller(via, headers, msg, { now = Date.now(), keys = KEYS, link } = {}) {
+  if (link) return { ste_via: via, ste_caller_by: "install" };
   const { by, id } = identity(headers, msg), key = id && keys[periodOf(now)];
   return { ste_via: via, ste_caller_by: by,
     ...(key && { ste_caller: createHmac("sha256", key).update(`${by}\n${id}`).digest("hex").slice(0, 16) }) };

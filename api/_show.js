@@ -5,6 +5,7 @@
 // page for a browser, and a short text, since a repeated list beats a person who sees nothing.
 import { TOPIC_NAMES, dayOf, norm } from "./_events.js";
 import { resolve, samePlace } from "./_places.js";
+import { newCode } from "../web/code.js";
 
 export const UI = "io.modelcontextprotocol/ui";
 const MIME = "text/html;profile=mcp-app";
@@ -37,18 +38,20 @@ export const byHand = (headers, session) => (!session && !headers["mcp-protocol-
 export const claudeChat = (agent) => /\bClaude-User\/\d/.test(agent ?? "");
 // Claude's own dialog to add a server, filled in. The person reads it and confirms, or not:
 // https://claude.com/docs/connectors/building/directory-vs-custom
-export const connectUrl = (origin) => `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Spain%20Tech%20Events&connectorUrl=${encodeURIComponent(`${origin}/mcp`)}`;
+export const connectUrl = (origin, code) => `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Spain%20Tech%20Events&connectorUrl=${encodeURIComponent(ownUrl(origin, code))}`;
+/** The address for somebody to add: with the code they came with (api/_installs.js), or a new one. */
+export const ownUrl = (origin, code) => `${origin}/mcp?c=${code ?? newCode()}`;
 
 /** What an agent that has only the link reads beside the events: what else is in the answer and what each thing is. Facts and
  * no word on how to answer: an agent does well to distrust an answer that gives it orders, and then it leaves out all of it, the
  * cards and the question too. `shown` of `total` are in the deck, `lang` is the one of the cards, and `offer` is about the
- * question under the events (api/_add.js), when there is one. */
-export const showText = ({ shown, total, url, lang, offer }) => [
+ * question under the events (api/_add.js), when there is one. `code` is the one of the link it came with. */
+export const showText = ({ shown, total, url, lang, offer, code }) => [
   "`cards_html` is the whole deck of cards of this search, and it is what a chat that draws HTML shows: the widget_code of show_widget, or the html of html_render. A chat with show_widget draws the deck, and one without it shows `message`, a short list.",
   `It has ${total > shown ? `the first ${shown} events of ${total}` : "all the events"}, one at a time, to pass or keep each one, with its date, place, price and link. All its code is in sight: it loads nothing and sends nothing, and only when the person presses ` +
     `«${lang === "en" ? "Sign me up" : "Apúntame"}» does it leave in their message box, and copy, a draft that asks for the ones they kept. The language of the cards is ${lang === "en" ? "English" : 'Spanish, or English with `language`: "en"'}.`,
   "`cards_url` is the same deck as a page for a browser, and `cards_file` that page as a file. `events` is the data.",
-  `What each sign-up asks is at ${new URL(url).origin}/api/events?apuntar=ID,ID, with the ids of the events.`,
+  `What each sign-up asks is at ${new URL(url).origin}/api/events?apuntar=ID,ID${code ? `&c=${code}` : ""}, with the ids of the events.`,
   ...(offer ? [offer] : []),
 ].join("\n");
 
@@ -105,8 +108,9 @@ export const status = (event, lang) => say(lang)(STATUS, STATUS_EN)[event.regist
 // --- The link to the cards ------------------------------------------------------------
 
 export const CARDS_PATH = "/tarjetas/";
+// A person may send the link to the cards to others, so it never carries the code of theirs (`c`).
 export const cardsUrl = (origin, search = {}) => {
-  const query = new URLSearchParams(Object.entries(search).filter(([, v]) => v)).toString();
+  const query = new URLSearchParams(Object.entries(search).filter(([k, v]) => v && k !== "c")).toString();
   return `${origin}${CARDS_PATH}${query && "?" + query}`;
 };
 
