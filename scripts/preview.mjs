@@ -18,7 +18,7 @@ const server = createServer(async (req, res) => {
   try {
     const origin = "http://127.0.0.1:" + server.address().port;
     const { pathname, search } = new URL(req.url, origin);
-    const answer = { "/mcp": mcp, "/mcp/": mcp, "/api/events": events, "/api/stars": stars }[pathname];
+    const answer = { "/mcp": mcp, "/mcp/": mcp, "/api/mcp": mcp, "/api/events": events, "/api/stars": stars }[pathname];
     if (answer) {
       const request = new Request(origin + pathname + search, {
         method: req.method, headers: req.headers,

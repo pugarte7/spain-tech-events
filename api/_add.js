@@ -92,7 +92,7 @@ export function afterYes(origin, agent, lang) {
 export function addServer(origin, agent) {
   const { rules, rows } = afterYes(origin, agent, "en");
   const what = agent === "instinct" ? "With Spain Tech Events in the agent's memory, the person asks for events next time without it. That is optional and free."
-    : "With the server in the agent, the person asks for events in any conversation without it. That is optional, free, reads only and takes no key.";
+    : "With the server in the agent, the person asks for events in any conversation without it. That is optional, free and takes no key. Its tools only read, except one that says how a sign-up ended, with nothing about the person.";
   return { offer: `This search needed the link. ${what} Only they can say whether they want it, so it is a question for them, after the events. \`add_server\` has how the agent does it, by itself, after a yes.`,
     add_server: [rules, ...rows].filter(Boolean).join("\n") };
 }

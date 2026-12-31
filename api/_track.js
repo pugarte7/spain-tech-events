@@ -64,6 +64,13 @@ export const event = (name, properties, distinctId = uuidv7()) => ({
   properties: Object.fromEntries(Object.entries(properties).filter(([, v]) => v !== undefined)),
 });
 
+const madrid = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" });
+/** An event that says the day in Spain and not the hour, so that it cannot be put beside the call it came with. */
+export const onTheDay = (name, properties, now = Date.now()) => ({
+  ...event(name, { $process_person_profile: false, $geoip_disable: true, ...properties }, crypto.randomUUID()),
+  timestamp: `${madrid.format(now)}T00:00:00.000Z`,
+});
+
 // Sends the events and never throws: counting must not change what a caller gets.
 export async function capture(events) {
   if (!ON || !events.length) return;

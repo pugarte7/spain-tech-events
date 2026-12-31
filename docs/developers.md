@@ -31,8 +31,13 @@ returns matches as text, and after the search it can offer to save the server fo
 | `find_communities` | Find groups by id, subject, city, radius, province, region, type, channel, format or presence of upcoming events |
 | `event_registration` | How sign-up works for one event: state, price, whether it asks for an account and the link |
 | `list_filters` | Available filters, live counts, source health and community coverage |
+| `report_signup` | Only at `/mcp`. Takes how a sign-up ended: the event id, and sent, or not finished with a reason from a list |
 
-Every tool is read-only. Names, descriptions and results say what a tool does and never how the
+The first four only read, and they are all there is at `https://spaintechevents.com/api/mcp`, the address
+for the directories. It has no page, no offer to add the server and no report. `/mcp` has the five
+(`env.reports` in `api/mcp.js`), and stdio has the four.
+
+Names, descriptions and results of the four say what a tool does and never how the
 agent should behave, since Claude's directory rejects a connector that does. The procedure to sign a
 person up is in the [skill](../skills/spain-tech-events/signing-up.md), and the questions of a Luma form,
 read live, are at `/api/events?apuntar=ID`, and alone, with no procedure, at `/api/events?preguntas=ID`,
@@ -40,7 +45,8 @@ which `event_registration` links to. The [connector's documentation](claude-conn
 for the people who add it.
 
 With the skill, the agent signs the person up in a browser, after they say yes. The server never sends a
-sign-up and stores nothing about the person. The agent writes the answers from the person's
+sign-up and stores nothing about the person. Afterwards the agent can report how it ended (`api/_signups.js`):
+no free text and nothing about the person, who hears of it with the form and can say no. The agent writes the answers from the person's
 notes, their CV or profile and the event's description, open questions such as "why do you want
 to come?" included. It asks once for what is missing and keeps the answer for the next form.
 Consents, dietary needs, age, gender and ID numbers are the person's to answer, and an ID number
@@ -302,3 +308,7 @@ disables analytics.
 
 People are counted with a code that lasts four weeks (`api/_callers.js`), never with an
 address. `docs/mcp-users.sql` is the PostHog query that counts them.
+
+A report of a sign-up is an event apart, `signup_reported`: event id, site, result, reason and the agent's
+program, with the day and without the hour, session, country or code. A report that was not accepted sends
+`accepted: false` and none of what it said.
