@@ -60,7 +60,7 @@ test("what is not a tech event leaves Eventbrite's list, also from an earlier da
   const down = { ...eventbrite, crawl:async () => { throw new Error("405"); } };
   const index = await build({ sources:{ eventbrite:down }, directory:[], now:NOW, http:web({}), previous:{ events:[kept("AI Filmmakers Meetup", "11"), kept("The Spark Salon for New Adults", "12")] } });
   assert.deepEqual(index.events.map((e) => e.title), ["AI Filmmakers Meetup"]);
-  assert.deepEqual(Object.keys(SOURCES).filter((name) => SOURCES[name].keepsEvent), ["sarao", "hackbarna", "picahack", "eventbrite"], "a source's own helpers are not this filter");
+  assert.deepEqual(Object.keys(SOURCES).filter((name) => SOURCES[name].keepsEvent), ["sarao", "acelerapyme", "hackbarna", "picahack", "eventbrite"], "a source's own helpers are not this filter");
 });
 
 test("an open list may link to a site that is not read", async () => {

@@ -57,11 +57,14 @@ test("a club night, beers for people who like space and other evenings without t
       listed("eventbrite", "7", "AI agents with Python", "2027-01-21T23:00:00+01:00", { online:true, end:"2027-01-22T00:30:00+01:00" })],
     hackbarna:[listed("hackbarna", "1", "Huma World Tour (Barcelona)", start, { city, organizer:"Humalike", description:"by Humalike" }),
       listed("hackbarna", "2", "[crea] #16 🎉", start, { city, organizer:"crea" }), listed("hackbarna", "3", "Crea una app con IA", start, { city })],
-    luma:[listed("luma", "1", "[crea] #17 🎉", "2027-02-19T16:00:00+01:00", { city, description:"Whether you're developing a website, experimenting with ML or building a compiler from scratch." })],
+    luma:[listed("luma", "1", "[crea] #17 🎉", "2027-02-19T16:00:00+01:00", { city, description:"Whether you're developing a website, experimenting with ML or building a compiler from scratch." }),
+      ...["Beer & Business Networking #3", "Beer & Business Networking #4", "Tech and beers v2 (MALAGA)"].map((title, i) => listed("luma", `b${i}`, title, `2027-02-0${i + 4}T19:30:00+01:00`, { city:"Valencia", organizer:"Startup Grind Valencia" }))],
+    acelerapyme:["Networking Granada", "Networking e inteligencia artificial para pymes"].map((title, i) => listed("acelerapyme", String(i), title, "2027-01-19T19:00:00+01:00", { city:"Granada", organizer:"OAP onTech Innovation Granada",
+      description:"Networking: Durante la jornada de trabajo, las pymes participantes que se darán cita, podrán afianzar los contactos y ampliar información durante el desayuno de negocios." })),
     "meetup-groups":[listed("meetup", "1", "Space Friends Meetup", "2027-09-04T19:00:00+02:00", { city, organizer:group, trusted:false, description:"A free monthly meetup uniting space enthusiasts." }),
       listed("meetup", "2", "Space Tech Barcelona", "2027-09-05T19:00:00+02:00", { city, organizer:group, trusted:false })],
   };
-  const stay = ["AI agents with Python", "Crea una app con IA", "Hack Night Barcelona", "Jornada de ciberseguridad", "Space Tech Barcelona"];
+  const stay = ["AI agents with Python", "Crea una app con IA", "Hack Night Barcelona", "Jornada de ciberseguridad", "Networking e inteligencia artificial para pymes", "Space Tech Barcelona", "Tech and beers v2 (MALAGA)"];
   const titles = (index) => index.events.map((e) => e.title).sort(), feeds = (crawl) => Object.fromEntries(Object.entries(lists).map(([name, rows]) => [name, { ...SOURCES[name], crawl:crawl(rows) }]));
   const first = await run(feeds((rows) => async () => rows));
   assert.deepEqual(titles(first), stay);
