@@ -11,6 +11,7 @@
   <a href="https://github.com/pugarte7/spain-tech-events/commits/main"><img alt="number of commits" src="https://img.shields.io/github/commit-activity/t/pugarte7/spain-tech-events?style=flat-square&amp;labelColor=1a1a2e&amp;label=commits&amp;color=fa4025"></a>
   <a href="https://github.com/pugarte7/spain-tech-events/commits/main"><img alt="last commit" src="https://img.shields.io/github/last-commit/pugarte7/spain-tech-events?style=flat-square&amp;labelColor=1a1a2e&amp;color=fa4025"></a>
   <a href="https://github.com/pugarte7/spain-tech-events/actions/workflows/daily.yml?query=event%3Apush"><img alt="test status" src="https://img.shields.io/github/actions/workflow/status/pugarte7/spain-tech-events/daily.yml?style=flat-square&amp;labelColor=1a1a2e&amp;branch=main&amp;event=push&amp;label=tests"></a>
+  <a href="LICENSE"><img alt="noncommercial licence" src="https://img.shields.io/badge/licence-noncommercial-ffd862?style=flat-square&amp;labelColor=1a1a2e"></a>
 </p>
 
 ## connect
@@ -73,6 +74,10 @@ if this helps, give the repo a star so more people can find it.
 
 if an event is missing or something is wrong, [open an issue](https://github.com/pugarte7/spain-tech-events/issues) with its link.
 
-## data licences
+if you send code, you license it under [MIT](https://spdx.org/licenses/MIT.html), so pablo can use it in any way, including to make money.
 
-sarao, hackbarna digest, eventos.wiki and techconf.es publish under CC BY 4.0, and developers.events under CC BY-NC 4.0. the other notices are in [NOTICES.md](data/NOTICES.md).
+## licence
+
+the code is free for noncommercial use, under the [PolyForm Noncommercial 1.0.0](LICENSE) licence. for commercial use, write to pablo on x ([@pugarte7](https://x.com/pugarte7)) or in [an issue](https://github.com/pugarte7/spain-tech-events/issues).
+
+the data is separate: each source keeps its own licence. sarao, hackbarna digest, eventos.wiki and techconf.es publish under CC BY 4.0, and developers.events under CC BY-NC 4.0. the other notices are in [NOTICES.md](data/NOTICES.md).

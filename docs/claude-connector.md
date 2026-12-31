@@ -100,4 +100,5 @@ results are the ones described above.
 ## Support
 
 [Open an issue on GitHub](https://github.com/pugarte7/spain-tech-events/issues). Issues are public, so leave
-personal information out of them. Spain Tech Events is a personal, open source project and is not part of Anthropic.
+personal information out of them. Spain Tech Events is a personal project and is not part of Anthropic. Its code
+is public and [free for noncommercial use](../LICENSE).
