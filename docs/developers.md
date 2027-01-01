@@ -221,9 +221,9 @@ the language of its description.
 
 When a listing gives no description, the daily crawl reads the event's own page once, up to
 240 pages a day and 60 per site, within that site's robots.txt. `description_source: "page"`
-marks a description read there. Eventbrite, Meetup and Luma pages are not read this way.
-Eventbrite's listings give no price, so the page of each of its events is read once a week for
-that alone (`lib/ticketprices.mjs`), where Eventbrite answers its listings.
+marks a description read there. Meetup and Luma pages are not read this way.
+Eventbrite and ISMS Forum are switched off, including ticket prices. The index keeps
+registration links and prices supplied independently by other sources.
 
 The file includes today's records. Search rechecks known end times against the current
 instant. A missing end time keeps a listing through the local day. Date filters use
@@ -264,8 +264,8 @@ no captcha: a refusal stays one, never a sign the source closed. A host that nee
 the browser once reads there from the first request for the rest of the run. No other
 site opens it (`BROWSER_HOSTS` in `lib/http.mjs`).
 
-To stop reading Eventbrite, Luma, TED, ISMS Forum or DIM-EDU, add its name to `OFF` in
-`api/_reading.js`. Its events leave in the next refresh, except those that another source lists.
+The switches in `api/_reading.js` apply to direct requests and redirects. A source
+in `OFF` also leaves the previous index before the next refresh uses it as a fallback.
 
 ## The daily refresh
 

@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { registerHooks } from "node:module";
+import { runInNewContext } from "node:vm";
 import { test } from "node:test";
 
 const FAKE = "data:text/javascript,export const Camoucat = (options) => globalThis.openCamoufox(options)";
@@ -52,6 +53,14 @@ test("a refused host is read through Camoufox, and from then on at once", async 
   assert.deepEqual({ headless, humanize, handleSIGTERM }, { headless: process.platform === "linux" ? "virtual" : true, humanize: true, handleSIGTERM: false });
   assert.ok(["linux", "macos", "windows"].includes(os));
   assert.equal(process.env.CAMOUCAT_TELEMETRY, "0");
+  const prefs = opened[0].options.firefox_user_prefs;
+  assert.deepEqual([prefs["network.proxy.type"], prefs["network.proxy.failover_direct"]], [2, false]);
+  const rule = decodeURIComponent(prefs["network.proxy.autoconfig_url"].split(",")[1]);
+  const route = runInNewContext(rule + "; FindProxyForURL");
+  for (const host of ["www.eventbrite.com", "events.eventbrite.co.uk", "ISMSForum.es.", "ismsforum.com"])
+    assert.equal(route("", host), "PROXY 127.0.0.1:1");
+  for (const host of ["dev.events", "globalgamejam.org", "www.redseguridad.com", "notismsforum.es"])
+    assert.equal(route("", host), "DIRECT");
 });
 
 test("a host that answers plain requests never opens a tab", async (t) => {

@@ -48,13 +48,13 @@ test("a club night, beers for people who like space and other evenings without t
     description:"Valak all night long en SECRET ROOM: reggaeton y latin tech. Entrada gratuita hasta la 01:00 h." };
   const group = "Product, Design & Technology Networking Group";
   const lists = {
-    eventbrite:[listed("eventbrite", "1", "VALAK | Reggaeton & Latin Tech | City Hall Barcelona", club.start, club),
-      listed("eventbrite", "2", "VALAK | Tech Session | City Hall Barcelona", club.start, club),
-      listed("eventbrite", "3", "Sesión formativa para startups", "2027-01-20T16:00:00+01:00", { city:"Valencia", description:"Para emprendedores y startups que quieran más conocimiento y contexto sobre la oportunidad de tener al sector público como cliente" }),
-      listed("eventbrite", "4", "Empatía desde la cibernética", "2027-02-02T10:30:00+01:00", { city:"Alicante", description:"Vivimos rodeados de sistemas, conexiones e intercambios de información. ¿Podemos aprender de todo ello para relacionarnos mejor?" }),
-      listed("eventbrite", "5", "Hack Night Barcelona", club.start, { ...club, description:"Hackathon de IA de una noche." }),
-      listed("eventbrite", "6", "Jornada de ciberseguridad", "2027-01-21T00:00:00+01:00", { city, end:"2027-01-21T23:59:00+01:00" }),
-      listed("eventbrite", "7", "AI agents with Python", "2027-01-21T23:00:00+01:00", { online:true, end:"2027-01-22T00:30:00+01:00" })],
+    list:[listed("list", "1", "VALAK | Reggaeton & Latin Tech | City Hall Barcelona", club.start, club),
+      listed("list", "2", "VALAK | Tech Session | City Hall Barcelona", club.start, club),
+      listed("list", "3", "Sesión formativa para startups", "2027-01-20T16:00:00+01:00", { city:"Valencia", description:"Para emprendedores y startups que quieran más conocimiento y contexto sobre la oportunidad de tener al sector público como cliente" }),
+      listed("list", "4", "Empatía desde la cibernética", "2027-02-02T10:30:00+01:00", { city:"Alicante", description:"Vivimos rodeados de sistemas, conexiones e intercambios de información. ¿Podemos aprender de todo ello para relacionarnos mejor?" }),
+      listed("list", "5", "Hack Night Barcelona", club.start, { ...club, description:"Hackathon de IA de una noche." }),
+      listed("list", "6", "Jornada de ciberseguridad", "2027-01-21T00:00:00+01:00", { city, end:"2027-01-21T23:59:00+01:00" }),
+      listed("list", "7", "AI agents with Python", "2027-01-21T23:00:00+01:00", { online:true, end:"2027-01-22T00:30:00+01:00" })],
     hackbarna:[listed("hackbarna", "1", "Huma World Tour (Barcelona)", start, { city, organizer:"Humalike", description:"by Humalike" }),
       listed("hackbarna", "2", "[crea] #16 🎉", start, { city, organizer:"crea" }), listed("hackbarna", "3", "Crea una app con IA", start, { city })],
     luma:[listed("luma", "1", "[crea] #17 🎉", "2027-02-19T16:00:00+01:00", { city, description:"Whether you're developing a website, experimenting with ML or building a compiler from scratch." }),
@@ -65,7 +65,7 @@ test("a club night, beers for people who like space and other evenings without t
       listed("meetup", "2", "Space Tech Barcelona", "2027-09-05T19:00:00+02:00", { city, organizer:group, trusted:false })],
   };
   const stay = ["AI agents with Python", "Crea una app con IA", "Hack Night Barcelona", "Jornada de ciberseguridad", "Networking e inteligencia artificial para pymes", "Space Tech Barcelona", "Tech and beers v2 (MALAGA)"];
-  const titles = (index) => index.events.map((e) => e.title).sort(), feeds = (crawl) => Object.fromEntries(Object.entries(lists).map(([name, rows]) => [name, { ...SOURCES[name], crawl:crawl(rows) }]));
+  const titles = (index) => index.events.map((e) => e.title).sort(), feeds = (crawl) => Object.fromEntries(Object.entries(lists).map(([name, rows]) => [name, { ...(name === "list" ? eventbrite : SOURCES[name]), crawl:crawl(rows) }]));
   const first = await run(feeds((rows) => async () => rows));
   assert.deepEqual(titles(first), stay);
   // The index of the day before the rule held them all, and no source answers.
@@ -89,10 +89,10 @@ test("PicaHack: the programme says that a talk is about photography, its title d
   assert.equal(keepsTalk({ description:null }), true);
 });
 
-test("a short link that no longer opens the event gives way to its page", () => {
+test("the organiser's registration link replaces the broken short link", () => {
   const [event] = developers([{ name:"Global Power Platform Bootcamp Alicante 2027", country:"Spain", city:"Alicante", date:[Date.parse("2027-02-20")],
     hyperlink:"https://globalpowerplatformbootcamp2027alicante.eventbrite.es" }]);
-  assert.match(event.url, /tickets-2003347099102$/);
+  assert.equal(event.url, "https://global-power-platform-bootcamp-alicante-2027.eventbrite.es");
 });
 
 test("a template congress under a shorter name and a course that calls itself workshops stay out", () => {

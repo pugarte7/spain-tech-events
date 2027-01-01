@@ -13,13 +13,12 @@
 | Gancio | tech events in nine open [Gancio](https://gancio.org/) agendas, hacklabs included |
 | Exponential Fellowship | the day, time and city of each event on its events page |
 | Saraos | the events page of every community that its home page or Community Builders' directory links |
-| Eventbrite | core searches daily and additional cities and keywords on a four-day cycle, first pages before second pages. An event that its organiser also publishes is read from there instead |
 | Organisers' own calendars | [Bitcanario](https://bitcanario.com/eventos/), [ULab](https://ulab.es/eventos/), [InnoDays madri+d](https://madrimasd.org/innodays-madrid), [Mallorca Minds](https://www.mallorcaminds.com/) and [SEOFOMO](https://hub.seofomo.co/events/) (Spain only) |
 | Global Game Jam | [Spain jam directory](https://globalgamejam.org/jam-sites/2027?country=ES), then each local venue, date and sign-up page |
 | Student competitions | [FIRST LEGO League](https://firstlegoleague.soy/), programming olympiads and [Ciberliga qualifying windows](https://web.guardiacivil.es/es/destacados/national-cyberleague/fase-clasificatoria/index.html) |
 | Regional workshops | [Acelera pyme](https://www.acelerapyme.gob.es/agenda) |
 | Regional agendas | tech events in the public calendars of 44 science parks, chambers of commerce, clusters and professional associations |
-| Trade associations | [AFE](https://www.afe.es/), [Red Seguridad](https://www.redseguridad.com/agenda) and [ISMS Forum](https://ismsforum.com/eventos/) |
+| Trade associations | [AFE](https://www.afe.es/) and [Red Seguridad](https://www.redseguridad.com/agenda) |
 | Organisers | [ONE](https://one.gob.es/es/eventos), [DIM-EDU](https://peremarques.net/innovacioneventos.htm) and dated first-party conference pages |
 | Universities | tech events in the public calendars of 38 [Symposium](https://symposium.events/) portals |
 | Campus contests | [Eurobot Spain](https://www.eurobot.es/), [ASTI Challenge](https://astichallenge.com/), [AdaByron](https://ada-byron.es/) regionals, the Catalan, Granada and Cádiz programming olympiads, and gatherings announced by [CODDII](https://www.coddii.org/) and informatics faculties |
@@ -49,4 +48,5 @@
 | Telegram, more | five public channels that the directory does not list |
 | X (Twitter) | public announcement posts read by an optional dedicated account using `scripts/x-fetch.py` |
 
-The licences and credits are in [data/NOTICES.md](../data/NOTICES.md).
+The index does not read Eventbrite or ISMS Forum. An independent source can still
+give a link to register there. The licences and credits are in [data/NOTICES.md](../data/NOTICES.md).
