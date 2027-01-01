@@ -25,7 +25,7 @@ import { pathToFileURL } from "node:url";
 import { BROWSER_HOSTS, client, jsonLd, learnedBrowserHosts } from "../lib/http.mjs";
 import { shutdownBrowser } from "../lib/camoufox.mjs";
 import { UNREAD, closedHosts, remember } from "../lib/refusals.mjs";
-import { switchedOff } from "../api/_reading.js";
+import { allowedIndex, sourcesOff, switchedOff } from "../api/_reading.js";
 import { withoutContacts } from "../lib/contacts.mjs";
 import { textOf } from "../lib/html.mjs";
 import { completeDeadlines } from "../lib/deadlines.mjs";
@@ -595,6 +595,7 @@ const errorMessage = (error) => String(error?.message ?? error).slice(0, 240);
 
 /** Whether an event its source no longer lists still has a page that holds it: "seen", "gone", or "silent" when the page does not answer. */
 async function pageOf(http, event) {
+  if (switchedOff(new URL(event.url).hostname)) return "silent";
   try {
     return jsonLd(await http.text(event.url)).some((item) => /EventCancelled/i.test(item.eventStatus)) ? "gone" : "seen";
   } catch (error) {
@@ -654,11 +655,13 @@ async function readSource(name, source, http, now, today, previous, all) {
 export async function build({ only = null, keepOthers = false, readPages = false, now = new Date(), previous = null,
   http = client({ closed: closedHosts(previous?.refusals), browserHosts: BROWSER_HOSTS }), sources = SOURCES, directory } = {}) {
   const today = dayOf(now.toISOString());
-  const names = Object.keys(sources).filter((name) => !only || only.includes(name));
-  if (only?.some((name) => !Object.hasOwn(sources, name))) throw new Error("Unknown source in --only");
+  if (previous) previous = allowedIndex(previous);
+  const off = new Set(sourcesOff());
+  const names = Object.keys(sources).filter((name) => !off.has(name) && (!only || only.includes(name)));
+  if (only?.some((name) => !names.includes(name))) throw new Error("Unknown source in --only");
   // What came from a site that is no longer read leaves with it, unless it is
   // an open list that announces it. "conference-sites" reads the sites itself.
-  const read = (e) => { const { host } = new URL(e.url); return (DIRECTORIES.has(e.source) && e.source !== "conference-sites") || (!UNREAD.has(host) && !switchedOff(host)); };
+  const read = (e) => (DIRECTORIES.has(e.source) && e.source !== "conference-sites") || !UNREAD.has(new URL(e.url).host);
   const previousEvents = (previous?.events ?? []).filter((e) => upcoming(e, today) && read(e) && !isCourse(e) && !offTopic(e.title)).map((e) => ({ ...e, description: withoutContacts(e.description) }));
   let retained = previousEvents;
   if (previous?.version < 3) {
@@ -702,7 +705,7 @@ export async function build({ only = null, keepOthers = false, readPages = false
     event.region_name = REGIONS[event.region] ?? null;
     if (previous?.rules !== RULES) reread(event);
   }
-  const fresh = results.flatMap((result) => result.events);
+  const fresh = results.flatMap((result) => result.events).filter(e => !off.has(e.source));
   const platforms = platformCommunities(fresh);
   let events = dedupe([...fresh, ...carried], carried);
   restoreIdentity(events, previousEvents, today, report);

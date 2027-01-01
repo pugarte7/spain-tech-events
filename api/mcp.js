@@ -26,7 +26,7 @@ import { readFileSync } from "node:fs";
 import { capture, cut, event, origin, redact, uuidv7 } from "./_track.js";
 import { appLink, appResource, cardFacts, readApp } from "./_events_app.js";
 import { guidePage, questionsUrl } from "./_open.js";
-import { AGENT, switchedOff } from "./_reading.js";
+import { AGENT, allowedIndex, readAllowed, switchedOff } from "./_reading.js";
 import { LANGUAGES } from "./_details.js";
 import { SIZES, TOPIC_NAMES, TYPE_NAMES, mirrorText, norm } from "./_events.js";
 import { DRAWN_MAX } from "./_drawn.js";
@@ -303,8 +303,8 @@ export async function eventRegistration(index, args = {}, env = {}) {
   const slug = new URL(register_url).pathname.split("/").filter(Boolean)[0];
   let payload;
   try {
-    const answer = await (env.fetch ?? fetch)(`https://api.lu.ma/url?url=${encodeURIComponent(slug)}`,
-      { headers: { accept: "application/json", "user-agent": AGENT }, signal: AbortSignal.timeout(8000) });
+    const answer = await readAllowed(`https://api.lu.ma/url?url=${encodeURIComponent(slug)}`,
+      { headers: { accept: "application/json", "user-agent": AGENT }, signal: AbortSignal.timeout(8000) }, env.fetch);
     if (!answer.ok) throw new Error(`Luma answered ${answer.status}`);
     payload = await answer.json();
   } catch (e) {
@@ -675,12 +675,12 @@ export async function load(url) {
 }
 async function refresh(url) {
   try {
-    const got = await fetch(new URL("/api/v1/events.json", url), { signal: AbortSignal.timeout(8000) });
+    const got = await readAllowed(new URL("/api/v1/events.json", url), { signal: AbortSignal.timeout(8000) });
     if (!got.ok) throw new Error(`events.json answered ${got.status}`);
     const index = await got.json();
     if (!isObject(index) || !Array.isArray(index.events)) throw new Error("events.json has no events list");
     if (index.communities != null && !Array.isArray(index.communities)) throw new Error("invalid community list");
-    [INDEX, INDEX_AT] = [index, Date.now()];
+    [INDEX, INDEX_AT] = [allowedIndex(index), Date.now()];
   } catch (e) {
     if (!INDEX) {
       console.error("index unavailable:", e?.message ?? e);
