@@ -8,6 +8,7 @@
 // the distribution.
 import { timingSafeEqual } from "node:crypto";
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
+import { gone } from "../../api/_gone.js";
 import events from "../../api/events.js";
 import mcp from "../../api/mcp.js";
 import stars from "../../api/stars.js";
@@ -18,7 +19,7 @@ function route(request, path) {
   if (/^\/(?:mcp\/?|api\/mcp)$/.test(path)) return mcp.fetch(request);
   if (path === "/api/events") return events.fetch(request);
   if (path === "/api/stars") return stars.fetch(request);
-  return text(404, "Not found\n");
+  return gone(path) ?? text(404, "Not found\n");
 }
 
 const same = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));

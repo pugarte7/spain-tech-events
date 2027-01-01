@@ -4,6 +4,7 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "dependencies": {
+    "@resvg/resvg-js": "2.6.2",
     "camoucat": "0.5.12",
     "playwright-core": "1.62.1"
   },

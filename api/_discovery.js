@@ -1,6 +1,7 @@
 // Search on the public index, shared by the HTTP and stdio MCP servers.
 // Evaluate dates when the person asks, even on a delayed or cached index.
 import { creditsOf } from "./_credits.js";
+import { reviewedPage } from "./_sarao.js";
 import { KEYWORD_FORMS, KEYWORD_WORDS, QUERY_KEYWORD, plainWords, words } from "./_classify.js";
 import { LANGUAGES, languageNamed } from "./_details.js";
 import { REGIONS, SIZES, TOPIC_NAMES, TYPE_NAMES, canonicalCity as cityName, dayOf, norm } from "./_events.js";
@@ -177,7 +178,14 @@ function byDeadline(a, b) {
 }
 
 const MONTH_ONLY = "The organiser has announced only the month. date, start and end span all of it: name the month, never a day.";
-const eventUrl = (id) => SITE + "/?event=" + encodeURIComponent(id);
+/** The page of an event, which scripts/site.mjs builds in both languages. */
+export const eventPaths = (id) => ({ es: `/evento/${id}/`, en: `/en/event/${id}/` });
+export function eventPage(index, e, time) {
+  if (e.source !== "sarao" || !index.sources?.sarao?.page_ids) return null;
+  const page = reviewedPage(e, index.sources?.sarao, dayOf(index.generated_at));
+  return page && isUpcoming(e, time) && isUpcoming(page, time) ? page : null;
+}
+const eventUrl = (index, e, time) => SITE + (eventPage(index, e, time) ? eventPaths(e.id).es : "/?event=" + encodeURIComponent(e.id));
 const communityUrl = (id) => SITE + "/?community=" + encodeURIComponent(id);
 function staleListing(index, e) {
   if (e.venue_last_seen || index.sources?.[e.via ?? e.source]?.stale) return true;
@@ -194,7 +202,7 @@ const localTime = (iso, region) => {
 };
 export function eventDetails(index, e, time = clock()) {
   const { page_read, price_read, ...rest } = e; // when we read its page: for the crawl, not for people
-  return shown({ ...rest, start: localTime(e.start, e.region), end: localTime(e.end, e.region), web_url: eventUrl(e.id), community_url: e.community_id ? communityUrl(e.community_id) : null,
+  return shown({ ...rest, start: localTime(e.start, e.region), end: localTime(e.end, e.region), web_url: eventUrl(index, e, time), community_url: e.community_id ? communityUrl(e.community_id) : null,
     date_note: e.date_precision === "month" ? MONTH_ONLY : null, registration: registrationOf(e), cfp_status: cfpStatus(e, time), credits: creditsOf(e), source_stale: staleListing(index, e) });
 }
 
@@ -516,7 +524,7 @@ export function findCommunities(index, args = {}, env = {}) {
     const group = byGroup.get(c.id), e = group?.next;
     return { ...shown(c), ...explain(c), web_url: communityUrl(c.id), upcoming_count: group?.count ?? 0,
       next_event: e ? shown({ id: e.id, title: e.title, date: e.date, start: e.start, city: e.city, cities: e.cities, online: e.online,
-        source: e.source, credits: creditsOf(e), url: e.url, register_url: e.register_url, web_url: eventUrl(e.id),
+        source: e.source, credits: creditsOf(e), url: e.url, register_url: e.register_url, web_url: eventUrl(index, e, time),
         source_stale: staleListing(index, e) }) : null };
   }, env.all, places);
   if (index.directory?.stale) {

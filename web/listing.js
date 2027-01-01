@@ -54,6 +54,12 @@ export async function listing(container, query, t) {
     return;
   }
   const { record, group, stale } = found;
+  // Old links, including earlier IDs, use the same reviewed page as a new share.
+  if (!group && /^[a-f0-9]{10}$/.test(record.id) &&
+      record.web_url === "https://spaintechevents.com/evento/" + record.id + "/") {
+    location.replace(t("/evento/", "/en/event/") + record.id + "/");
+    return;
+  }
   const title = group ? record.name : record.title;
   document.title = title + " · Spain Tech Events MCP";
   container.replaceChildren(node("h1", title));

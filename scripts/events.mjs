@@ -26,6 +26,7 @@ import { BROWSER_HOSTS, client, jsonLd, learnedBrowserHosts } from "../lib/http.
 import { shutdownBrowser } from "../lib/camoufox.mjs";
 import { UNREAD, closedHosts, remember } from "../lib/refusals.mjs";
 import { allowedIndex, sourcesOff, switchedOff } from "../api/_reading.js";
+import { reviewedPage } from "../api/_sarao.js";
 import { withoutContacts } from "../lib/contacts.mjs";
 import { textOf } from "../lib/html.mjs";
 import { completeDeadlines } from "../lib/deadlines.mjs";
@@ -643,6 +644,7 @@ async function readSource(name, source, http, now, today, previous, all) {
     const pages = await Promise.all(absent.map((e) => pageOf(http, e)));
     const kept = absent.flatMap((e, i) => pages[i] === "gone" ? [] : [recovered && pages[i] === "seen" ? { ...e, last_seen: today } : e]);
     const report = { read: records.length, events: events.length, ...diagnostics, ...(kept.length ? { kept: kept.length } : {}) };
+    if (name === "sarao" && result.pageIds) report.page_ids = result.pageIds;
     return { events, kept, report, groups: result.groups };
   } catch (error) {
     const report = { read: 0, events: prior.length, ...diagnostics, error: errorMessage(error), stale: true, ...lastGood };
@@ -730,6 +732,8 @@ export async function build({ only = null, keepOthers = false, readPages = false
   const linked = linkCommunities(events, [...published, ...listedGroups(published, groups, previous?.communities)], platforms, previous?.communities);
   const { communities, gone } = withLastMeeting(linked, { groups, gone: previous?.directory?.gone, events, pastEvents: previous?.events, previous: previous?.communities, today });
   const refusals = remember(previous?.refusals, http, today);
+  // Re-evaluate after deduplication and enrichment. Never carry yesterday's approval forward.
+  if (report.sarao) report.sarao.page_ids = events.filter(e => reviewedPage(e, report.sarao, today)).map(e => e.id);
   return {
     version: VERSION, rules: RULES, generated_at: now.toISOString(), notices: "https://github.com/pugarte7/spain-tech-events/blob/main/data/NOTICES.md", count: events.length,
     sources: report, ...(readPages && { pages, prices }),
