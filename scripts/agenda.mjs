@@ -1,6 +1,6 @@
 // Public routes are editorial choices. A spelling from a feed never becomes a path.
 import { canonicalCity, norm } from "../api/_events.js";
-import { clock, EVENT_ID, isUpcoming } from "../api/_discovery.js";
+import { clock, EVENT_ID, eventPage, isUpcoming } from "../api/_discovery.js";
 
 export const EXCLUDED_SOURCES = new Set();
 export const MIN_EVENTS = 8;
@@ -65,13 +65,15 @@ function upcoming(index, time, excluded) {
   for (const e of index.events) {
     if (e.training === true || !EVENT_ID.test(e.id) || !e.title?.trim() || !isUpcoming(e, time)) continue;
     if ([e.source, e.via, ...(e.also_sources ?? [])].some(source => excluded.has(source))) continue;
-    const url = publicLink(e.register_url) ?? publicLink(e.url);
+    const detail = eventPage(index, e, time);
+    const url = detail ? e.url : publicLink(e.register_url) ?? publicLink(e.url);
     if (!url) continue;
     const places = e.online ? [] : (e.cities?.length ? e.cities : [e.city]).map(canonicalCity);
     // With only its month announced, an event has neither begun nor can it be named as the next one.
     const undated = e.date_precision === "month";
-    const started = !undated && (e.start?.includes("T") ? Date.parse(e.start) <= time.now : e.date < time.today);
-    rows.push({ e, url, places, started, undated });
+    const start = detail?.start ?? e.start;
+    const started = !undated && (start?.includes("T") ? Date.parse(start) <= time.now : e.date < time.today);
+    rows.push({ e, url, places, started, undated, detail });
   }
   return rows.sort((a, b) => a.e.date.localeCompare(b.e.date) ||
     Date.parse(a.e.start) - Date.parse(b.e.start) || a.e.id.localeCompare(b.e.id));
@@ -88,7 +90,8 @@ export function agendas(index, previous = {}, { now = new Date(), excluded = EXC
     if (city && filter && !indexable && !Object.hasOwn(previous, path.es)) return;
     const search = city === "online" ? { lugar: "online" } : city ? { ciudad: city } : {};
     if (filter) search[filter.kind] = filter.key;
-    pages.push({ path, city, filter, search, rows, indexable, next: future.find(row => !row.undated)?.e,
+    const next = future.find(row => !row.undated);
+    pages.push({ path, city, filter, search, rows, indexable, next: next?.detail ?? next?.e,
       free: rows.filter(row => row.e.free === true).length });
   }
 

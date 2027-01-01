@@ -73,8 +73,8 @@ export function eventSvg(event, lang) {
   const fits = line => width(line, "DM Sans", 34) <= ROOM;
   const line = text => { const whole = drawable(text, "DM Sans"); return fits(whole) ? whole : cut(whole, fits); };
   const { city, full } = says.place(event), below = 78 + size * .72 + (all.length - 1) * step + 72;
-  const cost = says.price(event), from = event.price_min > 0 && !event.free;
-  const where = [city || full, cost && from ? `${lang === "es" ? "desde" : "from"} ${cost}` : cost].filter(Boolean).join(" · ");
+  const where = [city || full, !event.discount && says.price(event),
+    event.signup === "waitlist" && (lang === "es" ? "Lista de espera" : "Waiting list")].filter(Boolean).join(" · ");
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
 <rect width="1200" height="630" fill="${PAPER}"/><rect width="336" height="630" fill="${color}"/><rect x="336" width="6" height="630" fill="${INK}"/>
 ${placed(says.pixelWord(says.named(says.TYPES, type)).replace("currentColor", INK), 168, 118, { width: 264, height: 66 })}
@@ -84,6 +84,7 @@ ${words(line(says.when(event)), LEFT, Math.round(below), 34, INK)}
 ${words(line(where), LEFT, Math.round(below) + 48, 34, MUTED)}
 <image x="${LEFT - 6}" y="516" width="64" height="64" image-rendering="optimizeSpeed" xlink:href="data:image/png;base64,${bit}"/>
 ${words("Spain Tech Events", LEFT + 70, 560, 32, INK, "Fraunces")}
+${words("Sarao · CC BY 4.0", 952, 558, 22, MUTED)}
 </svg>`;
 }
 

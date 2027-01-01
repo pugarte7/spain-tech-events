@@ -1,7 +1,8 @@
 import { ownAddress } from "./code.js";
 
 document.querySelector(".programme")?.addEventListener("click", (event) => {
-  const id = event.target.closest("a.event")?.closest("li").id.slice(2);
+  // Detail pages count the click through to Sarao at their own button.
+  const id = event.target.closest('a.event[rel~="external"]')?.closest("li").id.slice(2);
   if (id) window.posthog?.capture?.("event_opened", { event_id: id });
 });
 

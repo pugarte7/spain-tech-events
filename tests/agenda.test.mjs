@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eventPaths, SITE } from "../api/_discovery.js";
@@ -115,7 +115,11 @@ test("a new build date leaves lastmod unchanged until the rendered content chang
 test("both directories cover the real routes, with unique metadata, reciprocal languages and a clean sitemap", t => {
   const output = mkdtempSync(join(tmpdir(), "ste-agenda-"));
   t.after(() => rmSync(output, { recursive: true, force: true }));
+  for (const dir of ["evento/0000000000", "en/event/0000000000", "img"]) mkdirSync(join(output, dir), { recursive: true });
+  const obsolete = ["evento/0000000000/index.html", "en/event/0000000000/index.html", "img/00000000000000000000.png"];
+  for (const path of obsolete) writeFileSync(join(output, path), "expired");
   execFileSync(process.execPath, ["scripts/site.mjs", output]);
+  for (const path of obsolete) assert.ok(!existsSync(join(output, path)));
   const read = path => readFileSync(join(output, path), "utf8");
   const route = path => read(path + "index.html");
   const xml = read("sitemap.xml");
@@ -161,11 +165,25 @@ test("both directories cover the real routes, with unique metadata, reciprocal l
       assert.doesNotMatch(html, /"@type":\s*"Event"/);
     }
   }
-  assert.equal(entries.size, 2 + pages.filter(p => p.indexable).length * 2 + data.events.length * 2);
-  for (const event of data.events) for (const [lang, path] of Object.entries(eventPaths(event.id))) {
-    const canonical = `<link rel="canonical" href="${SITE}${path}">`;
-    assert.ok(entries.has(SITE + path), path);
-    for (const id of [event.id, ...(event.also_ids ?? [])]) assert.ok(route(eventPaths(id)[lang]).includes(canonical), id);
+  const selected = pages[0].rows.filter(row => row.detail);
+  assert.ok(selected.length <= 35);
+  assert.equal(entries.size, 2 + pages.filter(p => p.indexable).length * 2 + selected.length * 2);
+  for (const { e, detail } of pages[0].rows) for (const [lang, path] of Object.entries(eventPaths(e.id))) {
+    assert.equal(entries.has(SITE + path), !!detail, path);
+    assert.equal(directories[lang].includes(`href="${path}"`), !!detail, path);
+    assert.equal(existsSync(join(output, path, "index.html")), !!detail, path);
+    if (!detail) continue;
+    for (const id of e.also_ids ?? []) assert.ok(!existsSync(join(output, eventPaths(id)[lang], "index.html")));
+    const html = route(path);
+    assert.ok(html.includes(`<link rel="canonical" href="${SITE}${path}">`));
+    for (const [code, other] of Object.entries(eventPaths(e.id))) {
+      const alt = `rel="alternate" hreflang="${code}" href="${SITE}${other}"`;
+      assert.ok(html.includes(alt) && entries.get(SITE + path).includes(alt));
+    }
+    assert.match(html, /property="og:image" content="https:\/\/spaintechevents.com\/img\/[0-9a-f]{20}\.png"/);
+    assert.doesNotMatch(html, /InStock|EventScheduled|register_url|\?community=|\?event=/);
+    assert.match(html, /href="https:\/\/creativecommons.org\/licenses\/by\/4.0\/"/);
+    assert.ok(!e.register_url || e.register_url === e.url || !html.includes(e.register_url));
     assert.ok(!Object.hasOwn(registry, path), "the record of the site's own pages does not grow with each event");
   }
 });

@@ -1,90 +1,125 @@
-// The page of an event: what it says, what search engines and chats read of it, its preview, and what
-// its address answers once it has gone.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { clock, eventDetails } from "../api/_discovery.js";
+import { clock, eventDetails, eventPage, SITE } from "../api/_discovery.js";
 import { gone } from "../api/_gone.js";
+import { pilot, saraoLink } from "../api/_sarao.js";
+import * as sarao from "../lib/sources/sarao.mjs";
+import { agendas } from "../scripts/agenda.mjs";
+import { agendaHtml } from "../scripts/agenda-html.mjs";
 import { eventHtml } from "../scripts/event-html.mjs";
 import { drawImages, eventImage, eventSvg } from "../scripts/event-image.mjs";
+import { build } from "../scripts/events.mjs";
 
-const time = clock(new Date("2027-01-04T10:00Z"));
-const index = { generated_at: "2027-01-04T06:00:00Z", events: [], sources: {} };
-const base = { id: "0123456789", type: "workshop", title: "Vibe Coding Bootcamp", date: "2027-01-19", start: "2027-01-19T18:00:00Z", end: "2027-01-19T20:30:00Z", online: false,
-  city: "Madrid", region: "MD", region_name: "Madrid", venue: "Google for Startups Campus", address: "Calle Moreno Nieto 2, Madrid", organizer: "Madrid AI Builders", description: "Un taller para construir una app en una tarde.",
-  url: "https://luma.com/vibe", register_url: "https://luma.com/vibe", source: "luma", via: "luma", free: false, price_min: 1800, currency: "EUR", spots_left: 7, capacity: 40, last_seen: "2027-01-04" };
-const details = (more = {}) => eventDetails(index, { ...base, ...more }, time);
-const page = (more, lang = "es") => eventHtml(details(more), lang, { trail: [["Inicio", "/"], ["Agenda", "/eventos/"]], image: "/img/x.png" });
-const said = html => html.replace(/<script[\s\S]*?<\/script>/g, "").split("<main>")[1].split("</main>")[0].replace(/<[^>]+>/g, " ").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)).replace(/\s+/g, " ").trim(); // the hard spaces too
-const schemas = html => [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(m => JSON.parse(m[1]));
-const schema = html => schemas(html).find(s => s["@type"] === "Event");
+const time = clock(new Date("2027-01-04T10:00Z")), id = "483a253645";
+const source = { page_ids: Object.keys(pilot) };
+const index = { generated_at: time.now.toISOString(), sources: { sarao: source } };
+const base = { id, source: "sarao", via: "sarao", last_seen: time.today, title: "Not for republication", date: "2027-01-08",
+  start: pilot[id].start, end: pilot[id].end, city: "Sevilla", url: saraoLink(pilot[id].slug), register_url: "https://other.example/tickets",
+  organizer: "Not for republication", description: "Not for republication", community_id: "hidden", also_ids: ["0123456789"] };
+const details = (fields = {}) => ({ ...eventPage(index, base, time), ...fields });
+function page(key = id, lang = "es") {
+  const entry = pilot[key];
+  const detail = { ...entry, id: key, title: lang === "en" && entry.en || entry.title, date: entry.start.slice(0, 10) };
+  return eventHtml(detail, lang, { trail: [["Inicio", "/"]], image: "/img/x.png", generated: index.generated_at });
+}
+const schema = html => [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)]
+  .map(m => JSON.parse(m[1])).find(s => s["@type"] === "Event");
 
-test("the page says when, where, how much and how many places are left, and leads to the organiser", () => {
-  const html = page(), text = said(html);
-  for (const words of ["Vibe Coding Bootcamp", "Taller. Organiza Madrid AI Builders", "Martes, 19 de enero de 2027 19:00 a 21:30", "Madrid Google for Startups Campus, Calle Moreno Nieto 2",
-    "Desde 1800 €", "7 libres de 40", "Un taller para construir una app en una tarde."]) assert.ok(text.includes(words), `${words} :: ${text}`);
-  assert.match(html, /<a class="go" href="https:\/\/luma\.com\/vibe" rel="external noopener" data-event="0123456789">Apuntarse en Luma<\/a>/);
-  assert.match(html, /href="\/api\/events\?calendario=0123456789"/);
-  const english = said(page({}, "en"));
-  for (const words of ["Workshop by Madrid AI Builders", "Tuesday, 19 January 2027 19:00 to 21:30", "From €1,800", "7 left of 40", "Sign up on Luma"]) assert.ok(english.includes(words), `${words} :: ${english}`);
+test("only the 35 reviewed primary identities can link a current, unmixed observation", () => {
+  assert.equal(source.page_ids.length, 35);
+  assert.equal(new Set(Object.values(pilot).map(p => p.slug)).size, 35);
+  assert.equal(eventDetails(index, base, time).web_url, SITE + "/evento/" + id + "/");
+  for (const fields of [{ id: "0123456789" }, { id: "1234567890" }, { url: base.url + "-other" },
+    { date: "2027-01-09" }, { start: "2027-01-08T10:00Z" }, { last_seen: "2027-01-03" }, { source: "other" },
+    { via: "other" }, { also_sources: ["other"] }, { also: ["https://other.example"] }, { training: true },
+    { page_read: {} }, { price_read: {} }, { venue_last_seen: "2027-01-04" }]) {
+    const e = { ...base, ...fields };
+    assert.equal(eventPage(index, e, time), null, JSON.stringify(fields));
+    assert.equal(eventDetails(index, e, time).web_url, SITE + "/?event=" + e.id);
+  }
+  for (const status of [{}, { ...source, stale: true }, { ...source, warning: "partial" }, { ...source, error: "failed" }])
+    assert.equal(eventPage({ ...index, sources: { sarao: status } }, base, time), null);
+  assert.equal(eventPage(index, base, clock(new Date(base.end))), null);
 });
 
-test("the button only promises a sign-up where there is one", () => {
-  const button = more => page(more).match(/<a class="go"[^>]*>([^<]*)/)?.[1];
-  assert.equal(button({ register_url: "https://www.meetup.com/x/events/1/" }), "Apuntarse en Meetup");
-  assert.equal(button({ registration: "closed" }), "Ver en Luma");
-  assert.equal(button({ spots_left: 0 }), "Ver en Luma");
-  assert.equal(button({ register_url: "https://www.congreso.es/2027" }), "Ver en congreso.es");
-  assert.equal(button({ url: "javascript:alert(1)", register_url: "javascript:alert(1)" }), undefined);
+test("a daily read cannot approve a new item, changed terms, changed data or a retained listing", async () => {
+  const fresh = { ficha: base.url, titulo: "Innovation Brekkie", inicio: base.start, fin: base.end, ciudad: base.city };
+  const feed = { eventos: [fresh], web: "https://saraoia.com", condiciones: "test" };
+  const read = async (crawl, previous) => build({ now: time.now, previous, directory: [], sources: { sarao: { ...sarao, crawl } },
+    http: { text: async () => { throw Error("offline"); }, json: async () => feed } });
+  // Supply an already checked raw feed to the normal daily pipeline.
+  const first = await read(async () => ({ records: sarao.parse(feed), pageIds: [id] }));
+  assert.deepEqual(first.sources.sarao.page_ids, [id]);
+  const changed = await read(sarao.crawl, first);
+  assert.deepEqual(changed.sources.sarao.page_ids, []);
+  const down = await read(async () => { throw Error("offline"); }, first);
+  assert.equal(down.events.length, 1);
+  assert.deepEqual(down.sources.sarao.page_ids, []);
+  const fingerprint = sarao.fingerprint(feed, fresh);
+  assert.notEqual(fingerprint, sarao.fingerprint({ ...feed, condiciones: "changed" }, fresh));
+  for (const field of ["ficha", "ficha_en", "titulo", "inicio", "fin", "lugar", "ciudad", "barrio", "precio", "etiquetas", "descripcion"])
+    assert.notEqual(fingerprint, sarao.fingerprint(feed, { ...fresh, [field]: "changed" }));
 });
 
-test("what an organiser writes never becomes markup", () => {
-  const html = page({ title: 'A <img src=x onerror="a()"> </script><script>b()</script>', description: "<b>c</b>", organizer: "<i>d</i>", venue: "<u>e</u>" });
-  assert.doesNotMatch(html, /<img src=x|<script>b|<b>c|<i>d|<u>e/);
-  assert.equal(schemas(html).length, 2);
+test("the two agendas link the reviewed event, other listings still go straight to their own site", () => {
+  const other = { ...base, id: "abcde12345", source: "other", via: "other", title: "Other event" };
+  const pages = agendas({ ...index, events: [base, other] }, {}, { now: time.now });
+  for (const lang of ["es", "en"]) {
+    const agenda = agendaHtml(pages[0], pages, lang);
+    const path = lang === "es" ? "/evento/" : "/en/event/";
+    assert.ok(agenda.includes('class="event" href="' + path + id + '/"'));
+    assert.ok(agenda.includes('class="event" href="' + other.register_url + '" rel="external noopener"'));
+    assert.ok(!agenda.includes("Not for republication"));
+    assert.ok(!agenda.includes(path + other.id));
+    const html = page(id, lang);
+    const firstExternal = html.match(/<a [^>]*href="(https:[^"]+)"/)[1];
+    assert.equal(firstExternal, saraoLink(pilot[id].slug, lang));
+    assert.ok(html.includes('href="https://saraoia.com">Sarao</a>'));
+    assert.match(html, /creativecommons.org\/licenses\/by\/4.0/);
+    const calendar = decodeURIComponent(html.match(/data:text\/calendar;charset=utf-8,([^"]+)/)[1]).replaceAll("\r\n ", "");
+    assert.ok(calendar.includes("URL:" + firstExternal));
+    assert.match(calendar, /CC BY 4.0/);
+    assert.doesNotMatch(JSON.stringify(details()) + html + calendar + eventSvg(details(), lang),
+      /Not for republication|other\.example|0123456789|hidden-community|register_url|community_id|InStock|EventScheduled/);
+    const data = schema(html);
+    assert.equal(data.url, SITE + path + id + "/");
+    assert.equal(data.startDate, base.start);
+    assert.equal(data.location.address.streetAddress, "C. el Silencio 4");
+    assert.equal(data.offers, undefined);
+  }
 });
 
-test("chats and networks get the event's own title, day, place and picture", () => {
-  const html = page();
-  assert.match(html, /<title>Vibe Coding Bootcamp \| Spain Tech Events<\/title>/);
-  assert.match(html, /property="og:title" content="Vibe Coding Bootcamp"/);
-  assert.match(html, /property="og:description" content="Martes, 19 de enero de 2027, 19:00 a 21:30 · Madrid · 1800\s€\. Un taller/);
-  assert.match(html, /property="og:image" content="https:\/\/spaintechevents\.com\/img\/x\.png"/);
-  assert.match(html, /rel="canonical" href="https:\/\/spaintechevents\.com\/evento\/0123456789\/"/);
-  assert.match(html, /hreflang="en" href="https:\/\/spaintechevents\.com\/en\/event\/0123456789\/"/);
+test("date ranges and restrictions take precedence over placeholders, including in calendars and previews", () => {
+  for (const key of ["fcb99a18ca", "4b6b8f3722", "7572701292", "18f30ca3e9", "b94eead546", "e1ea5291d7"]) {
+    const html = decodeURIComponent(page(key));
+    assert.match(html, /DTSTART;VALUE=DATE:/);
+    assert.doesNotMatch(html, /09:00|T090000|T070000|T080000/);
+    assert.equal(schema(html), undefined);
+  }
+  assert.match(page("55fb0a3071"), /Solo lista de espera/);
+  assert.match(decodeURIComponent(page("55fb0a3071")), /DTEND;VALUE=DATE:20270227/);
+  assert.match(page("18f30ca3e9", "en"), /Waiting list only/);
+  assert.match(page("6a434ca0e1", "en"), /Selection required/);
+  assert.match(page("a25e531b09"), /Por anunciar/);
+  assert.match(page("7fd1e4302e"), /15 de enero/);
+  for (const key of ["55fb0a3071", "a25e531b09", "8d73700880", "84cf012f4f", "b1804f688f"])
+    assert.equal(schema(page(key)), undefined);
 });
 
-test("Google gets the event with its zone, its address and its price", () => {
-  const event = schema(page());
-  assert.deepEqual([event.startDate, event.endDate], ["2027-01-19T19:00:00+01:00", "2027-01-19T21:30:00+01:00"]);
-  assert.equal(event.eventAttendanceMode, "https://schema.org/OfflineEventAttendanceMode");
-  assert.deepEqual(event.location, { "@type": "Place", name: "Google for Startups Campus", address: { "@type": "PostalAddress", streetAddress: "Calle Moreno Nieto 2, Madrid", addressLocality: "Madrid", addressRegion: "Madrid", addressCountry: "ES" } });
-  assert.deepEqual(event.offers, { "@type": "Offer", url: "https://luma.com/vibe", price: 1800, priceCurrency: "EUR", availability: "https://schema.org/InStock" });
-  assert.equal(schema(page({ free: true, price_min: null })).offers.price, 0);
-  assert.equal(schema(page({ spots_left: 0 })).offers.availability, "https://schema.org/SoldOut");
-  const unpriced = schema(page({ free: null, price_min: null }));
-  assert.deepEqual([unpriced.offers, unpriced.isAccessibleForFree], [undefined, undefined]);
-  const online = schema(page({ online: true, city: null, venue: null, address: null }));
-  assert.deepEqual([online.location, online.eventAttendanceMode], [{ "@type": "VirtualLocation", url: "https://luma.com/vibe" }, "https://schema.org/OnlineEventAttendanceMode"]);
+test("an excluded or obsolete address gives a generic noindex 404 without names, metadata or aliases", async () => {
+  const answer = gone("/evento/0123456789/index.html"), html = await answer.text();
+  assert.equal(answer.status, 404);
+  assert.match(html, /name="robots" content="noindex"/);
+  assert.doesNotMatch(html, /0123456789|canonical|og:|application\/ld\+json/);
+  assert.match(html, /href="\/eventos\/"/);
+  assert.match(await gone("/en/event/0123456789/").text(), /Event page unavailable/);
+  const cut = gone("/evento/0123456789");
+  assert.deepEqual([cut.status, cut.headers.get("location")], [308, "/evento/0123456789/"]);
+  for (const other of ["/", "/evento/", "/evento/nope/", "/evento/0123456789/x", "/en/evento/0123456789/"]) assert.equal(gone(other), null, other);
 });
-
-test("an event with only its month has no day, no calendar and nothing for Google to misread", () => {
-  const html = page({ date: "2027-06-01", start: "2027-06-01", end: "2027-06-30", date_precision: "month" });
-  assert.match(said(html), /Junio de 2027 Día por confirmar/);
-  assert.equal(schema(html), undefined);
-  assert.doesNotMatch(html, /calendario=/);
-});
-
-test("open calls, old readings and open lists are said", () => {
-  const html = page({ cfp_url: "https://sessionize.com/x", cfp_end: "2027-01-10", source: "sarao", via: "sarao", last_seen: "2027-01-02" }), text = said(html);
-  assert.match(text, /Ponencias Propuestas hasta el 10 de enero/);
-  assert.match(html, /href="https:\/\/sessionize\.com\/x" rel="external noopener">Proponer una charla/);
-  assert.match(text, /Datos de una lectura anterior/);
-  assert.match(text, /Datos de Sarao \(CC BY 4\.0\)/);
-});
-
 test("the preview holds any title, and its address changes only when it does", () => {
   const lines = title => [...eventSvg(details({ title }), "es").matchAll(/font-family="Fraunces" font-size="(\d+)"[^>]*>([^<]*)/g)].map(m => [Number(m[1]), m[2]]).slice(0, -1);
   assert.deepEqual(lines("🚀 Bilbao AI"), [[88, "Bilbao AI"]]);
@@ -107,16 +142,4 @@ test("the pictures are drawn at the size the networks ask for, with a date that 
   assert.deepEqual([png.toString("latin1", 1, 4), png.readUInt32BE(16), png.readUInt32BE(20)], ["PNG", 1200, 630]);
   assert.ok(png.length > 15000, "the letters are drawn");
   assert.equal(statSync(join(dest, image.path)).mtimeMs, 0);
-});
-
-test("the address of an event that has gone says so and leads to the agenda", async () => {
-  const answer = gone("/evento/0123456789/index.html"), html = await answer.text();
-  assert.equal(answer.status, 404);
-  assert.match(html, /<h1>Este evento ya no está en la agenda<\/h1>/);
-  assert.match(html, /name="robots" content="noindex"/);
-  assert.match(html, /href="\/eventos\/"/);
-  assert.match(await gone("/en/event/0123456789/").text(), /This event is no longer listed/);
-  const cut = gone("/evento/0123456789");
-  assert.deepEqual([cut.status, cut.headers.get("location")], [308, "/evento/0123456789/"]);
-  for (const other of ["/", "/evento/", "/evento/nope/", "/evento/0123456789/x", "/en/evento/0123456789/"]) assert.equal(gone(other), null, other);
 });

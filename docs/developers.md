@@ -156,8 +156,25 @@ phone on the same network. To connect a local Codex client, run
     codex mcp add spain-tech-events-local --url http://127.0.0.1:4189/mcp
 
 The connection page works without downloading the index. English is available at
-`/en/` and older `?lang=en` links still work. When an agent shares a `web_url`, the page retrieves just that result
-through MCP. Event summaries link to the publisher, registration and an iCalendar file.
+`/en/` and older `?lang=en` links still work. Shared `?event=` and `?community=` links
+retrieve just that result through MCP. Event summaries link to the publisher,
+registration and an iCalendar file.
+
+The individual pages at `/evento/<id>/` and `/en/event/<id>/` are limited to 35
+reviewed entries from [Sarao](https://saraoia.com) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+Their `web_url` points to the Spanish page. Old shared links follow it in the reader's
+language. Pages, calendar downloads and preview images use the short titles, translations,
+dates and other facts in `api/_sarao.js`. They never render the enriched search record.
+Run `npm ci` and `npm run build -- --images` to include PNGs locally.
+
+The daily import compares the [source catalogue](https://saraoia.com/eventos.json)
+and attribution terms against the reviewed fingerprints in that file. It records
+`sources.sarao.page_ids` only for matching, current entries after deduplication.
+An expired, missing, changed, mixed or stale entry drops out of the pages and sitemap.
+Nothing else takes its place. Review the licence, dates, registration and venue in
+Sarao before updating a fingerprint with `fingerprint(feed, entry)` from
+`lib/sources/sarao.mjs`. Its notes can override a provisional hour or qualify a date.
+
 The landing page hosts Fraunces and DM Sans locally under the OFL in `web/fonts/`.
 The subtitle rotates through the agent logos, including [Muse from Meta](https://apps.apple.com/us/app/muse-from-meta/id6760173601).
 Visitors can cycle through sample questions about upcoming events. Each example

@@ -12,6 +12,7 @@
 .data dl div:first-child { padding-top:.35rem }
 .data dt { color:var(--muted) }
 .data dd { margin:0; font-weight:600; text-wrap:pretty }
+.data dt, .data dd { overflow-wrap:anywhere }
 .data dd > span:not(.joined) { display:block; font-weight:400 }
 .go { display:flex; align-items:center; justify-content:center; min-height:50px; margin-top:1.5rem; padding:.5rem 1.25rem; border:2px solid var(--ink); border-radius:3rem; background:var(--yellow); font-weight:600; line-height:1.25; text-align:center; text-decoration:none }
 .go:active { color:var(--ink); background:#ffcb33 }

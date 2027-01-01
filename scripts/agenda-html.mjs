@@ -1,4 +1,5 @@
-import { SITE } from "../api/_discovery.js";
+import { SITE, eventPaths } from "../api/_discovery.js";
+import { saraoLink } from "../api/_sarao.js";
 import { creditsOf } from "../api/_credits.js";
 import { cardsUrl, where } from "../api/_show.js";
 import { breadcrumbs, escape, home, metadata, pageHtml, upper } from "../api/_page.js";
@@ -35,7 +36,7 @@ function heading({ city, filter }, { t, lang }) {
   return [subject + (city === "online" ? "" : t(" en", " in")), local || t("España", "Spain")];
 }
 
-function summary(page, { t, day }) {
+function summary(page, { t, day, lang }) {
   const count = page.rows.length;
   const free = page.free ? t(`, ${page.free} gratis`, `, ${page.free} free`) : "";
   let total = t("No hay fechas previstas.", "No upcoming events.");
@@ -43,7 +44,7 @@ function summary(page, { t, day }) {
   if (count > 1) total = count + t(" eventos", " events") + free + ".";
   const next = page.next;
   if (!next) return { text: total, html: total };
-  const date = day(next.date), name = next.title.trim(), id = `#e-${next.id}`;
+  const date = day(next.date), name = (lang === "en" && next.en || next.title).trim(), id = `#e-${next.id}`;
   const text = total + t(` El ${date}, `, ` On ${date}, `) + name;
   // Name the next event when a multi-day event is still running above it.
   if (page.rows[0].started) {
@@ -77,6 +78,7 @@ function route(page, pages, { t, lang }) {
 
 function cost(e, { t, locale }) {
   if (e.free === true) return t("Gratis", "Free");
+  if (e.discount) return t("Tarifa general 4 €", "Standard ticket €4");
   if (e.price_min > 0) {
     const price = e.price_min.toLocaleString(locale, { maximumFractionDigits: 2 });
     return t("Desde ", "From ") + price + " " + (e.currency && e.currency !== "EUR" ? e.currency : "€");
@@ -84,8 +86,13 @@ function cost(e, { t, locale }) {
   return e.free === false ? t("De pago", "Paid") : "";
 }
 
-function eventRow({ e, url, started }, language) {
-  const { t, weekday, day, canary, mainland } = language;
+function eventRow({ e, url, started, detail }, language) {
+  const { t, weekday, day, canary, mainland, lang } = language;
+  const credit = creditsOf(e).map(c => `<a href="${c.url}">${escape(c.name)}</a> (${c.license.replaceAll(" ", " ")})`);
+  if (detail) {
+    e = detail;
+    url = eventPaths(e.id)[lang];
+  }
   const clock = e.region === "CN" ? canary : mainland;
   const start = e.start?.includes("T") ? clock.hour.format(new Date(e.start)) : "";
   const end = e.end?.includes("T") ? new Date(e.end) : null;
@@ -100,10 +107,11 @@ function eventRow({ e, url, started }, language) {
   const place = e.online ? "Online" : where(e) || e.address;
   const status = undated ? t("Día por confirmar", "Day to be confirmed") : started ? t("En curso", "In progress") + (multiple ? t(" hasta el ", " until ") + day(last) : "") : duration;
   const details = [type, cost(e, language), place].filter(Boolean).map(escape).join(" · ");
-  const credit = creditsOf(e).map(c => `<a href="${c.url}">${escape(c.name)}</a> (${c.license.replaceAll(" ", " ")})`);
-  const source = credit.length ? `<small>${t("Datos de", "Data from")} ${credit.join(", ")}</small>` : "";
+  const original = detail ? `<a href="${saraoLink(e.slug, lang)}">${t("Ficha original", "Original listing")}</a> · ` : "";
+  const source = credit.length ? `<small>${original}${t("Datos de", "Data from")} ${credit.join(", ")}</small>` : "";
+  const title = lang === "en" && detail?.en || e.title.trim();
   return `<li id="e-${e.id}">${date}<div>
-<a class="event" href="${escape(url)}" rel="external noopener">${escape(e.title.trim())}${arrow}</a>
+<a class="event" href="${escape(url)}"${detail ? "" : ' rel="external noopener"'}>${escape(title)}${detail ? "" : arrow}</a>
 <p>${status ? `${status}<br>` : ""}${details}</p>${source}</div></li>`;
 }
 

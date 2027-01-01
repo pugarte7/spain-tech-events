@@ -1,12 +1,12 @@
 // Build the two homepages, the agendas and the cards from one local snapshot.
-import { cpSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cardsPage } from "../api/_events_app.js";
 import { canonicalCity } from "../api/_events.js";
 import { CARDS_PATH } from "../api/_show.js";
 import { githubStars } from "../api/stars.js";
-import { clock, EVENT_ID, eventDetails, eventPaths } from "../api/_discovery.js";
+import { EVENT_ID, eventPaths } from "../api/_discovery.js";
 import { agendas } from "./agenda.mjs";
 import { agendaHtml, trail } from "./agenda-html.mjs";
 import { llms, revision, sitemap } from "./discovery.mjs";
@@ -47,16 +47,26 @@ for (const page of pages) {
   publishPair(page.path, lang => agendaHtml(page, pages, lang), page.indexable);
   selections[new URLSearchParams(page.search)] = page.rows.map(row => row.e.id);
 }
-// A page per event. They come and go with the index, so the history of the site's own pages leaves them out.
+// A local build may reuse a previous destination. Retire old pages, aliases
+// and content-addressed previews there too. Never remove unrelated files.
+for (const dir of ["evento", "en/event", "img"]) {
+  const folder = join(dest, dir);
+  if (!existsSync(folder)) continue;
+  for (const entry of readdirSync(folder, { withFileTypes: true })) {
+    if (entry.isDirectory() && dir !== "img" && EVENT_ID.test(entry.name)) rmSync(join(folder, entry.name, "index.html"), { force: true });
+    if (entry.isFile() && dir === "img" && /^[a-f0-9]{20}\.png$/.test(entry.name)) rmSync(join(folder, entry.name));
+  }
+}
+// Only these rows have both the reviewed data and a current observation.
 const images = [];
-for (const event of index.events.filter(event => EVENT_ID.test(event.id))) {
-  const details = eventDetails(index, event, clock(now)), paths = eventPaths(event.id);
-  const city = event.online ? "online" : canonicalCity(event.city);
+for (const { detail } of pages[0].rows) {
+  if (!detail) continue;
+  const paths = eventPaths(detail.id), city = canonicalCity(detail.city);
   for (const [lang, path] of Object.entries(paths)) {
-    const image = eventImage(details, lang), html = eventHtml(details, lang, { trail: trail(pages, city, lang), image: image.path });
+    const event = lang === "en" && detail.en ? { ...detail, title: detail.en } : detail;
+    const image = eventImage(event, lang);
     images.push(image);
-    // The ids it had before lead to the same page, whose canonical address is the one it has now.
-    for (const id of [event.id, ...(event.also_ids ?? []).filter(id => EVENT_ID.test(id))]) publish(eventPaths(id)[lang], html);
+    publish(path, eventHtml(event, lang, { trail: trail(pages, city, lang), image: image.path, generated: index.generated_at }));
   }
   pairs.push(paths);
 }
