@@ -31,8 +31,13 @@ returns matches as text, and after the search it can offer to save the server fo
 | `find_communities` | Find groups by id, subject, city, radius, province, region, type, channel, format or presence of upcoming events |
 | `event_registration` | How sign-up works for one event: state, price, whether it asks for an account and the link |
 | `list_filters` | Available filters, live counts, source health and community coverage |
+| `report_signup` | Only at `/mcp`. Takes how a sign-up ended: the event id, and sent, or not finished with a reason from a list |
 
-Every tool is read-only. Names, descriptions and results say what a tool does and never how the
+The first four only read, and they are all there is at `https://spaintechevents.com/api/mcp`, the address
+for the directories. It has no page, no offer to add the server and no report. `/mcp` has the five
+(`env.reports` in `api/mcp.js`), and stdio has the four.
+
+Names, descriptions and results of the four say what a tool does and never how the
 agent should behave, since Claude's directory rejects a connector that does. The procedure to sign a
 person up is in the [skill](../skills/spain-tech-events/signing-up.md), and the questions of a Luma form,
 read live, are at `/api/events?apuntar=ID`, and alone, with no procedure, at `/api/events?preguntas=ID`,
@@ -40,7 +45,8 @@ which `event_registration` links to. The [connector's documentation](claude-conn
 for the people who add it.
 
 With the skill, the agent signs the person up in a browser, after they say yes. The server never sends a
-sign-up and stores nothing about the person. The agent writes the answers from the person's
+sign-up and stores nothing about the person. Afterwards the agent can report how it ended (`api/_signups.js`):
+no free text and nothing about the person, who hears of it with the form and can say no. The agent writes the answers from the person's
 notes, their CV or profile and the event's description, open questions such as "why do you want
 to come?" included. It asks once for what is missing and keeps the answer for the next form.
 Consents, dietary needs, age, gender and ID numbers are the person's to answer, and an ID number
@@ -72,6 +78,7 @@ Pass a returned group id as `community_id` to `find_events` to see its entire ag
 Groups with an event ahead come first, then the ones that met in the last year, the ones with
 no known date and the ones that have been quiet for longer.
 Follow `next_offset` for more results. The default is 20 and the maximum is 50.
+To read everything, take `/api/v1/events.json`: one file with every event and group, renewed each day.
 Use `match=all` to require every query term. `registration=open`
 requires an explicit open status. `open=true` also includes unknown availability and leaves
 out events whose stated sign-up day has passed.
@@ -149,11 +156,8 @@ phone on the same network. To connect a local Codex client, run
     codex mcp add spain-tech-events-local --url http://127.0.0.1:4189/mcp
 
 The connection page works without downloading the index. English is available at
-`/en/` and older `?lang=en` links still work. The `web_url` of an event is its own page, `/evento/ID/` or
-`/en/event/ID/`, built with the site from `scripts/event-html.mjs`: its details, schema.org data and the link to
-the organiser. Its preview (`scripts/event-image.mjs`) is drawn only with `HOSTED=1` or `node scripts/site.mjs --images`.
-Older `/?event=ID` links lead there, and once an event has gone the address says so. The `web_url` of a community
-opens the homepage, which retrieves just that result through MCP.
+`/en/` and older `?lang=en` links still work. When an agent shares a `web_url`, the page retrieves just that result
+through MCP. Event summaries link to the publisher, registration and an iCalendar file.
 The landing page hosts Fraunces and DM Sans locally under the OFL in `web/fonts/`.
 The subtitle rotates through the agent logos, including [Muse from Meta](https://apps.apple.com/us/app/muse-from-meta/id6760173601).
 Visitors can cycle through sample questions about upcoming events. Each example
@@ -163,6 +167,8 @@ leaves the viewport or the tab is hidden.
 The [FAQ](https://spaintechevents.com/#faq) also works without JavaScript.
 Hosted builds show the GitHub star count from ten stars onwards. Visible tabs
 refresh it through the cached `/api/stars` endpoint.
+The READMEs follow the same rule: their star badge is a static icon until the repo has ten
+stars, then it becomes the `github/stars` badge from shields.io.
 
 `.github/workflows/daily.yml` crawls every morning and commits `data/events.json`. The same
 workflow publishes that index and each push to `main` to AWS (`ops/aws`): the file at
@@ -215,9 +221,9 @@ the language of its description.
 
 When a listing gives no description, the daily crawl reads the event's own page once, up to
 240 pages a day and 60 per site, within that site's robots.txt. `description_source: "page"`
-marks a description read there. Eventbrite, Meetup and Luma pages are not read this way.
-Eventbrite's listings give no price, so the page of each of its events is read once a week for
-that alone (`lib/ticketprices.mjs`), where Eventbrite answers its listings.
+marks a description read there. Meetup and Luma pages are not read this way.
+Eventbrite and ISMS Forum are switched off, including ticket prices. The index keeps
+registration links and prices supplied independently by other sources.
 
 The file includes today's records. Search rechecks known end times against the current
 instant. A missing end time keeps a listing through the local day. Date filters use
@@ -258,8 +264,8 @@ no captcha: a refusal stays one, never a sign the source closed. A host that nee
 the browser once reads there from the first request for the rest of the run. No other
 site opens it (`BROWSER_HOSTS` in `lib/http.mjs`).
 
-To stop reading Eventbrite, Luma, TED, ISMS Forum or DIM-EDU, add its name to `OFF` in
-`api/_reading.js`. Its events leave in the next refresh, except those that another source lists.
+The switches in `api/_reading.js` apply to direct requests and redirects. A source
+in `OFF` also leaves the previous index before the next refresh uses it as a fallback.
 
 ## The daily refresh
 
@@ -300,5 +306,18 @@ Setting `POSTHOG_PROJECT_TOKEN` on the function enables analytics for MCP handsh
 lists and tool calls. The events include filters and event ids. The local preview
 disables analytics.
 
-People are counted with a code that lasts four weeks (`api/_callers.js`), never with an
-address. `docs/mcp-users.sql` is the PostHog query that counts them.
+People who come without a code are counted with a digest that lasts four weeks (`api/_callers.js`), never with an
+address. `docs/mcp-users.sql` is the PostHog query that counts everybody.
+
+The link that the site copies ends in a code of its own, `/mcp?c=…` (`web/code.js`): three characters for the
+day it was made and eight at random, new with each press. The code is never kept or sent. `api/_installs.js`
+sends one `mcp_install_day` a day for each link in use, with its age in four steps and a digest under a key
+that lasts a week, so that a link can be counted once a day and once a week and not followed from one week to
+the next. A call with a code carries no code of the address. A code older than thirteen months stops counting.
+An offer to add the server goes on with the code the agent came with, or a new one. Addresses that are written
+down, here and in the directories, have none, and nothing else changes with or without it.
+`docs/mcp-installs.sql` counts the links.
+
+A report of a sign-up is an event apart, `signup_reported`: event id, site, result, reason and the agent's
+program, dated with the day and with no session, country or code. A report that was not accepted sends
+`accepted: false` and none of what it said.

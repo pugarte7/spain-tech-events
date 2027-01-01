@@ -54,7 +54,7 @@ test("an event links to one community and the community leads back to its agenda
   assert.equal(first.community_url, g.web_url);
   assert.equal(first.web_url, g.next_event.web_url);
   assert.equal(first.source_stale, true);
-  assert.equal(first.web_url, "https://spaintechevents.com/evento/0000000002/");
+  assert.equal(first.web_url, "https://spaintechevents.com/?event=0000000002");
   assert.deepEqual(ids({ id: first.id }), [2]);
   assert.equal(findCommunities(index, { id: first.community_id }, env).communities[0].name, g.name);
   const form = (await handle(index, request("event_registration", { id: first.id }), env)).result.structuredContent;
@@ -167,6 +167,9 @@ test("whole words and synonyms include the type, community and tags. Names outra
   const second = findEvents(index, { query: "python", limit: "1", offset: first.next_offset }, env);
   assert.equal(second.events[0].id, index.events[2].id);
   assert.equal(second.next_offset, undefined);
+  // Whoever pages through everything is told where the file is.
+  assert.equal(second.whole_index, undefined);
+  assert.match(findEvents(index, { offset: 200 }, env).whole_index, /\/api\/v1\/events\.json/);
 });
 
 test("suggestions relax a named filter, retaining dates, excluded ids, cost and requested subject", () => {

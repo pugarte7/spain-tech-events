@@ -4,9 +4,10 @@
 import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { respond } from "../api/mcp.js";
+import { allowedIndex, readAllowed } from "../api/_reading.js";
 
 const from = process.argv[2] ?? new URL("../data/events.json", import.meta.url).pathname;
-const index = /^https?:/.test(from) ? await (await fetch(from)).json() : JSON.parse(readFileSync(from, "utf8"));
+const index = allowedIndex(/^https?:/.test(from) ? await (await readAllowed(from)).json() : JSON.parse(readFileSync(from, "utf8")));
 for await (const line of createInterface({ input: process.stdin })) {
   if (!line.trim()) continue;
   let answer;

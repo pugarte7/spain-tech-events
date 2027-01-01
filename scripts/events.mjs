@@ -25,7 +25,7 @@ import { pathToFileURL } from "node:url";
 import { BROWSER_HOSTS, client, jsonLd, learnedBrowserHosts } from "../lib/http.mjs";
 import { shutdownBrowser } from "../lib/camoufox.mjs";
 import { UNREAD, closedHosts, remember } from "../lib/refusals.mjs";
-import { switchedOff } from "../api/_reading.js";
+import { allowedIndex, sourcesOff, switchedOff } from "../api/_reading.js";
 import { withoutContacts } from "../lib/contacts.mjs";
 import { textOf } from "../lib/html.mjs";
 import { completeDeadlines } from "../lib/deadlines.mjs";
@@ -251,6 +251,8 @@ const COMMON = new Set(["meetup", "charla", "charlas", "taller", "talleres", "ev
   "global", "world", "international", "open", "edition", "networking", "session", "sesion", "the", "and", "con", "para", "for", "with",
   "del", "los", "las", "una", "how", "como"]);
 const DIRECTORIES = new Set(["developers.events", "confs.tech", "dev.events", "eventos.wiki", "hackathonhub", "mlh", "wordcamp", "conference-sites", "confwatch", "techconf", "congresses", "venues", "research"]);
+// They list what others organise and link to it.
+const CALENDARS = new Set([...DIRECTORIES, ...LISTINGS, "sarao", "saraos", "hackbarna"]);
 const compactTitle = (title) => norm(title).replace(/artificial intelligence/g, "ai").replace(/machine learning/g, "ml").replace(/[^a-z0-9+#]/g, "");
 // "Gen AI Summit 2027" and "GenAI Summit EU 2027": one directory adds where it is held, or the year.
 const brandOf = (e) => compactTitle(norm(e.title).replace(/\b(?:eu|europe|europa|spain|espana|iberia|20\d\d)\b/g, " ")
@@ -444,8 +446,9 @@ export function dedupe(events, carried = new Set()) {
     // Whoever saved the other listing still finds the event.
     if (match) match.item.also_ids = [...new Set([...(match.item.also_ids ?? []), event.id, ...(event.also_ids ?? [])])].filter((id) => id !== match.item.id);
     if (match && carried.has(event) && !carried.has(match.item)) continue;
-    // The group's own page has the hour.
-    if (match && event.source === "meetup" && match.item.source !== "meetup" && !sameTime(match.item, event) && match.keys.has(pageKey(event.url)))
+    // The group's own page has the hour, not the calendar that lists its evening.
+    if (match && event.source === "meetup" && match.item.source !== "meetup" && !sameTime(match.item, event)
+        && (match.keys.has(pageKey(event.url)) || (CALENDARS.has(match.item.source) && match.item.via !== "reviewed" && sameEvening(match.item, event))))
       [match.item.start, match.item.end] = [event.start, event.end ?? match.item.end];
     const record = match ?? { item: event, keys: new Set() };
     links.forEach((key) => record.keys.add(key));
@@ -592,6 +595,7 @@ const errorMessage = (error) => String(error?.message ?? error).slice(0, 240);
 
 /** Whether an event its source no longer lists still has a page that holds it: "seen", "gone", or "silent" when the page does not answer. */
 async function pageOf(http, event) {
+  if (switchedOff(new URL(event.url).hostname)) return "silent";
   try {
     return jsonLd(await http.text(event.url)).some((item) => /EventCancelled/i.test(item.eventStatus)) ? "gone" : "seen";
   } catch (error) {
@@ -635,7 +639,7 @@ async function readSource(name, source, http, now, today, previous, all) {
     // turn is not today: their pages say whether they are still on, and their days of grace start again.
     const recovered = previous?.sources?.[name]?.stale === true;
     const absent = source.complete && !diagnostics.warning && !diagnostics.invalid ? []
-      : prior.filter((e) => !got.has(e.id) && !got.has(occurrence(e)) && (recovered || e.last_seen >= since || silent(e)) && !offTopic(e.title));
+      : prior.filter((e) => !got.has(e.id) && !got.has(occurrence(e)) && (recovered || e.last_seen >= since || silent(e)));
     const pages = await Promise.all(absent.map((e) => pageOf(http, e)));
     const kept = absent.flatMap((e, i) => pages[i] === "gone" ? [] : [recovered && pages[i] === "seen" ? { ...e, last_seen: today } : e]);
     const report = { read: records.length, events: events.length, ...diagnostics, ...(kept.length ? { kept: kept.length } : {}) };
@@ -651,12 +655,14 @@ async function readSource(name, source, http, now, today, previous, all) {
 export async function build({ only = null, keepOthers = false, readPages = false, now = new Date(), previous = null,
   http = client({ closed: closedHosts(previous?.refusals), browserHosts: BROWSER_HOSTS }), sources = SOURCES, directory } = {}) {
   const today = dayOf(now.toISOString());
-  const names = Object.keys(sources).filter((name) => !only || only.includes(name));
-  if (only?.some((name) => !Object.hasOwn(sources, name))) throw new Error("Unknown source in --only");
+  if (previous) previous = allowedIndex(previous);
+  const off = new Set(sourcesOff());
+  const names = Object.keys(sources).filter((name) => !off.has(name) && (!only || only.includes(name)));
+  if (only?.some((name) => !names.includes(name))) throw new Error("Unknown source in --only");
   // What came from a site that is no longer read leaves with it, unless it is
   // an open list that announces it. "conference-sites" reads the sites itself.
-  const read = (e) => { const { host } = new URL(e.url); return (DIRECTORIES.has(e.source) && e.source !== "conference-sites") || (!UNREAD.has(host) && !switchedOff(host)); };
-  const previousEvents = (previous?.events ?? []).filter((e) => upcoming(e, today) && read(e) && !isCourse(e)).map((e) => ({ ...e, description: withoutContacts(e.description) }));
+  const read = (e) => (DIRECTORIES.has(e.source) && e.source !== "conference-sites") || !UNREAD.has(new URL(e.url).host);
+  const previousEvents = (previous?.events ?? []).filter((e) => upcoming(e, today) && read(e) && !isCourse(e) && !offTopic(e.title)).map((e) => ({ ...e, description: withoutContacts(e.description) }));
   let retained = previousEvents;
   if (previous?.version < 3) {
     // v2 missed locations[] in the directory. Re-read unlocated conferences
@@ -699,7 +705,7 @@ export async function build({ only = null, keepOthers = false, readPages = false
     event.region_name = REGIONS[event.region] ?? null;
     if (previous?.rules !== RULES) reread(event);
   }
-  const fresh = results.flatMap((result) => result.events);
+  const fresh = results.flatMap((result) => result.events).filter(e => !off.has(e.source));
   const platforms = platformCommunities(fresh);
   let events = dedupe([...fresh, ...carried], carried);
   restoreIdentity(events, previousEvents, today, report);

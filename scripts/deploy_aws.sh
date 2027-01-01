@@ -54,7 +54,7 @@ node scripts/caller-keys.mjs "$keys/in-use.json" > "$keys/caller-keys.json"
 # imports it from. package.json says they are modules.
 zip="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/ste-function.zip"
 rm -f "$zip"
-zip -qr "$zip" api web/fonts web/calendar.js web/icon-128.png data/municipalities.json data/places.json ops/aws/handler.mjs package.json
+zip -qr "$zip" api web/fonts web/calendar.js web/code.js web/icon-128.png data/municipalities.json data/places.json ops/aws/handler.mjs package.json
 zip -qj "$zip" "$keys/caller-keys.json"
 aws lambda update-function-code --function-name ste-web --zip-file "fileb://$zip" --query CodeSha256 --output text > /dev/null
 aws lambda wait function-updated-v2 --function-name ste-web

@@ -14,10 +14,10 @@ to fill in the organisers' forms: [what it does](#the-sign-me-up-button) is belo
 2. Ask about events in a new conversation. Claude may ask for permission the first time it uses a tool.
 
 If it is not in the directory yet,
-[add it as a custom connector](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Spain%20Tech%20Events&connectorUrl=https%3A%2F%2Fspaintechevents.com%2Fmcp):
-the name and the address, `https://spaintechevents.com/mcp`, are already written.
+[add it as a custom connector](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Spain%20Tech%20Events&connectorUrl=https%3A%2F%2Fspaintechevents.com%2Fapi%2Fmcp):
+the name and the address, `https://spaintechevents.com/api/mcp`, are already written.
 
-In Claude Code: `claude mcp add --transport http --scope user spain-tech-events https://spaintechevents.com/mcp`
+In Claude Code: `claude mcp add --transport http --scope user spain-tech-events https://spaintechevents.com/api/mcp`
 
 ## Things to ask
 
@@ -77,20 +77,28 @@ cards also tell it each step taken on them: an event saved, passed or opened, or
 those counts to PostHog, in the European Union, with nothing that says who you are and without your IP address. The full
 text is in the [privacy notice](https://spaintechevents.com/en/privacy/).
 
-## Other ways to use the address
+## The site's other address
 
-People also paste `https://spaintechevents.com/mcp` into assistants that have no MCP client. In a browser, the address is a
-page that explains how to search. A request with no MCP session or protocol header, or one sent by curl, wget,
-python-requests or PowerShell, gets from `find_events` two more things beside the events:
+This connector is `https://spaintechevents.com/api/mcp`, with the four tools above and nothing else. The site also has
+`https://spaintechevents.com/mcp`, which people paste into any assistant. It searches the same events, and it has what the
+connector does not:
+
+- **A fifth tool, `report_signup`**, which writes: it tells the site the event id and how a sign-up ended, sent or not finished
+  and why. It takes nothing about the person.
+- **A page for a browser**, which explains how to search.
+
+There, a request with no MCP session or protocol header, or one sent by curl, wget, python-requests or PowerShell, gets from
+`find_events` two more things beside the events:
 
 - **The cards as HTML.** Their code is all there: they load nothing from other sites and send nothing. Showing them is optional.
 - **An offer to add this server to the assistant.** It is one question for the person, after the events, and it says how each
   assistant adds a server. The assistant adds it only after a yes. After a no, or with no answer, nothing changes.
 
-The page of a search has the same offer. Claude and other MCP clients that are connected do not receive any of this: their
-tools and results are the ones described above.
+The page of a search has the same offer. The connector never sends any of this, whatever the request looks like: its tools and
+results are the ones described above.
 
 ## Support
 
 [Open an issue on GitHub](https://github.com/pugarte7/spain-tech-events/issues). Issues are public, so leave
-personal information out of them. Spain Tech Events is a personal, open source project and is not part of Anthropic.
+personal information out of them. Spain Tech Events is a personal project and is not part of Anthropic. Its code
+is public and [free for noncommercial use](../LICENSE).

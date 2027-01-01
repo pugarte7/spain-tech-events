@@ -125,6 +125,12 @@ jobs:
         env:
           AWS_SITE_BUCKET: ${{ secrets.AWS_SITE_BUCKET }}
           AWS_DISTRIBUTION: ${{ secrets.AWS_DISTRIBUTION }}
+      # Once a day, with the new index. The site is already out: a search
+      # engine that does not answer must not fail the deploy.
+      - name: Announce the changed pages
+        if: needs.crawl.result == 'success'
+        continue-on-error: true
+        run: node scripts/indexnow.mjs
 
   alert:
     if: >-

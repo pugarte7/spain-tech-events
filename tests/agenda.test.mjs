@@ -9,6 +9,7 @@ import { eventPaths, SITE } from "../api/_discovery.js";
 import { agendas } from "../scripts/agenda.mjs";
 import { agendaHtml } from "../scripts/agenda-html.mjs";
 import { revision, sitemap } from "../scripts/discovery.mjs";
+import { KEY, changed } from "../scripts/indexnow.mjs";
 
 const now = new Date("2027-01-03T17:00:00Z");
 const event = (id, fields = {}) => ({
@@ -107,6 +108,8 @@ test("a new build date leaves lastmod unchanged until the rendered content chang
   assert.match(xml, /<lastmod>2027-02-01<\/lastmod>/);
   assert.match(xml, /<lastmod>2027-02-04<\/lastmod>/);
   assert.doesNotMatch(xml, /2027-02-03/);
+  assert.deepEqual(changed(xml, "2027-02-04"), [`${SITE}/en/`]);
+  assert.equal(readFileSync(`web/${KEY}.txt`, "utf8"), KEY);
 });
 
 test("both directories cover the real routes, with unique metadata, reciprocal languages and a clean sitemap", t => {

@@ -17,6 +17,16 @@ function ask(address, host = HOST, accept) {
     headers: { host: { value: host }, "x-ste-host": { value: "forged" }, ...(accept && { accept: { value: accept } }) } } });
 }
 
+test("the edge gives a page asked for without its last slash the address that has it", () => {
+  for (const [address, to] of [["/eventos", "/eventos/"], ["/en", "/en/"], ["/eventos/madrid", "/eventos/madrid/"],
+    ["/tarjetas?ciudad=Madrid&agenda=1", "/tarjetas/?ciudad=Madrid&agenda=1"]]) {
+    const reply = ask(address);
+    assert.deepEqual([reply.statusCode, reply.headers.location?.value], [308, to], address);
+  }
+  for (const address of ["/mcp", "/api/mcp", "/api/events", "/api/stars", "/style.css", "/eventos/", "/.well-known/skills/index.json", "//example"])
+    assert.equal(ask(`https://${HOST}${address}`).statusCode, undefined, address);
+});
+
 test("the edge sends www to the bare name, refuses probes and names index.html", () => {
   const www = ask("/mcp?x=1&y=2", `www.${HOST}`);
   assert.deepEqual([www.statusCode, www.headers.location.value], [308, `https://${HOST}/mcp?x=1&y=2`]);
@@ -46,6 +56,7 @@ test("the function answers only the distribution, on its own addresses", async (
     const stream = await call(path, { headers: { "x-ste-host": `${HOST} stream` } });
     assert.deepEqual([stream.statusCode, stream.headers.allow, stream.headers["cache-control"]], [405, "POST, OPTIONS", "no-store"], path);
     const opened = await call(path);
+    if (path === "/api/mcp") { assert.deepEqual([opened.statusCode, opened.headers["cache-control"]], [405, "no-store"], "the directories' has no page"); continue; }
     assert.deepEqual([opened.statusCode, opened.headers["cache-control"]], [200, "private, no-store"], path);
     assert.match(opened.headers["content-type"], /^text\/html/);
   }

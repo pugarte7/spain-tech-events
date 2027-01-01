@@ -261,7 +261,7 @@ footer .agendas { display:flex; flex-wrap:wrap; justify-content:center; gap:0 cl
 #result a:not(.primary),#result button { text-decoration: underline; text-underline-offset: 3px }
 #result .primary { display: inline-flex; align-items: center; min-height:46px; padding:0 20px; font-weight:500; text-decoration:none;
   color:white; background:var(--accent); border-radius:var(--radius) }
-#result .links { display: flex; align-items: baseline; flex-wrap: wrap; gap: 16px; margin-top: 24px }
+#result .links { display: flex; align-items: baseline; flex-wrap: wrap; gap: 16px }
 
 @media (hover:hover) and (pointer:fine) {
   .language a:hover,#faq summary:hover,footer a:hover { color:var(--ink); text-decoration:underline }

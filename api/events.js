@@ -15,10 +15,11 @@
 //
 // With calendario=ID it gives that event as a calendar file: a phone offers to
 // save it, a computer downloads it.
-import { analytics, countOpened, internalRequest, load, respond } from "./mcp.js";
+import { analytics, countOpened, inUse, internalRequest, load, respond } from "./mcp.js";
 import { agentOf } from "./_add.js";
 import { opener } from "./_callers.js";
 import { DRAWN_MAX, drawnFile } from "./_drawn.js";
+import { codeIn, goingOn } from "./_installs.js";
 import { eventsPage, eventsUrl, questionsPage, signupPage } from "./_open.js";
 import { resolve } from "./_places.js";
 import { batchUrl, cardsUrl, langOf, longDay, missedPlace, searchRead, unpriced, unreadDates } from "./_show.js";
@@ -116,6 +117,9 @@ export default {
       return new Response("GET only\n", { status: 405, headers: { Allow: "GET, HEAD, POST", "Cache-Control": "no-store" } });
     const url = new URL(request.url), started = Date.now(), search = searchIn(url.searchParams), dates = datesIn(url.searchParams, search);
     const salto = url.searchParams.get("salto") ?? "", offset = /^\d{1,4}$/.test(salto) ? Number(salto) : 0;
+    // The code of the link this agent came with goes on in the addresses of the page.
+    const link = codeIn(url.searchParams), code = goingOn(link);
+    search.c = code;
     const privateVisit = url.searchParams.get("dnt") === "1" || request.headers.get("dnt") === "1" || request.headers.get("sec-gpc") === "1";
     if (request.method === "POST") {
       const step = cardStep(await request.text(), internalRequest(Object.fromEntries(request.headers)));
@@ -125,10 +129,11 @@ export default {
     }
     const count = async (msg, body, who) => {
       if (privateVisit) return;
-      try { await capture(analytics(Object.fromEntries(request.headers), msg, body, started, null, who)); } catch (e) { console.error(e); }
+      const headers = Object.fromEntries(request.headers);
+      try { await capture([...analytics(headers, msg, body, started, null, who), ...(who?.ste_via ? inUse(link, headers) : [])]); } catch (e) { console.error(e); }
     };
     // Who is behind a page of text, never behind the cards, which a person opens (_callers.js).
-    const agent = () => opener(Object.fromEntries(request.headers));
+    const agent = () => opener(Object.fromEntries(request.headers), { link });
     // `private`, as the page: CloudFront's key leaves the query out.
     const cards = (answer, status = 200) => Response.json(answer, { status, headers: { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" } });
     const forCards = url.searchParams.get("formato") === "json", asFile = url.searchParams.get("formato") === "html", dated = url.searchParams.get("calendario"),
@@ -171,7 +176,7 @@ export default {
       }
       if (picked !== null) {
         const { msg, body, gone, forms } = await signups(index, picked.slice(0, 11 * IDS_MAX));
-        const reply = signupPage(url.origin, forms, { gone, note: forms.length || gone ? "" : "Falta el id de un evento. Está en la dirección de «Apuntarse» de cada evento de una búsqueda." });
+        const reply = signupPage(url.origin, forms, { gone, code, note: forms.length || gone ? "" : "Falta el id de un evento. Está en la dirección de «Apuntarse» de cada evento de una búsqueda." });
         if (msg.length) await count(msg, body, agent());
         return reply;
       }

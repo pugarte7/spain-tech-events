@@ -8,6 +8,8 @@ import { handle } from "../api/mcp.js";
 import events from "../api/events.js";
 
 const index = JSON.parse(readFileSync("data/events.json", "utf8"));
+// The function reads the published index: a day with other events failed against its own new data.
+globalThis.fetch = async () => Response.json(index);
 const at = (query) => events.fetch(new Request(`https://spaintechevents.com/api/events?${new URLSearchParams(query)}`, { headers: { "x-ste-internal": "1" } }));
 const page = async (query) => (await at(query)).text();
 const cards = async (query) => (await at({ ...query, formato: "json" })).json();

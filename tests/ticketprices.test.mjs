@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { completePrices, priceOf } from "../lib/ticketprices.mjs";
+import { OFF } from "../api/_reading.js";
 
 const page = (offers) => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "BusinessEvent", name: "IA", offers })}</script>`;
 const offer = (lowPrice, highPrice = lowPrice) => [{ "@type": "AggregateOffer", lowPrice, highPrice, priceCurrency: "EUR", availability: "InStock" }];
@@ -19,7 +20,23 @@ test("the price of a ticket page: free, from the cheapest one, or unsaid", () =>
   for (const html of ["", page([]), page(undefined), page(offer("")), page(offer("gratis"))]) assert.equal(priceOf(html), null, html);
 });
 
-test("only Eventbrite's events without a price are asked, and once a week", async () => {
+test("the disabled ticket reader neither asks for prices nor reuses old ones", async () => {
+  const http = site({ 1: page(offer("11")) }), events = [event(1), event(2, { free: true })];
+  const previous = [event(1, { price_read: "2027-01-09", free: false, price_min: 7, currency: "EUR" })];
+  assert.deepEqual(await completePrices(events, http, { previous, today: "2027-01-10" }), { asked: 0, priced: 0 });
+  assert.deepEqual([http.asked, ...events.map(paid)], [[], [null, null, null], [true, null, null]]);
+});
+
+// Keep testing the dormant reader with local fixtures only.
+function withTicketFixtures(t) {
+  const index = OFF.indexOf("eventbrite");
+  if (index < 0) return;
+  OFF.splice(index, 1);
+  t.after(() => OFF.splice(index, 0, "eventbrite"));
+}
+
+test("only Eventbrite's events without a price are asked, and once a week", async t => {
+  withTicketFixtures(t);
   const events = [event(1), event(2), event(3, { free: true }), event(4, { url: "https://luma.com/4" }), event(5)];
   const http = site({ 1: page(offer("0.0")), 2: page(offer("22.41")), 5: page([]) });
   assert.deepEqual(await completePrices(events, http, { today: "2027-01-10" }), { asked: 3, priced: 2 });
@@ -33,7 +50,8 @@ test("only Eventbrite's events without a price are asked, and once a week", asyn
   assert.deepEqual([paid(later[0]), later[0].price_read], [[false, 10, "EUR"], "2027-01-17"]);
 });
 
-test("a refusal ends the turn and keeps last week's price, and robots.txt is obeyed", async () => {
+test("a refusal ends the turn and keeps last week's price, and robots.txt is obeyed", async t => {
+  withTicketFixtures(t);
   const before = [event(1, { free: true, price_read: "2027-01-01" })];
   const events = [event(1), event(2)], refused = site({ robots: 405 });
   await completePrices(events, refused, { previous: before, today: "2027-01-10" });

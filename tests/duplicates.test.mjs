@@ -118,3 +118,20 @@ test("two user groups that share a day and a ticket are one event", () => {
   assert.equal(titles({ ...camp, title: "Global AI Bootcamp 2027", url: "https://www.globalaicastellon.es/" },
     { ...camp, title: "Global Power Platform Bootcamp Castelló de la Plana 2027", url: "https://www.powerplatformcastellon.es/" }).length, 1);
 });
+
+test("an evening that two Meetup groups post is one event, at the hour of their pages and not of the calendar", () => {
+  const at = { city: "Madrid", type: "meetup", end: "2027-01-22T20:00:00+01:00", address: "C. de Manuel Tovar, 33" };
+  const sarao = { ...at, source: "sarao", organizer: "OWASP Madrid", title: "Seguridad en la era de la IA - Sesión 2 (OWASP Madrid)", start: "2027-01-22T16:00:00+01:00" };
+  const group = { ...at, source: "meetup", organizer: "OWASP Madrid", title: "Seguridad en la era de la IA - Modo práctico (OWASP Madrid)", start: "2027-01-22T17:00:00+01:00" };
+  const partner = { ...group, organizer: "AI Security Engineers - Madrid, ES", address: "Calle de Manuel Tovar 33, 3.ª planta." };
+  const read = (...events) => dedupe(dedupe(events.map(event)));
+  for (const order of [[sarao, group, partner], [sarao, partner, group]]) {
+    const [one, ...more] = read(...order);
+    assert.deepEqual(more, []);
+    assert.equal(one.start, group.start);
+    assert.equal(one.also_ids.length, 2, "both saved links");
+  }
+  assert.equal(read({ ...sarao, source: "luma" }, group)[0].start, sarao.start, "the organiser's own page keeps its hour");
+  assert.equal(read(sarao, group, { ...partner, title: "Taller de forense en Android" }).length, 2, "another talk at the same door");
+  assert.equal(read(sarao, group, { ...partner, start: "2027-01-22T19:00:00+01:00" }).length, 2, "a later session");
+});

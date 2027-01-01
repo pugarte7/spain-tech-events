@@ -61,7 +61,7 @@ ${head}
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/agenda.css">${name === "agenda" ? "" : `\n<link rel="stylesheet" href="/${name}.css">`}
 <script src="/count.js" defer></script>
-<script src="/${name}.js" defer></script>
+${name === "agenda" ? '<link rel="modulepreload" href="/code.js">\n' : ""}<script type="module" src="/${name}.js"></script>
 </head>
 <body id="top">
 <a class="skip" href="#${skip[0]}">${skip[1]}</a>

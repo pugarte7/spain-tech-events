@@ -5,7 +5,7 @@
 #   site.tf            the bucket _site/public is uploaded to, read only by the distribution
 #   function.tf        the function that answers /mcp and /api/stars (handler.mjs)
 #   edge.tf            CloudFront before both, and the certificate
-#   viewer-request.js  www, exploit probes and index.html, at the edge
+#   viewer-request.js  www, exploit probes, short addresses and index.html, at the edge
 #   dns.tf             the DNS zone
 #   deploy.tf          the role GitHub Actions takes to publish (daily.yml, scripts/deploy_aws.sh)
 #
@@ -53,6 +53,12 @@ variable "live" {
   description = "true: the distribution answers the site's name and www with the certificate, which must be issued. false: only its own cloudfront.net name."
   type        = bool
   default     = false
+}
+
+variable "txt" {
+  description = "TXT records of the bare name, such as the one that proves the domain to a search console."
+  type        = list(string)
+  default     = []
 }
 
 variable "boundary" {

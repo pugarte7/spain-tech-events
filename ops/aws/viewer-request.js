@@ -15,14 +15,15 @@ function query(request) {
   return pairs.length ? '?' + pairs.join('&') : '';
 }
 
+function redirect(to) {
+  return { statusCode: 308, statusDescription: 'Permanent Redirect', headers: { location: { value: to } } };
+}
+
 function handler(event) {
   var request = event.request;
   var uri = request.uri;
   var host = request.headers.host ? request.headers.host.value : '';
-  if (host === 'www.' + APEX) {
-    return { statusCode: 308, statusDescription: 'Permanent Redirect',
-      headers: { location: { value: 'https://' + APEX + uri + query(request) } } };
-  }
+  if (host === 'www.' + APEX) return redirect('https://' + APEX + uri + query(request));
   if (PROBE.test(uri)) {
     return { statusCode: 403, statusDescription: 'Forbidden',
       headers: { 'content-type': { value: 'text/plain; charset=utf-8' } }, body: 'Forbidden\n' };
@@ -33,6 +34,10 @@ function handler(event) {
   var accept = request.headers.accept ? request.headers.accept.value : '';
   var stream = accept.indexOf('text/event-stream') >= 0 && !/text\/html|application\/json/.test(accept);
   request.headers['x-ste-host'] = { value: host + (stream ? ' stream' : '') };
+  // A page is a folder: /eventos is /eventos/. A name with a dot is a file, and
+  // /mcp and /api/ are the function's.
+  if (/^\/([^\/.]+\/)*[^\/.]+$/.test(uri) && uri !== '/mcp' && uri.indexOf('/api/') !== 0)
+    return redirect(uri + '/' + query(request));
   if (uri !== '/mcp/' && uri.charAt(uri.length - 1) === '/') request.uri = uri + 'index.html';
   return request;
 }

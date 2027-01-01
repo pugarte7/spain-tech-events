@@ -6,6 +6,7 @@ import { SITES } from "../lib/sources/agendas.mjs";
 import { parse as devevents } from "../lib/sources/devevents.mjs";
 import { parse as developers } from "../lib/sources/developersevents.mjs";
 import * as eventbrite from "../lib/sources/eventbrite.mjs";
+import { keepsTalk, picahack, sessions } from "../lib/sources/chapters.mjs";
 import * as hackbarna from "../lib/sources/hackbarna.mjs";
 import { SOURCES } from "../lib/sources/index.mjs";
 import * as sarao from "../lib/sources/sarao.mjs";
@@ -41,10 +42,57 @@ test("wellbeing, chemistry and property are not tech, whoever lists them", () =>
   assert.ok(offTopic("Burn It Down · Year-End Somatic Burn with Samantha Jameson"));
 });
 
-test("a short link that no longer opens the event gives way to its page", () => {
+test("a club night, beers for people who like space and other evenings without technology stay out, also from an earlier day", async () => {
+  const city = "Barcelona", start = "2027-01-22T16:00:00+01:00";
+  const club = { city, start:"2027-01-20T23:59:00+01:00", end:"2027-01-21T05:00:00+01:00", venue:"DISCO CITY HALL BARCELONA l OFFICIAL MUSIC CLUB", trusted:false,
+    description:"Valak all night long en SECRET ROOM: reggaeton y latin tech. Entrada gratuita hasta la 01:00 h." };
+  const group = "Product, Design & Technology Networking Group";
+  const lists = {
+    list:[listed("list", "1", "VALAK | Reggaeton & Latin Tech | City Hall Barcelona", club.start, club),
+      listed("list", "2", "VALAK | Tech Session | City Hall Barcelona", club.start, club),
+      listed("list", "3", "Sesión formativa para startups", "2027-01-20T16:00:00+01:00", { city:"Valencia", description:"Para emprendedores y startups que quieran más conocimiento y contexto sobre la oportunidad de tener al sector público como cliente" }),
+      listed("list", "4", "Empatía desde la cibernética", "2027-02-02T10:30:00+01:00", { city:"Alicante", description:"Vivimos rodeados de sistemas, conexiones e intercambios de información. ¿Podemos aprender de todo ello para relacionarnos mejor?" }),
+      listed("list", "5", "Hack Night Barcelona", club.start, { ...club, description:"Hackathon de IA de una noche." }),
+      listed("list", "6", "Jornada de ciberseguridad", "2027-01-21T00:00:00+01:00", { city, end:"2027-01-21T23:59:00+01:00" }),
+      listed("list", "7", "AI agents with Python", "2027-01-21T23:00:00+01:00", { online:true, end:"2027-01-22T00:30:00+01:00" })],
+    hackbarna:[listed("hackbarna", "1", "Huma World Tour (Barcelona)", start, { city, organizer:"Humalike", description:"by Humalike" }),
+      listed("hackbarna", "2", "[crea] #16 🎉", start, { city, organizer:"crea" }), listed("hackbarna", "3", "Crea una app con IA", start, { city })],
+    luma:[listed("luma", "1", "[crea] #17 🎉", "2027-02-19T16:00:00+01:00", { city, description:"Whether you're developing a website, experimenting with ML or building a compiler from scratch." }),
+      ...["Beer & Business Networking #3", "Beer & Business Networking #4", "Tech and beers v2 (MALAGA)"].map((title, i) => listed("luma", `b${i}`, title, `2027-02-0${i + 4}T19:30:00+01:00`, { city:"Valencia", organizer:"Startup Grind Valencia" }))],
+    acelerapyme:["Networking Granada", "Networking e inteligencia artificial para pymes"].map((title, i) => listed("acelerapyme", String(i), title, "2027-01-19T19:00:00+01:00", { city:"Granada", organizer:"OAP onTech Innovation Granada",
+      description:"Networking: Durante la jornada de trabajo, las pymes participantes que se darán cita, podrán afianzar los contactos y ampliar información durante el desayuno de negocios." })),
+    "meetup-groups":[listed("meetup", "1", "Space Friends Meetup", "2027-09-04T19:00:00+02:00", { city, organizer:group, trusted:false, description:"A free monthly meetup uniting space enthusiasts." }),
+      listed("meetup", "2", "Space Tech Barcelona", "2027-09-05T19:00:00+02:00", { city, organizer:group, trusted:false })],
+  };
+  const stay = ["AI agents with Python", "Crea una app con IA", "Hack Night Barcelona", "Jornada de ciberseguridad", "Networking e inteligencia artificial para pymes", "Space Tech Barcelona", "Tech and beers v2 (MALAGA)"];
+  const titles = (index) => index.events.map((e) => e.title).sort(), feeds = (crawl) => Object.fromEntries(Object.entries(lists).map(([name, rows]) => [name, { ...(name === "list" ? eventbrite : SOURCES[name]), crawl:crawl(rows) }]));
+  const first = await run(feeds((rows) => async () => rows));
+  assert.deepEqual(titles(first), stay);
+  // The index of the day before the rule held them all, and no source answers.
+  const [model] = first.events, old = Object.entries(lists).flatMap(([via, rows]) => rows.map(({ source_id, trusted, ...e }) =>
+    ({ ...model, ...e, id:via + source_id, register_url:e.url, online:Boolean(e.online), via, source:e.source, date:e.start.slice(0, 10), type:/^Hack/.test(e.title) ? "hackathon" : "event" })));
+  assert.deepEqual(titles(await run(feeds(() => async () => { throw new Error("503"); }), { version:3, events:old, communities:[], sources:{} })), stay);
+});
+
+test("a style of music is not technology, unless the title names some", () => {
+  for (const title of ["Perreo & Latin Tech", "Afro House Rooftop"]) assert.ok(offTopic(title), title);
+  for (const title of ["Compón reggaeton con inteligencia artificial", "Women in Tech Latin America", "Deep Tech Summit", "House of Code"]) assert.ok(!offTopic(title), title);
+});
+
+test("PicaHack: the programme says that a talk is about photography, its title does not", () => {
+  const talk = (day, title) => ["BEGIN:VEVENT", `UID:${day}`, `SUMMARY:${title}`, "LOCATION:Oviedo", `DTSTART;TZID=Europe/Madrid:202701${day}T190000`, `DTEND;TZID=Europe/Madrid:202701${day}T203000`, "END:VEVENT"].join("\r\n");
+  const said = (subject, day) => `<li>${subject}. Martes ${day} de enero de 2027 a las siete (19:00 h) en El Olivar (Calle Oscura, número 1/3 - Oviedo - Asturias)</li>`;
+  const programme = sessions([said('Fediverso: "Redes sociales libres que hablan el mismo idioma"', 12), said('Cámaras fotográficas: "Fotografía digital sin tener (casi) un duro". Sesión 1: "Equipo fotográfico: qué elegir"', 19)].join(""), "https://www.picahack.org/ciclo.html");
+  const talks = picahack(["BEGIN:VCALENDAR", talk(12, "PicaCharla Fediverso"), talk(19, "PicaCharla Fotos1"), "END:VCALENDAR"].join("\r\n"), programme);
+  assert.deepEqual(talks.map((t) => [t.title, keepsTalk(t)]), [["PicaCharla Fediverso", true], ["PicaCharla Fotos1", false]]);
+  assert.equal(keepsTalk({ description:"Cámaras fotográficas." }), false, "the calendar alone says it too");
+  assert.equal(keepsTalk({ description:null }), true);
+});
+
+test("the organiser's registration link replaces the broken short link", () => {
   const [event] = developers([{ name:"Global Power Platform Bootcamp Alicante 2027", country:"Spain", city:"Alicante", date:[Date.parse("2027-02-20")],
     hyperlink:"https://globalpowerplatformbootcamp2027alicante.eventbrite.es" }]);
-  assert.match(event.url, /tickets-2003347099102$/);
+  assert.equal(event.url, "https://global-power-platform-bootcamp-alicante-2027.eventbrite.es");
 });
 
 test("a template congress under a shorter name and a course that calls itself workshops stay out", () => {

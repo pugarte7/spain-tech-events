@@ -20,7 +20,7 @@ const server = createServer(async (req, res) => {
   try {
     const origin = "http://127.0.0.1:" + server.address().port;
     const { pathname, search } = new URL(req.url, origin);
-    const api = { "/mcp": mcp, "/mcp/": mcp, "/api/events": events, "/api/stars": stars }[pathname];
+    const api = { "/mcp": mcp, "/mcp/": mcp, "/api/mcp": mcp, "/api/events": events, "/api/stars": stars }[pathname];
     const path = resolve(root, "." + decodeURIComponent(pathname) + (pathname.endsWith("/") ? "index.html" : ""));
     const answer = api ?? ((!extname(path) || !existsSync(path)) && gone(pathname) ? { fetch: () => gone(pathname) } : null);
     if (answer) {
